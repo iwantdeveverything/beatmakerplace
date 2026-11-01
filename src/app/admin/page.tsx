@@ -7,6 +7,8 @@ import { getBeatRepository } from '../../modules/beats/infrastructure/beat-repos
 import { fetchYouTubeMetadata } from '../../modules/beats/infrastructure/youtube-importer.service';
 import { isFirebaseConfigured } from '../../lib/firebase';
 import { usePlayer } from '../../modules/player/context/PlayerContext';
+import { AdminGuard } from '../../modules/auth/components/AdminGuard';
+import { useAuth } from '../../modules/auth/context/AuthContext';
 import { YouTubeIcon } from '../../components/icons/YouTubeIcon';
 import {
   ArrowLeft,
@@ -20,6 +22,8 @@ import {
   Sparkles,
   Phone,
   Music,
+  LogOut,
+  User as UserIcon,
 } from 'lucide-react';
 
 const COMMON_KEYS = [
@@ -39,7 +43,8 @@ const COMMON_KEYS = [
 
 const GENRES = ['Trap', 'Boom Bap', 'Drill', 'R&B', 'Synthwave', 'Reggaeton', 'Afrobeat'];
 
-export default function AdminPage() {
+function AdminDashboard() {
+  const { user, logout } = useAuth();
   const [beats, setBeats] = useState<Beat[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [importingUrl, setImportingUrl] = useState<string>('');
@@ -215,6 +220,24 @@ export default function AdminPage() {
                 <HardDrive className="h-3.5 w-3.5" />
                 <span>Modo Local (Listo para conectar a GCP)</span>
               </span>
+            )}
+
+            {user && (
+              <div className="flex items-center gap-2 pl-3 border-l border-zinc-800">
+                <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-300 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800">
+                  <UserIcon className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="max-w-[150px] truncate">{user.email || user.displayName}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={logout}
+                  title="Cerrar sesión"
+                  className="flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Salir</span>
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -609,5 +632,13 @@ NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <AdminGuard>
+      <AdminDashboard />
+    </AdminGuard>
   );
 }

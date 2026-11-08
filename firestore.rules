@@ -1,0 +1,245 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: /beats/{beatId}
+// Document ID: {beatId} (matches data.id)
+// Fields:
+//   - id: string (required, matches beatId, 1..128 chars, immutable)
+//   - title: string (required, 1..160 chars)
+//   - producer: string (required, 1..120 chars)
+//   - bpm: number (required, 40..300)
+//   - musicalKey: string (required, 1..30 chars)
+//   - genre: string (required, 1..80 chars)
+//   - tags: list of strings (required, max 20 items)
+//   - youtubeUrl: string (required, 1..500 chars)
+//   - youtubeVideoId: string (required, 1..32 chars)
+//   - coverUrl: string (required, 0..1000 chars)
+//   - priceStandard: number (required, >= 0, <= 1000000)
+//   - priceWav: number (optional, >= 0, <= 1000000)
+//   - priceStems: number (optional, >= 0, <= 1000000)
+//   - priceExclusive: number (required, >= 0, <= 1000000)
+//   - isAvailable: bool (required)
+//   - isFeatured: bool (required)
+//   - createdAt: string (required, 1..64 chars, immutable on update)
+//   - updatedAt: string (optional, 1..64 chars)
+//
+// Collection: /settings/{docId}
+// Document ID: 'store'
+// Fields:
+//   - brandName: string (required, 1..100 chars)
+//   - producerName: string (required, 1..100 chars)
+//   - tagline: string (optional, 0..200 chars)
+//   - heroTitle: string (required, 1..200 chars)
+//   - heroSubtitle: string (required, 1..500 chars)
+//   - heroBadgeText: string (optional, 0..120 chars)
+//   - whatsAppPhone: string (required, 6..25 chars)
+//   - currencySymbol: string (required, 1..10 chars)
+//   - currencyCode: string (optional, 1..10 chars)
+//   - socialLinks: map (optional, max 10 keys)
+//   - licenseTiers: list (required, 1..8 items)
+//   - faqItems: list (optional, max 20 items)
+//   - updatedAt: string (optional, 1..64 chars)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (both standard aliases supported)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSignedIn() {
+      return isAuthenticated();
+    }
+
+    // Check if user owns the resource (for user-owned documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    // Validate optional non-negative price field
+    function isValidOptionalPrice(data, field) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= 0 && data[field] <= 1000000);
+    }
+
+    // Validate optional bounded string field
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidBeat(data, beatId) {
+      let requiredFields = [
+        'id',
+        'title',
+        'producer',
+        'bpm',
+        'musicalKey',
+        'genre',
+        'tags',
+        'youtubeUrl',
+        'youtubeVideoId',
+        'coverUrl',
+        'priceStandard',
+        'priceExclusive',
+        'isAvailable',
+        'isFeatured',
+        'createdAt'
+      ];
+      let allowedFields = [
+        'id',
+        'title',
+        'producer',
+        'bpm',
+        'musicalKey',
+        'genre',
+        'tags',
+        'youtubeUrl',
+        'youtubeVideoId',
+        'coverUrl',
+        'priceStandard',
+        'priceWav',
+        'priceStems',
+        'priceExclusive',
+        'isAvailable',
+        'isFeatured',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        data.id == beatId &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.producer is string && data.producer.size() > 0 && data.producer.size() <= 120 &&
+        data.bpm is number && data.bpm >= 40 && data.bpm <= 300 &&
+        data.musicalKey is string && data.musicalKey.size() > 0 && data.musicalKey.size() <= 30 &&
+        data.genre is string && data.genre.size() > 0 && data.genre.size() <= 80 &&
+        data.tags is list && data.tags.size() <= 20 &&
+        data.youtubeUrl is string && data.youtubeUrl.size() > 0 && data.youtubeUrl.size() <= 500 &&
+        data.youtubeVideoId is string && data.youtubeVideoId.size() > 0 && data.youtubeVideoId.size() <= 32 &&
+        data.coverUrl is string && data.coverUrl.size() <= 1000 &&
+        data.priceStandard is number && data.priceStandard >= 0 && data.priceStandard <= 1000000 &&
+        data.priceExclusive is number && data.priceExclusive >= 0 && data.priceExclusive <= 1000000 &&
+        isValidOptionalPrice(data, 'priceWav') &&
+        isValidOptionalPrice(data, 'priceStems') &&
+        data.isAvailable is bool &&
+        data.isFeatured is bool &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
+        isValidOptionalString(data, 'updatedAt', 1, 64);
+    }
+
+    function isValidStoreSettings(data) {
+      let requiredFields = [
+        'brandName',
+        'producerName',
+        'whatsAppPhone',
+        'heroTitle',
+        'heroSubtitle',
+        'currencySymbol',
+        'licenseTiers'
+      ];
+      let allowedFields = [
+        'id',
+        'brandName',
+        'producerName',
+        'tagline',
+        'heroTitle',
+        'heroSubtitle',
+        'heroBadgeText',
+        'whatsAppPhone',
+        'currencySymbol',
+        'currencyCode',
+        'socialLinks',
+        'licenseTiers',
+        'faqItems',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        isValidOptionalString(data, 'id', 1, 64) &&
+        data.brandName is string && data.brandName.size() > 0 && data.brandName.size() <= 100 &&
+        data.producerName is string && data.producerName.size() > 0 && data.producerName.size() <= 100 &&
+        isValidOptionalString(data, 'tagline', 0, 200) &&
+        data.heroTitle is string && data.heroTitle.size() > 0 && data.heroTitle.size() <= 200 &&
+        data.heroSubtitle is string && data.heroSubtitle.size() > 0 && data.heroSubtitle.size() <= 500 &&
+        isValidOptionalString(data, 'heroBadgeText', 0, 120) &&
+        data.whatsAppPhone is string && data.whatsAppPhone.size() >= 6 && data.whatsAppPhone.size() <= 25 &&
+        data.currencySymbol is string && data.currencySymbol.size() > 0 && data.currencySymbol.size() <= 10 &&
+        isValidOptionalString(data, 'currencyCode', 1, 10) &&
+        (!('socialLinks' in data) || (data.socialLinks is map && data.socialLinks.keys().size() <= 10)) &&
+        data.licenseTiers is list && data.licenseTiers.size() >= 1 && data.licenseTiers.size() <= 8 &&
+        (!('faqItems' in data) || (data.faqItems is list && data.faqItems.size() <= 20)) &&
+        isValidOptionalString(data, 'updatedAt', 1, 64);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public Beat Catalog: anyone can browse and play beats; authenticated admin can manage
+    match /beats/{beatId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && isValidBeat(request.resource.data, beatId);
+      allow update: if isSignedIn() &&
+        isValidBeat(request.resource.data, beatId) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isSignedIn();
+    }
+
+    // White-Label Store Settings: public read on 'store' document; authenticated admin can create/update
+    match /settings/{docId} {
+      allow get: if docId == 'store';
+      allow list: if false;
+      allow create, update: if isSignedIn() &&
+        docId == 'store' &&
+        isValidStoreSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Default deny-all fallback for any other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

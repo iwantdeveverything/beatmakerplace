@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import { Search, SlidersHorizontal, Flame } from 'lucide-react';
+import { Flame, Search, SlidersHorizontal } from 'lucide-react';
+import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 
 interface HeroSectionProps {
   searchQuery: string;
-  onSearchChange: (query: string) => void;
+  onSearchChange: (q: string) => void;
   selectedGenre: string;
   onGenreChange: (genre: string) => void;
   availableGenres: string[];
@@ -18,6 +19,8 @@ export function HeroSection({
   onGenreChange,
   availableGenres,
 }: HeroSectionProps) {
+  const { settings } = useStoreSettings();
+
   return (
     <section className="relative overflow-hidden border-b border-zinc-800/80 bg-gradient-to-b from-zinc-950 via-zinc-900/40 to-zinc-950 py-12 sm:py-16">
       {/* Subtle background glow */}
@@ -30,17 +33,20 @@ export function HeroSection({
         {/* Eyebrow */}
         <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3.5 py-1 text-xs font-medium text-amber-400">
           <Flame className="h-3.5 w-3.5" />
-          <span>Venta directa de beats sin intermediarios</span>
+          <span>
+            {settings.heroBadgeText ||
+              `Catálogo oficial de ${settings.producerName}`}
+          </span>
         </div>
 
         {/* Title */}
         <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-          Encontrá el sonido perfecto para tu próximo track
+          {settings.heroTitle}
         </h1>
 
         {/* Subtitle */}
         <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-zinc-400">
-          Escuchá previews en tiempo real, elegí tu instrumental y cerrá tu licencia (WAV master + stems) directamente por WhatsApp.
+          {settings.heroSubtitle}
         </p>
 
         {/* Search & Filters Bar */}
@@ -51,7 +57,7 @@ export function HeroSection({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Buscar por título, tag o subgénero (ej: Trap, 140, Dark)..."
+              placeholder="Buscar por título, tag, tonalidad o BPM (ej: Trap, 140, C Minor)..."
               aria-label="Buscar beats"
               className="w-full rounded-xl border border-zinc-700/80 bg-zinc-900/90 py-3.5 pl-11 pr-4 text-sm text-zinc-100 placeholder-zinc-500 shadow-lg outline-none backdrop-blur transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
             />

@@ -2,20 +2,24 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Disc3, MessageCircle, Sliders } from 'lucide-react';
+import { Disc3, MessageCircle, ShieldCheck, Sliders } from 'lucide-react';
+import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
+import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings.entity';
 
 interface NavbarProps {
   whatsAppPhone?: string;
 }
 
-export function Navbar({ whatsAppPhone = '521234567890' }: NavbarProps) {
-  const cleanPhone = whatsAppPhone.replace(/\D/g, '');
+export function Navbar({ whatsAppPhone }: NavbarProps) {
+  const { settings } = useStoreSettings();
+  const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
+  const cleanPhone = sanitizeWhatsAppPhone(effectivePhone);
   const generalChatUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-    '¡Hola! Estuve viendo tu catálogo en BeatMakerPlace y me gustaría consultar sobre beats personalizados y licencias.'
+    `¡Hola ${settings.producerName}! Estuve viendo tu catálogo en ${settings.brandName} y me gustaría consultar sobre beats personalizados y licencias.`
   )}`;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link href="/" className="group flex items-center gap-2.5">
@@ -24,16 +28,24 @@ export function Navbar({ whatsAppPhone = '521234567890' }: NavbarProps) {
           </div>
           <div>
             <span className="text-base font-bold tracking-tight text-white">
-              BeatMaker<span className="text-amber-500">Place</span>
+              {settings.brandName}
             </span>
-            <span className="hidden sm:inline-block ml-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-              Official Store
+            <span className="hidden sm:inline-block ml-2 text-xs text-zinc-500">
+              {settings.tagline || `Prod. ${settings.producerName}`}
             </span>
           </div>
         </Link>
 
-        {/* Actions */}
-        <nav className="flex items-center gap-3">
+        {/* Quick Navigation & Actions */}
+        <nav className="flex items-center gap-2 sm:gap-3">
+          <a
+            href="#licencias"
+            className="hidden md:inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
+            <span>Licencias</span>
+          </a>
+
           <Link
             href="/admin"
             className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"

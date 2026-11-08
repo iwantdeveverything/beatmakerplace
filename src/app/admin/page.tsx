@@ -799,6 +799,20 @@ function AdminDashboard() {
                         {settings.currencySymbol} ({settings.currencyCode || 'USD'})
                       </span>
                     </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Google Tag Manager:</span>
+                      <span className="font-mono text-zinc-200">
+                        {settings.gtmContainerId || 'Sin configurar'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Banner GDPR Cookies:</span>
+                      <span className="font-semibold text-emerald-400">
+                        {settings.cookieBannerEnabled !== false
+                          ? 'Activo (Consent v2)'
+                          : 'Desactivado'}
+                      </span>
+                    </div>
                   </div>
 
                   <button
@@ -1148,6 +1162,57 @@ pnpm env:sync-firebase`}
                 }
                 className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
               />
+            </div>
+
+            {/* Google Tag Manager & Cookie Consent v2 Configuration */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-5 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  Analítica Google Tag Manager (GTM) & Cookies GDPR
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Configurá tu contenedor GTM (`GTM-XXXXXXX`) y el banner de consentimiento compatible con Google Consent Mode v2.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300">
+                    Google Tag Manager Container ID (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={currentStoreDraft.gtmContainerId || ''}
+                    onChange={(e) =>
+                      setStoreDraft({
+                        ...currentStoreDraft,
+                        gtmContainerId: e.target.value.toUpperCase(),
+                      })
+                    }
+                    placeholder="GTM-XXXXXXX"
+                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono text-amber-400 placeholder-zinc-600 outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="pt-2 sm:pt-5">
+                  <label className="flex items-center gap-2.5 text-xs font-medium text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={currentStoreDraft.cookieBannerEnabled !== false}
+                      onChange={(e) =>
+                        setStoreDraft({
+                          ...currentStoreDraft,
+                          cookieBannerEnabled: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-amber-500"
+                    />
+                    <span>
+                      Mostrar Banner GDPR de Cookies (Google Consent Mode v2)
+                    </span>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <div className="pt-2">

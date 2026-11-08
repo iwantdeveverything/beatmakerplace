@@ -10,6 +10,7 @@ import {
   resolveBeatLicenseOptions,
   LicenseTierId,
 } from '../modules/settings/domain/store-settings.entity';
+import { pushGtmEvent } from './GoogleTagManager';
 import {
   Check,
   Crown,
@@ -225,6 +226,16 @@ export function LicenseSelectModal({
                 href={checkoutUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  pushGtmEvent('whatsapp_checkout_click', {
+                    beat_id: beat.id,
+                    beat_title: beat.title,
+                    license_tier: activeOption.id,
+                    license_name: activeOption.name,
+                    price: activeOption.price,
+                    currency: settings.currencyCode || 'USD',
+                  })
+                }
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-500"
               >
                 <MessageCircle className="h-4 w-4" />

@@ -6,6 +6,7 @@ import {
   generateWhatsAppLink,
 } from '../modules/beats/domain/beat.entity';
 import { usePlayer } from '../modules/player/context/PlayerContext';
+import { pushGtmEvent } from './GoogleTagManager';
 import {
   MessageCircle,
   Music,
@@ -42,6 +43,12 @@ export function BeatCard({
       togglePlay();
     } else {
       playBeat(beat, playlist);
+      pushGtmEvent('beat_play', {
+        beat_id: beat.id,
+        beat_title: beat.title,
+        bpm: beat.bpm,
+        genre: beat.genre,
+      });
     }
   };
 
@@ -195,7 +202,14 @@ export function BeatCard({
           {onSelectLicense ? (
             <button
               type="button"
-              onClick={() => onSelectLicense(beat)}
+              onClick={() => {
+                pushGtmEvent('license_modal_open', {
+                  beat_id: beat.id,
+                  beat_title: beat.title,
+                  price_standard: beat.priceStandard,
+                });
+                onSelectLicense(beat);
+              }}
               className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm transition hover:bg-amber-400 active:scale-95"
             >
               <ShoppingBag className="h-3.5 w-3.5" />

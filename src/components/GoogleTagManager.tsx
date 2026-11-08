@@ -9,6 +9,18 @@ import {
   normalizeGtmContainerId,
 } from '../modules/compliance/domain/cookie-consent.entity';
 
+export function pushGtmEvent(
+  eventName: string,
+  payload: Record<string, unknown> = {}
+): void {
+  if (typeof window === 'undefined') return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    event: eventName,
+    ...payload,
+  });
+}
+
 export function GoogleTagManager() {
   const { settings } = useStoreSettings();
   const { consent } = useCookieConsent();

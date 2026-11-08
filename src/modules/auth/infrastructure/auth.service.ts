@@ -1,9 +1,11 @@
 import {
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
   signOut as firebaseSignOut,
   onAuthStateChanged,
+  updateProfile,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '../../../lib/firebase';
@@ -72,10 +74,47 @@ export class AuthService {
     }
 
     // Dev fallback
+    const cleanEmail = email.trim().toLowerCase();
+    const slug = cleanEmail.replace(/[^a-z0-9]/g, '-');
     const devUser: AuthUser = {
-      uid: 'dev-admin-id',
-      email: email.trim().toLowerCase(),
-      displayName: email.split('@')[0] || 'Dev Admin',
+      uid: `dev-user-${slug}`,
+      email: cleanEmail,
+      displayName: cleanEmail.split('@')[0] || 'Artista',
+    };
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(DEV_AUTH_KEY, JSON.stringify(devUser));
+    }
+    return devUser;
+  }
+
+  public async registerWithEmail(
+    email: string,
+    pass: string,
+    displayName: string
+  ): Promise<AuthUser> {
+    const cleanName = displayName.trim() || email.split('@')[0] || 'Artista';
+
+    if (this.isCloudAuth() && auth) {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        pass
+      );
+      await updateProfile(userCredential.user, { displayName: cleanName });
+      return {
+        uid: userCredential.user.uid,
+        email: userCredential.user.email,
+        displayName: cleanName,
+        photoURL: userCredential.user.photoURL,
+      };
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const slug = cleanEmail.replace(/[^a-z0-9]/g, '-');
+    const devUser: AuthUser = {
+      uid: `dev-user-${slug}`,
+      email: cleanEmail,
+      displayName: cleanName,
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem(DEV_AUTH_KEY, JSON.stringify(devUser));

@@ -47,6 +47,23 @@ rules_version = '2';
 //   - cookieBannerEnabled: bool (optional)
 //   - updatedAt: string (optional, 1..64 chars)
 //
+// Collection: /customers/{userId}
+// Document ID: {userId} (matches data.uid and request.auth.uid)
+// Fields:
+//   - uid: string (required, matches userId & auth.uid, 1..128 chars, immutable)
+//   - displayName: string (required, 1..80 chars)
+//   - handle: string (required, 1..50 chars)
+//   - email: string (required, 0..160 chars)
+//   - bio: string (required, 0..400 chars)
+//   - role: string (required, enum: artist | vocalist | producer | label | creator)
+//   - favoriteGenres: list of strings (required, max 20 items)
+//   - favoriteMoods: list of strings (required, max 20 items)
+//   - favoriteBeatIds: list of strings (required, max 200 items)
+//   - socialLinks: map (required, max 10 keys)
+//   - isPublicProfile: bool (required)
+//   - createdAt: string (required, 1..64 chars, immutable on update)
+//   - updatedAt: string (required, 1..64 chars)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -219,6 +236,57 @@ service cloud.firestore {
         isValidOptionalString(data, 'updatedAt', 1, 64);
     }
 
+    function isValidCustomerProfile(data, userId) {
+      let requiredFields = [
+        'uid',
+        'displayName',
+        'handle',
+        'email',
+        'bio',
+        'role',
+        'favoriteGenres',
+        'favoriteMoods',
+        'favoriteBeatIds',
+        'socialLinks',
+        'isPublicProfile',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'uid',
+        'displayName',
+        'handle',
+        'email',
+        'bio',
+        'role',
+        'favoriteGenres',
+        'favoriteMoods',
+        'favoriteBeatIds',
+        'socialLinks',
+        'isPublicProfile',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasRequiredFields(data, requiredFields) &&
+        hasOnlyAllowedFields(data, allowedFields) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 80 &&
+        data.handle is string && data.handle.size() > 0 && data.handle.size() <= 50 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.bio is string && data.bio.size() <= 400 &&
+        data.role is string && data.role in ['artist', 'vocalist', 'producer', 'label', 'creator'] &&
+        data.favoriteGenres is list && data.favoriteGenres.size() <= 20 &&
+        data.favoriteMoods is list && data.favoriteMoods.size() <= 20 &&
+        data.favoriteBeatIds is list && data.favoriteBeatIds.size() <= 200 &&
+        data.socialLinks is map && data.socialLinks.keys().size() <= 10 &&
+        data.isPublicProfile is bool &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -241,6 +309,17 @@ service cloud.firestore {
         docId == 'store' &&
         isValidStoreSettings(request.resource.data);
       allow delete: if false;
+    }
+
+    // Customer Profiles: owner or public opt-in read; strict owner-only write with schema validation
+    match /customers/{userId} {
+      allow get, list: if resource.data.isPublicProfile == true || isOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged() && isValidCustomerProfile(request.resource.data, userId);
+      allow update: if isOwner(userId) &&
+        uidNotModified() &&
+        isValidCustomerProfile(request.resource.data, userId) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
     }
 
     // Default deny-all fallback for any other paths

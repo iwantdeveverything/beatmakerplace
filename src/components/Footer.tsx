@@ -43,14 +43,14 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-2 pt-1 text-[11px] font-mono text-zinc-500">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>White-Label Beatmaker SaaS</span>
+              <span>Licencias Oficiales · Entrega Inmediata</span>
             </div>
           </div>
 
-          {/* Col 2: Plataforma & Navegación */}
+          {/* Col 2: Navegación */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-200">
-              Navegación
+              Explorar Tienda
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
@@ -72,14 +72,6 @@ export function Footer() {
                   className="transition hover:text-amber-400"
                 >
                   Guía de Licencias y Derechos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/plataforma"
-                  className="transition hover:text-amber-400"
-                >
-                  Arquitectura de la Plataforma SaaS
                 </Link>
               </li>
               <li>
@@ -162,11 +154,8 @@ export function Footer() {
           <p>
             © 2026 {settings.brandName} · Todos los derechos reservados.
           </p>
-          <p className="font-mono text-[11px]">
-            GTM:{' '}
-            {settings.gtmContainerId ||
-              process.env.NEXT_PUBLIC_GTM_ID ||
-              'Modo Local (configurable en /admin)'}
+          <p className="text-[11px] text-zinc-500">
+            Producción musical por {settings.producerName}
           </p>
         </div>
       </div>

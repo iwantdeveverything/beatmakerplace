@@ -7,11 +7,11 @@ import {
   CheckCircle2,
   FileAudio,
   Headphones,
+  Layers,
   MessageCircle,
-  Sliders,
+  Mic2,
   Sparkles,
 } from 'lucide-react';
-import { YouTubeIcon } from '../../components/icons/YouTubeIcon';
 import { useStoreSettings } from '../../modules/settings/context/StoreSettingsContext';
 import { sanitizeWhatsAppPhone } from '../../modules/settings/domain/store-settings.entity';
 
@@ -22,71 +22,71 @@ export default function ComoFuncionaPage() {
   const artistSteps = [
     {
       step: '01',
-      title: 'Escuchá el catálogo en tiempo real',
+      title: 'Escuchá el catálogo y armá tus favoritos',
       description:
-        'Reproducí cualquier instrumental desde el catálogo con nuestro reproductor persistente inferior. Filtrá por género (Trap, Boom Bap, Drill, Reggaeton, R&B), BPM o tonalidad musical mientras navegás por toda la tienda sin que la música se corte.',
+        'Reproducí cualquier instrumental en tiempo real con el reproductor inferior mientras navegás. Filtrá por género (Trap, Boom Bap, Drill, Reggaeton, R&B), BPM o escala musical, y guardá tus favoritos con el corazón (♥) en tu perfil.',
       icon: Headphones,
     },
     {
       step: '02',
       title: 'Elegí la licencia ideal para tu lanzamiento',
       description:
-        'Hacé clic en el botón "Licenciar" de cualquier beat para abrir el comparador interactivo. Ahí ves exactamente qué incluye cada opción: Licencia Básica MP3, Studio WAV Master 24-bit, Pro Trackout Stems (pistas separadas) o Derechos Exclusivos.',
+        'Tocá el botón "Licenciar" en el beat que quieras grabar para comparar los alcances de cada licencia: Básica MP3, Studio WAV 24-bit, Pro Trackout Stems (pistas separadas) o Derechos Exclusivos.',
       icon: FileAudio,
     },
     {
       step: '03',
-      title: 'Cerrá el trato 1 a 1 por WhatsApp sin comisiones',
+      title: 'Trato directo y entrega inmediata de archivos',
       description:
-        'Al confirmar tu licencia, el sistema genera un enlace directo al WhatsApp oficial del productor con el nombre del beat, BPM, escala, licencia elegida y precio exacto. Coordinás tu medio de pago preferido y recibís los archivos sin marcas y el contrato al instante.',
+        'Al confirmar tu licencia, se abre una conversación directa con el estudio por WhatsApp con el detalle exacto de tu pedido. Coordinás tu medio de pago preferido y recibís al instante los archivos de alta calidad sin marcas de voz junto con tu licencia.',
       icon: MessageCircle,
     },
   ];
 
-  const producerSteps = [
+  const studioServices = [
     {
-      title: '1. Importación instantánea desde YouTube (Zero-Storage)',
+      title: 'Entrega de Pistas Separadas (Trackout Stems)',
       detail:
-        'Pegás el link de tu video de YouTube en /admin y el importador extrae automáticamente título, miniatura en alta definición, BPM sugerido y tonalidad musical usando oEmbed sin gastar ni un centavo en servidores de almacenamiento de audio.',
-      icon: YouTubeIcon,
+        'Para que tu ingeniero de mezcla pueda trabajar cada batería, bajo 808 y melodía por separado y lograr que tu voz encaje con calidad de sello discográfico.',
+      icon: Layers,
     },
     {
-      title: '2. Personalización White-Label en vivo',
+      title: 'Producción de Beats Personalizados (Custom Beats)',
       detail:
-        'Desde la pestaña "Marca & WhatsApp" configurás el nombre de tu estudio, tu nombre artístico, textos de portada, moneda y número de WhatsApp. Todo se guarda en Google Cloud Firestore (o modo local resiliente) y actualiza la tienda al instante.',
-      icon: Sliders,
+        '¿Buscás un sonido único desde cero para tu próximo single o EP? Trabajamos 1 a 1 en base a tus referencias artísticas, tonalidad vocal y concepto.',
+      icon: Mic2,
     },
     {
-      title: '3. Control total de precios, contratos y analítica GTM',
+      title: 'Licencias Exclusivas y Cesión de Derechos',
       detail:
-        'Podés definir precios globales por plantilla de licencia o precios específicos para cada beat individual, además de conectar tu contenedor de Google Tag Manager (GTM) con Consent Mode v2 integrado.',
+        'Al adquirir los Derechos Exclusivos, el instrumental se retira inmediatamente del catálogo público para que sea 100% el sello distintivo de tu lanzamiento.',
       icon: Sparkles,
     },
   ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-20">
+    <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-20 pb-32">
       {/* Hero */}
       <section className="text-center space-y-4">
         <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3.5 py-1 text-xs font-medium text-amber-400">
-          Guía paso a paso · Artistas & Productores
+          Proceso de Compra y Licenciamiento Musical
         </span>
         <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
           ¿Cómo funciona {settings.brandName}?
         </h1>
         <p className="mx-auto max-w-2xl text-sm sm:text-base text-zinc-400">
-          Una experiencia directa entre el productor musical y el artista: sin registros forzados, sin comisiones ocultas de marketplaces y con entrega inmediata.
+          Trato directo con <strong className="text-zinc-200">{settings.producerName}</strong>: sin intermediarios, sin comisiones ocultas y con archivos de estudio listos para grabar.
         </p>
       </section>
 
-      {/* For Artists / Buyers */}
+      {/* Step-by-Step for Artists */}
       <section className="space-y-8">
         <div className="border-b border-zinc-800 pb-4">
           <h2 className="text-2xl font-bold text-white">
-            Para Artistas, Cantantes y Sellos Discográficos
+            Cómo licenciar tu próximo instrumental en 3 pasos
           </h2>
           <p className="mt-1 text-sm text-zinc-400">
-            Así adquirís tu próxima instrumental lista para grabar en estudio en menos de 2 minutos:
+            Desde que escuchás el beat hasta que tenés los archivos WAV/Stems en tu sesión de grabación:
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export default function ComoFuncionaPage() {
 
                 <div className="mt-6 pt-4 border-t border-zinc-800/80 flex items-center gap-2 text-xs text-emerald-400">
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>Sin cargos extra por transacción</span>
+                  <span>Archivos sin tags + Contrato incluido</span>
                 </div>
               </div>
             );
@@ -121,23 +121,23 @@ export default function ComoFuncionaPage() {
         </div>
       </section>
 
-      {/* For Producers / Beatmakers */}
+      {/* Studio & Custom Production Services */}
       <section className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-8 sm:p-10 space-y-8">
         <div className="max-w-2xl space-y-2">
           <span className="font-mono text-xs uppercase tracking-wider text-amber-400">
-            Flujo de Administración (/admin)
+            Calidad de Estudio Profesional
           </span>
           <h2 className="text-2xl font-bold text-white">
-            ¿Cómo administra el Beatmaker su propio catálogo?
+            Servicios para Artistas, Cantantes y Sellos
           </h2>
           <p className="text-sm text-zinc-400">
-            El panel CMS de esta plataforma está diseñado para que el productor dedique su tiempo a hacer música, no a configurar servidores:
+            Además del catálogo disponible para entrega inmediata, ofrecemos acompañamiento personalizado para tu proyecto musical:
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {producerSteps.map((p, idx) => {
-            const Icon = p.icon;
+          {studioServices.map((service, idx) => {
+            const Icon = service.icon;
             return (
               <div
                 key={idx}
@@ -146,9 +146,11 @@ export default function ComoFuncionaPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-base font-bold text-white">{p.title}</h3>
+                <h3 className="text-base font-bold text-white">
+                  {service.title}
+                </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  {p.detail}
+                  {service.detail}
                 </p>
               </div>
             );
@@ -174,14 +176,14 @@ export default function ComoFuncionaPage() {
 
           <a
             href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-              `¡Hola ${settings.producerName}! Vi la página de cómo funciona ${settings.brandName} y quiero hacerte una consulta.`
+              `¡Hola ${settings.producerName}! Estuve leyendo cómo funciona ${settings.brandName} y quiero consultar por un beat o producción.`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>Consultar directo por WhatsApp</span>
+            <span>Hablar directo con {settings.producerName}</span>
           </a>
         </div>
       </section>

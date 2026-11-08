@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen,
-  Cpu,
   Disc3,
   Heart,
   MessageCircle,
@@ -36,7 +35,6 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
     { href: '/', label: 'Catálogo', icon: null },
     { href: '/como-funciona', label: 'Cómo Funciona', icon: BookOpen },
     { href: '/licencias', label: 'Licencias', icon: ShieldCheck },
-    { href: '/plataforma', label: 'El SaaS', icon: Cpu },
     { href: '/perfil', label: 'Comunidad & Perfil', icon: Heart },
   ];
 

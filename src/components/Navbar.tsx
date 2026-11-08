@@ -7,11 +7,15 @@ import {
   BookOpen,
   Cpu,
   Disc3,
+  Heart,
   MessageCircle,
   ShieldCheck,
   Sliders,
+  UserCheck,
+  UserPlus,
 } from 'lucide-react';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
+import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
 import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings.entity';
 
 interface NavbarProps {
@@ -21,6 +25,7 @@ interface NavbarProps {
 export function Navbar({ whatsAppPhone }: NavbarProps) {
   const pathname = usePathname();
   const { settings } = useStoreSettings();
+  const { profile, favoriteBeatIds } = useCustomerProfile();
   const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
   const cleanPhone = sanitizeWhatsAppPhone(effectivePhone);
   const generalChatUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
@@ -32,6 +37,7 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
     { href: '/como-funciona', label: 'Cómo Funciona', icon: BookOpen },
     { href: '/licencias', label: 'Licencias', icon: ShieldCheck },
     { href: '/plataforma', label: 'El SaaS', icon: Cpu },
+    { href: '/perfil', label: 'Comunidad & Perfil', icon: Heart },
   ];
 
   return (
@@ -80,6 +86,35 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
         {/* Right Actions */}
         <div className="flex items-center gap-2">
           <Link
+            href="/perfil"
+            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              pathname?.startsWith('/perfil')
+                ? 'border-amber-500 bg-amber-500/15 text-amber-300'
+                : 'border-zinc-800 bg-zinc-900/90 text-zinc-200 hover:border-amber-500/40 hover:text-amber-400'
+            }`}
+          >
+            {profile ? (
+              <>
+                <UserCheck className="h-3.5 w-3.5 text-amber-400" />
+                <span className="max-w-[110px] truncate">
+                  {profile.displayName}
+                </span>
+              </>
+            ) : (
+              <>
+                <UserPlus className="h-3.5 w-3.5 text-amber-400" />
+                <span>Mi Perfil / Registro</span>
+              </>
+            )}
+            {favoriteBeatIds.length > 0 && (
+              <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-mono font-bold text-rose-400 border border-rose-500/30">
+                <Heart className="h-2.5 w-2.5 fill-current" />
+                {favoriteBeatIds.length}
+              </span>
+            )}
+          </Link>
+
+          <Link
             href="/admin"
             className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
               pathname?.startsWith('/admin')
@@ -88,7 +123,7 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
             }`}
           >
             <Sliders className="h-3.5 w-3.5" />
-            <span>Admin CMS</span>
+            <span className="hidden lg:inline">Admin CMS</span>
           </Link>
 
           <a

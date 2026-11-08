@@ -1,30 +1,38 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Beat } from '../modules/beats/domain/beat.entity';
 import { getBeatRepository } from '../modules/beats/infrastructure/beat-repository.factory';
 import { BeatCatalogUseCases } from '../modules/beats/application/beats.use-cases';
 import { INITIAL_BEATS } from '../modules/beats/infrastructure/mock-beats.data';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
+import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
 import { HeroSection } from '../components/HeroSection';
 import { BeatCard } from '../components/BeatCard';
 import { LicenseSelectModal } from '../components/LicenseSelectModal';
 import {
   Check,
+  Heart,
   HelpCircle,
   MessageCircle,
   Music2,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  UserPlus,
 } from 'lucide-react';
 import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings.entity';
 
 export default function HomePage() {
   const { settings } = useStoreSettings();
+  const { profile, favoriteBeatIds } = useCustomerProfile();
   const [beats, setBeats] = useState<Beat[]>(INITIAL_BEATS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('Todos');
+  const [catalogMode, setCatalogMode] = useState<'all' | 'tastes' | 'favorites'>(
+    'all'
+  );
   const [licensingBeat, setLicensingBeat] = useState<Beat | null>(null);
 
   const catalogUseCases = useMemo(
@@ -49,6 +57,17 @@ export default function HomePage() {
     return beats.filter((beat) => {
       if (beat.isAvailable === false) return false;
 
+      if (catalogMode === 'favorites' && !favoriteBeatIds.includes(beat.id)) {
+        return false;
+      }
+
+      if (catalogMode === 'tastes' && profile && profile.favoriteGenres.length > 0) {
+        const matchesTaste = profile.favoriteGenres.some(
+          (g) => g.toLowerCase() === beat.genre.toLowerCase()
+        );
+        if (!matchesTaste) return false;
+      }
+
       const matchesGenre =
         selectedGenre === 'Todos' ||
         beat.genre.toLowerCase() === selectedGenre.toLowerCase();
@@ -64,7 +83,7 @@ export default function HomePage() {
 
       return matchesGenre && matchesSearch;
     });
-  }, [beats, selectedGenre, searchQuery]);
+  }, [beats, selectedGenre, searchQuery, catalogMode, favoriteBeatIds, profile]);
 
   const cleanPhone = sanitizeWhatsAppPhone(settings.whatsAppPhone);
 
@@ -81,7 +100,7 @@ export default function HomePage() {
 
       {/* Catalog Section */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10">
-        <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-4">
           <div className="flex items-center gap-2">
             <Music2 className="h-5 w-5 text-amber-500" />
             <h2 className="text-xl font-bold tracking-tight text-white">
@@ -93,19 +112,75 @@ export default function HomePage() {
             </span>
           </div>
 
-          {(searchQuery || selectedGenre !== 'Todos') && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedGenre('Todos');
-              }}
-              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-amber-400 transition"
+              onClick={() => setCatalogMode('all')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                catalogMode === 'all'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Limpiar filtros</span>
+              Todos
             </button>
-          )}
+
+            <button
+              type="button"
+              onClick={() => setCatalogMode('tastes')}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                catalogMode === 'tastes'
+                  ? 'bg-amber-500 text-zinc-950'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                Para mis Gustos
+                {profile && profile.favoriteGenres.length > 0
+                  ? ` (${profile.favoriteGenres.join(', ')})`
+                  : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCatalogMode('favorites')}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                catalogMode === 'favorites'
+                  ? 'bg-rose-500 text-white'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-rose-400'
+              }`}
+            >
+              <Heart className="h-3.5 w-3.5 fill-current" />
+              <span>Mis Favoritos ({favoriteBeatIds.length})</span>
+            </button>
+
+            <Link
+              href="/perfil"
+              className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>{profile ? 'Editar mi Perfil' : 'Crear Perfil'}</span>
+            </Link>
+
+            {(searchQuery ||
+              selectedGenre !== 'Todos' ||
+              catalogMode !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedGenre('Todos');
+                  setCatalogMode('all');
+                }}
+                className="flex items-center gap-1 text-xs text-zinc-400 hover:text-amber-400 transition"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Limpiar</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Beats Grid */}

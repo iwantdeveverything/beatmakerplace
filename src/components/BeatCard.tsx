@@ -6,8 +6,10 @@ import {
   generateWhatsAppLink,
 } from '../modules/beats/domain/beat.entity';
 import { usePlayer } from '../modules/player/context/PlayerContext';
+import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
 import { pushGtmEvent } from './GoogleTagManager';
 import {
+  Heart,
   MessageCircle,
   Music,
   Pause,
@@ -34,9 +36,11 @@ export function BeatCard({
   onSelectLicense,
 }: BeatCardProps) {
   const { currentBeat, isPlaying, playBeat, togglePlay } = usePlayer();
+  const { isFavoriteBeat, toggleFavoriteBeat } = useCustomerProfile();
 
   const isThisBeatActive = currentBeat?.id === beat.id;
   const isThisBeatPlaying = isThisBeatActive && isPlaying;
+  const isFavorite = isFavoriteBeat(beat.id);
 
   const handlePlayToggle = () => {
     if (isThisBeatActive) {
@@ -93,9 +97,35 @@ export function BeatCard({
             </div>
           )}
 
-          {/* Genre Badge */}
-          <div className="absolute right-2.5 top-2.5 rounded-md bg-zinc-950/80 px-2 py-0.5 text-[11px] font-medium text-zinc-300 backdrop-blur-sm border border-zinc-700/50">
-            {beat.genre}
+          {/* Genre Badge & Favorite Heart */}
+          <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5">
+            <span className="rounded-md bg-zinc-950/80 px-2 py-0.5 text-[11px] font-medium text-zinc-300 backdrop-blur-sm border border-zinc-700/50">
+              {beat.genre}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFavoriteBeat(beat.id);
+              }}
+              aria-label={
+                isFavorite
+                  ? `Quitar ${beat.title} de favoritos`
+                  : `Agregar ${beat.title} a favoritos`
+              }
+              title={
+                isFavorite ? 'Quitar de mis favoritos' : 'Guardar en mis favoritos'
+              }
+              className={`flex h-7 w-7 items-center justify-center rounded-md border backdrop-blur-sm transition ${
+                isFavorite
+                  ? 'border-rose-500/60 bg-rose-500/20 text-rose-400'
+                  : 'border-zinc-700/60 bg-zinc-950/80 text-zinc-400 hover:text-rose-400'
+              }`}
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`}
+              />
+            </button>
           </div>
 
           {/* Play/Pause Button Overlay */}

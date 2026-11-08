@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '../modules/auth/context/AuthContext';
 import { StoreSettingsProvider } from '../modules/settings/context/StoreSettingsContext';
 import { CookieConsentProvider } from '../modules/compliance/context/CookieConsentContext';
+import { CustomerProfileProvider } from '../modules/customers/context/CustomerProfileContext';
 import { PlayerProvider } from '../modules/player/context/PlayerContext';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
@@ -41,14 +42,16 @@ export default function RootLayout({
         <AuthProvider>
           <StoreSettingsProvider>
             <CookieConsentProvider>
-              <PlayerProvider>
-                <GoogleTagManager />
-                <Navbar />
-                <div className="flex-1">{children}</div>
-                <Footer />
-                <CookieConsentBanner />
-                <GlobalBottomPlayer />
-              </PlayerProvider>
+              <CustomerProfileProvider>
+                <PlayerProvider>
+                  <GoogleTagManager />
+                  <Navbar />
+                  <div className="flex-1">{children}</div>
+                  <Footer />
+                  <CookieConsentBanner />
+                  <GlobalBottomPlayer />
+                </PlayerProvider>
+              </CustomerProfileProvider>
             </CookieConsentProvider>
           </StoreSettingsProvider>
         </AuthProvider>

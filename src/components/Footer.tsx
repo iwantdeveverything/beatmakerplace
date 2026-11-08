@@ -82,6 +82,14 @@ export function Footer() {
                   Arquitectura de la Plataforma SaaS
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/perfil"
+                  className="transition hover:text-amber-400 font-medium text-amber-400/90"
+                >
+                  Perfil de Artista, Gustos y Favoritos
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -27,6 +27,8 @@ export class StoreSettingsUseCases {
       whatsAppPhone: sanitizeWhatsAppPhone(nextSettings.whatsAppPhone),
       currencySymbol: nextSettings.currencySymbol.trim() || '$',
       currencyCode: nextSettings.currencyCode?.trim() || 'USD',
+      gtmContainerId: (nextSettings.gtmContainerId || '').trim().toUpperCase(),
+      cookieBannerEnabled: nextSettings.cookieBannerEnabled !== false,
       updatedAt: new Date().toISOString(),
     };
 

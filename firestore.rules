@@ -43,6 +43,8 @@ rules_version = '2';
 //   - socialLinks: map (optional, max 10 keys)
 //   - licenseTiers: list (required, 1..8 items)
 //   - faqItems: list (optional, max 20 items)
+//   - gtmContainerId: string (optional, 0..32 chars)
+//   - cookieBannerEnabled: bool (optional)
 //   - updatedAt: string (optional, 1..64 chars)
 //
 // ===============================================================
@@ -192,6 +194,8 @@ service cloud.firestore {
         'socialLinks',
         'licenseTiers',
         'faqItems',
+        'gtmContainerId',
+        'cookieBannerEnabled',
         'updatedAt'
       ];
 
@@ -210,6 +214,8 @@ service cloud.firestore {
         (!('socialLinks' in data) || (data.socialLinks is map && data.socialLinks.keys().size() <= 10)) &&
         data.licenseTiers is list && data.licenseTiers.size() >= 1 && data.licenseTiers.size() <= 8 &&
         (!('faqItems' in data) || (data.faqItems is list && data.faqItems.size() <= 20)) &&
+        isValidOptionalString(data, 'gtmContainerId', 0, 32) &&
+        (!('cookieBannerEnabled' in data) || (data.cookieBannerEnabled is bool)) &&
         isValidOptionalString(data, 'updatedAt', 1, 64);
     }
 

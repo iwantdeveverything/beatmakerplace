@@ -39,6 +39,8 @@ export interface StoreSettings {
   socialLinks?: SocialLinks;
   licenseTiers: LicenseTierTemplate[];
   faqItems?: FaqItem[];
+  gtmContainerId?: string;
+  cookieBannerEnabled?: boolean;
   updatedAt?: string;
 }
 
@@ -152,6 +154,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   },
   licenseTiers: DEFAULT_LICENSE_TIERS,
   faqItems: DEFAULT_FAQ_ITEMS,
+  gtmContainerId: '',
+  cookieBannerEnabled: true,
   updatedAt: '2026-11-08T00:00:00Z',
 };
 

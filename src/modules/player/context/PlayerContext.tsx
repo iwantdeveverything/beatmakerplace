@@ -79,19 +79,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [volume, setVolumeState] = useState<number>(80);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [playlist, setPlaylist] = useState<Beat[]>([]);
-  const [isApiReady, setIsApiReady] = useState<boolean>(false);
+  const [isApiReady, setIsApiReady] = useState<boolean>(() =>
+    typeof window !== 'undefined' && Boolean(window.YT && window.YT.Player)
+  );
 
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const playNextRef = useRef<() => void>(() => {});
 
   // Initialize YouTube IFrame API script
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    if (window.YT && window.YT.Player) {
-      setIsApiReady(true);
-      return;
-    }
+    if (typeof window === 'undefined' || isApiReady) return;
 
     const existingScript = document.getElementById('youtube-iframe-api');
     if (!existingScript) {
@@ -107,7 +105,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (previousOnReady) previousOnReady();
       setIsApiReady(true);
     };
-  }, []);
+  }, [isApiReady]);
 
   // Initialize YT.Player once API is ready
   useEffect(() => {
@@ -142,7 +140,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             } else if (state === window.YT.PlayerState.ENDED) {
               setIsPlaying(false);
               setIsBuffering(false);
-              playNext();
+              playNextRef.current();
             }
           },
         },
@@ -238,7 +236,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isMuted, volume]);
 
-  const playNext = useCallback(() => {
+  const playNext = () => {
     if (!currentBeat || playlist.length === 0) return;
     const currentIndex = playlist.findIndex((b) => b.id === currentBeat.id);
     if (currentIndex !== -1 && currentIndex < playlist.length - 1) {
@@ -246,9 +244,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     } else if (playlist.length > 0) {
       playBeat(playlist[0]);
     }
-  }, [currentBeat, playlist, playBeat]);
+  };
 
-  const playPrevious = useCallback(() => {
+  useEffect(() => {
+    playNextRef.current = playNext;
+  });
+
+  const playPrevious = () => {
     if (!currentBeat || playlist.length === 0) return;
     const currentIndex = playlist.findIndex((b) => b.id === currentBeat.id);
     if (currentIndex > 0) {
@@ -256,7 +258,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     } else if (playlist.length > 0) {
       playBeat(playlist[playlist.length - 1]);
     }
-  }, [currentBeat, playlist, playBeat]);
+  };
 
   return (
     <PlayerContext.Provider

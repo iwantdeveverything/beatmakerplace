@@ -41,7 +41,6 @@ export async function fetchYouTubeMetadata(url: string): Promise<YouTubeMetadata
   const videoId = extractYouTubeVideoId(url);
   if (!videoId) return null;
 
-  const cleanUrl = `https://www.youtube.com/watch?v=`;
   const defaultThumbnail = getYouTubeThumbnail(videoId);
 
   try {

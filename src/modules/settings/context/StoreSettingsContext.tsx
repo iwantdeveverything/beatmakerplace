@@ -54,8 +54,26 @@ export function StoreSettingsProvider({
   }, [useCases]);
 
   useEffect(() => {
-    refreshSettings();
-  }, [refreshSettings]);
+    let active = true;
+    useCases
+      .getStoreSettings()
+      .then((loaded) => {
+        if (active) {
+          setSettings(loaded);
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to load store settings:', error);
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [useCases]);
 
   const updateSettings = useCallback(
     async (next: StoreSettings): Promise<StoreSettings> => {

@@ -2,7 +2,15 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Disc3, MessageCircle, ShieldCheck, Sliders } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import {
+  BookOpen,
+  Cpu,
+  Disc3,
+  MessageCircle,
+  ShieldCheck,
+  Sliders,
+} from 'lucide-react';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings.entity';
 
@@ -11,12 +19,20 @@ interface NavbarProps {
 }
 
 export function Navbar({ whatsAppPhone }: NavbarProps) {
+  const pathname = usePathname();
   const { settings } = useStoreSettings();
   const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
   const cleanPhone = sanitizeWhatsAppPhone(effectivePhone);
   const generalChatUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     `¡Hola ${settings.producerName}! Estuve viendo tu catálogo en ${settings.brandName} y me gustaría consultar sobre beats personalizados y licencias.`
   )}`;
+
+  const navLinks = [
+    { href: '/', label: 'Catálogo', icon: null },
+    { href: '/como-funciona', label: 'Cómo Funciona', icon: BookOpen },
+    { href: '/licencias', label: 'Licencias', icon: ShieldCheck },
+    { href: '/plataforma', label: 'El SaaS', icon: Cpu },
+  ];
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
@@ -30,25 +46,46 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
             <span className="text-base font-bold tracking-tight text-white">
               {settings.brandName}
             </span>
-            <span className="hidden sm:inline-block ml-2 text-xs text-zinc-500">
+            <span className="hidden xl:inline-block ml-2 text-xs text-zinc-500">
               {settings.tagline || `Prod. ${settings.producerName}`}
             </span>
           </div>
         </Link>
 
-        {/* Quick Navigation & Actions */}
-        <nav className="flex items-center gap-2 sm:gap-3">
-          <a
-            href="#licencias"
-            className="hidden md:inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-amber-500" />
-            <span>Licencias</span>
-          </a>
+        {/* Primary Internal Pages Navigation */}
+        <nav
+          aria-label="Navegación principal"
+          className="hidden md:flex items-center gap-1"
+        >
+          {navLinks.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  isActive
+                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'
+                }`}
+              >
+                {Icon && <Icon className="h-3.5 w-3.5" />}
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
+        {/* Right Actions */}
+        <div className="flex items-center gap-2">
           <Link
             href="/admin"
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-zinc-900 hover:text-zinc-200"
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              pathname?.startsWith('/admin')
+                ? 'bg-amber-500 text-zinc-950 font-semibold'
+                : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+            }`}
           >
             <Sliders className="h-3.5 w-3.5" />
             <span>Admin CMS</span>
@@ -58,12 +95,32 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
             href={generalChatUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:border-emerald-500/50 hover:bg-zinc-800 hover:text-emerald-400"
+            className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:border-emerald-500/50 hover:bg-zinc-800 hover:text-emerald-400"
           >
             <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Contacto WhatsApp</span>
+            <span className="hidden sm:inline">Contacto WhatsApp</span>
           </a>
-        </nav>
+        </div>
+      </div>
+
+      {/* Mobile Secondary Navigation Bar */}
+      <div className="flex md:hidden items-center justify-around border-t border-zinc-900 bg-zinc-950/95 px-2 py-2">
+        {navLinks.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
+                isActive
+                  ? 'bg-amber-500/15 text-amber-400'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
       </div>
     </header>
   );

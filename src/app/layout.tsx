@@ -3,8 +3,12 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../modules/auth/context/AuthContext';
 import { StoreSettingsProvider } from '../modules/settings/context/StoreSettingsContext';
+import { CookieConsentProvider } from '../modules/compliance/context/CookieConsentContext';
 import { PlayerProvider } from '../modules/player/context/PlayerContext';
 import { Navbar } from '../components/Navbar';
+import { Footer } from '../components/Footer';
+import { GoogleTagManager } from '../components/GoogleTagManager';
+import { CookieConsentBanner } from '../components/CookieConsentBanner';
 import { GlobalBottomPlayer } from '../modules/player/components/GlobalBottomPlayer';
 
 const geistSans = Geist({
@@ -36,11 +40,16 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500 selection:text-zinc-950">
         <AuthProvider>
           <StoreSettingsProvider>
-            <PlayerProvider>
-              <Navbar />
-              <div className="flex-1">{children}</div>
-              <GlobalBottomPlayer />
-            </PlayerProvider>
+            <CookieConsentProvider>
+              <PlayerProvider>
+                <GoogleTagManager />
+                <Navbar />
+                <div className="flex-1">{children}</div>
+                <Footer />
+                <CookieConsentBanner />
+                <GlobalBottomPlayer />
+              </PlayerProvider>
+            </CookieConsentProvider>
           </StoreSettingsProvider>
         </AuthProvider>
       </body>

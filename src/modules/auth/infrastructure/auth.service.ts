@@ -142,10 +142,15 @@ export class AuthService {
     const cleanName = displayName.trim() || email.split('@')[0] || 'Artista';
 
     if (this.isCloudAuth() && supabase) {
+      const emailRedirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/perfil`
+          : undefined;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: pass,
         options: {
+          emailRedirectTo,
           data: {
             display_name: cleanName,
           },

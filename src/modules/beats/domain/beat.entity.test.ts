@@ -3,6 +3,7 @@ import {
   extractYouTubeVideoId,
   getYouTubeThumbnail,
   generateWhatsAppLink,
+  validateBeatInput,
   Beat,
 } from './beat.entity';
 
@@ -64,6 +65,55 @@ describe('Beat Domain Entity & Helpers', () => {
       expect(link).toContain(encodeURIComponent('140 BPM'));
       expect(link).toContain(encodeURIComponent('C Minor'));
       expect(link).toContain(encodeURIComponent('https://youtu.be/jfKfPfyJRdk'));
+    });
+
+    it('includes custom price, currency, and brand name when options are passed', () => {
+      const link = generateWhatsAppLink('5491122334455', mockBeat, 'WAV Master', {
+        price: 49.99,
+        currencySymbol: '$',
+        brandName: 'Krono Studio',
+      });
+      expect(link).toContain('https://wa.me/5491122334455?text=');
+      expect(link).toContain(encodeURIComponent('WAV Master'));
+      expect(link).toContain(encodeURIComponent('$49.99'));
+      expect(link).toContain(encodeURIComponent('Krono Studio'));
+    });
+  });
+
+  describe('validateBeatInput', () => {
+    it('validates required beat fields and BPM range', () => {
+      expect(
+        validateBeatInput({
+          title: 'Tokyo Drift',
+          producer: 'BeatMaker',
+          bpm: 140,
+          youtubeVideoId: 'jfKfPfyJRdk',
+          priceStandard: 29.99,
+          priceExclusive: 199.99,
+        }).valid
+      ).toBe(true);
+
+      expect(
+        validateBeatInput({
+          title: '',
+          producer: 'BeatMaker',
+          bpm: 140,
+          youtubeVideoId: 'jfKfPfyJRdk',
+          priceStandard: 29.99,
+          priceExclusive: 199.99,
+        }).valid
+      ).toBe(false);
+
+      expect(
+        validateBeatInput({
+          title: 'Valid Title',
+          producer: 'BeatMaker',
+          bpm: 25,
+          youtubeVideoId: 'jfKfPfyJRdk',
+          priceStandard: 29.99,
+          priceExclusive: 199.99,
+        }).valid
+      ).toBe(false);
     });
   });
 });

@@ -40,15 +40,30 @@ describe('Auth Validation & Error Helpers', () => {
   });
 
   describe('formatAuthError', () => {
-    it('translates common Firebase error codes into friendly Spanish', () => {
-      expect(formatAuthError({ code: 'auth/invalid-credential' })).toBe(
+    it('translates common Supabase Auth error codes and messages into Spanish', () => {
+      expect(formatAuthError({ code: 'invalid_credentials' })).toBe(
         'Credenciales incorrectas. Verificá tu correo y contraseña.'
       );
-      expect(formatAuthError({ code: 'auth/user-not-found' })).toBe(
+      expect(formatAuthError({ message: 'Invalid login credentials' })).toBe(
         'Credenciales incorrectas. Verificá tu correo y contraseña.'
       );
-      expect(formatAuthError({ code: 'auth/popup-closed-by-user' })).toBe(
-        'Se cerró la ventana de inicio de sesión de Google.'
+      expect(formatAuthError({ code: 'email_not_confirmed' })).toBe(
+        'Confirmá tu correo electrónico antes de iniciar sesión.'
+      );
+      expect(formatAuthError({ code: 'user_already_exists' })).toBe(
+        'Ya existe una cuenta registrada con ese correo electrónico.'
+      );
+      expect(formatAuthError({ code: 'over_request_rate_limit' })).toBe(
+        'Demasiados intentos. Esperá un momento y volvé a intentar.'
+      );
+      expect(formatAuthError({ code: 'provider_disabled' })).toBe(
+        'Este método de autenticación no está habilitado en Supabase Auth.'
+      );
+      expect(formatAuthError({ code: 'weak_password' })).toBe(
+        'La contraseña es demasiado débil. Usá al menos 6 caracteres.'
+      );
+      expect(formatAuthError({ message: 'Failed to fetch' })).toBe(
+        'Error de red. Verificá tu conexión a internet.'
       );
     });
 

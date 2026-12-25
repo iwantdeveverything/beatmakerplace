@@ -1,6 +1,6 @@
 import { BeatRepository } from '../domain/beat.repository';
-import { isFirebaseConfigured } from '../../../lib/firebase';
-import { FirestoreBeatRepository } from './firestore-beat.repository';
+import { isSupabaseConfigured } from '../../../lib/supabase';
+import { SupabaseBeatRepository } from './supabase-beat.repository';
 import { LocalBeatRepository } from './local-beat.repository';
 
 let instance: BeatRepository | null = null;
@@ -8,8 +8,8 @@ let instance: BeatRepository | null = null;
 export function getBeatRepository(): BeatRepository {
   if (instance) return instance;
 
-  if (isFirebaseConfigured) {
-    instance = new FirestoreBeatRepository();
+  if (isSupabaseConfigured) {
+    instance = new SupabaseBeatRepository();
   } else {
     instance = new LocalBeatRepository();
   }

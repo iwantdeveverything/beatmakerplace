@@ -1,14 +1,24 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Beat, extractYouTubeVideoId, getYouTubeThumbnail } from '../../modules/beats/domain/beat.entity';
+import {
+  Beat,
+  extractYouTubeVideoId,
+  getYouTubeThumbnail,
+} from '../../modules/beats/domain/beat.entity';
 import { getBeatRepository } from '../../modules/beats/infrastructure/beat-repository.factory';
+import { BeatCatalogUseCases } from '../../modules/beats/application/beats.use-cases';
 import { fetchYouTubeMetadata } from '../../modules/beats/infrastructure/youtube-importer.service';
-import { isFirebaseConfigured } from '../../lib/firebase';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { usePlayer } from '../../modules/player/context/PlayerContext';
 import { AdminGuard } from '../../modules/auth/components/AdminGuard';
 import { useAuth } from '../../modules/auth/context/AuthContext';
+import { useStoreSettings } from '../../modules/settings/context/StoreSettingsContext';
+import {
+  LicenseTierTemplate,
+  StoreSettings,
+} from '../../modules/settings/domain/store-settings.entity';
 import { YouTubeIcon } from '../../components/icons/YouTubeIcon';
 import {
   ArrowLeft,
@@ -24,65 +34,98 @@ import {
   Music,
   LogOut,
   User as UserIcon,
+  Pencil,
+  Store,
+  ShieldCheck,
+  Terminal,
+  X,
 } from 'lucide-react';
 
 const COMMON_KEYS = [
-  'C Minor', 'C Major',
-  'C# Minor', 'C# Major',
-  'D Minor', 'D Major',
-  'D# Minor', 'D# Major',
-  'E Minor', 'E Major',
-  'F Minor', 'F Major',
-  'F# Minor', 'F# Major',
-  'G Minor', 'G Major',
-  'G# Minor', 'G# Major',
-  'A Minor', 'A Major',
-  'A# Minor', 'A# Major',
-  'B Minor', 'B Major',
+  'C Minor',
+  'C Major',
+  'C# Minor',
+  'C# Major',
+  'D Minor',
+  'D Major',
+  'D# Minor',
+  'D# Major',
+  'E Minor',
+  'E Major',
+  'F Minor',
+  'F Major',
+  'F# Minor',
+  'F# Major',
+  'G Minor',
+  'G Major',
+  'G# Minor',
+  'G# Major',
+  'A Minor',
+  'A Major',
+  'A# Minor',
+  'A# Major',
+  'B Minor',
+  'B Major',
 ];
 
-const GENRES = ['Trap', 'Boom Bap', 'Drill', 'R&B', 'Synthwave', 'Reggaeton', 'Afrobeat'];
+const GENRES = [
+  'Trap',
+  'Boom Bap',
+  'Drill',
+  'R&B',
+  'Synthwave',
+  'Reggaeton',
+  'Afrobeat',
+];
+
+type AdminTab = 'catalog' | 'branding' | 'licenses';
 
 function AdminDashboard() {
   const { user, logout } = useAuth();
+  const { settings, updateSettings } = useStoreSettings();
+  const [activeTab, setActiveTab] = useState<AdminTab>('catalog');
+
   const [beats, setBeats] = useState<Beat[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [importingUrl, setImportingUrl] = useState<string>('');
   const [isImporting, setIsImporting] = useState<boolean>(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Form State
+  // Beat Form State (Create + Edit)
+  const [editingBeatId, setEditingBeatId] = useState<string | null>(null);
+  const [editingCreatedAt, setEditingCreatedAt] = useState<string | undefined>(
+    undefined
+  );
   const [title, setTitle] = useState('');
-  const [producer, setProducer] = useState('BeatMaker');
+  const [producer, setProducer] = useState(settings.producerName || 'BeatMaker');
   const [bpm, setBpm] = useState<number>(140);
   const [musicalKey, setMusicalKey] = useState('C Minor');
   const [genre, setGenre] = useState('Trap');
   const [tagsInput, setTagsInput] = useState('');
   const [priceStandard, setPriceStandard] = useState<number>(29.99);
+  const [priceWav, setPriceWav] = useState<number>(49.99);
+  const [priceStems, setPriceStems] = useState<number>(99.99);
   const [priceExclusive, setPriceExclusive] = useState<number>(199.99);
   const [isFeatured, setIsFeatured] = useState<boolean>(false);
+  const [isAvailable, setIsAvailable] = useState<boolean>(true);
   const [youtubeVideoId, setYoutubeVideoId] = useState<string>('');
   const [youtubeUrl, setYoutubeUrl] = useState<string>('');
   const [coverUrl, setCoverUrl] = useState<string>('');
 
-  // WhatsApp Configuration State
-  const [whatsAppPhone, setWhatsAppPhone] = useState<string>('521234567890');
+  const [storeDraft, setStoreDraft] = useState<StoreSettings | null>(null);
+  const currentStoreDraft = storeDraft ?? settings;
 
   const { currentBeat, isPlaying, playBeat, togglePlay } = usePlayer();
-  const repository = getBeatRepository();
-
-  useEffect(() => {
-    loadBeats();
-    if (typeof window !== 'undefined') {
-      const savedPhone = localStorage.getItem('beatmakerplace_whatsapp');
-      if (savedPhone) setWhatsAppPhone(savedPhone);
-    }
-  }, []);
+  const catalogUseCases = useMemo(
+    () => new BeatCatalogUseCases(getBeatRepository()),
+    []
+  );
 
   const loadBeats = async () => {
     try {
       setLoading(true);
-      const data = await repository.getAll();
+      const data = await catalogUseCases.listBeats();
       setBeats(data);
     } catch (e) {
       console.error('Error loading beats:', e);
@@ -91,12 +134,82 @@ function AdminDashboard() {
     }
   };
 
-  const handlePhoneSave = (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    let active = true;
+    catalogUseCases
+      .listBeats()
+      .then((data) => {
+        if (active) {
+          setBeats(data);
+          setLoading(false);
+        }
+      })
+      .catch((e) => {
+        console.error('Error loading beats:', e);
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [catalogUseCases]);
+
+  const showToast = (msg: string) => {
+    setErrorMessage(null);
+    setFeedbackMessage(msg);
+    setTimeout(() => setFeedbackMessage(null), 4000);
+  };
+
+  const showError = (msg: string) => {
+    setFeedbackMessage(null);
+    setErrorMessage(msg);
+    setTimeout(() => setErrorMessage(null), 5000);
+  };
+
+  const resetBeatForm = () => {
+    setEditingBeatId(null);
+    setEditingCreatedAt(undefined);
+    setTitle('');
+    setProducer(settings.producerName || 'BeatMaker');
+    setBpm(140);
+    setMusicalKey('C Minor');
+    setGenre('Trap');
+    setImportingUrl('');
+    setYoutubeVideoId('');
+    setYoutubeUrl('');
+    setCoverUrl('');
+    setTagsInput('');
+    setPriceStandard(29.99);
+    setPriceWav(49.99);
+    setPriceStems(99.99);
+    setPriceExclusive(199.99);
+    setIsFeatured(false);
+    setIsAvailable(true);
+  };
+
+  const handleStartEditBeat = (beat: Beat) => {
+    setEditingBeatId(beat.id);
+    setEditingCreatedAt(beat.createdAt);
+    setTitle(beat.title);
+    setProducer(beat.producer);
+    setBpm(beat.bpm);
+    setMusicalKey(beat.musicalKey);
+    setGenre(beat.genre);
+    setTagsInput(beat.tags.join(', '));
+    setPriceStandard(beat.priceStandard);
+    setPriceWav(beat.priceWav ?? 49.99);
+    setPriceStems(beat.priceStems ?? 99.99);
+    setPriceExclusive(beat.priceExclusive ?? 199.99);
+    setIsFeatured(Boolean(beat.isFeatured));
+    setIsAvailable(beat.isAvailable !== false);
+    setYoutubeVideoId(beat.youtubeVideoId);
+    setYoutubeUrl(beat.youtubeUrl);
+    setCoverUrl(beat.coverUrl || getYouTubeThumbnail(beat.youtubeVideoId));
+    setActiveTab('catalog');
     if (typeof window !== 'undefined') {
-      localStorage.setItem('beatmakerplace_whatsapp', whatsAppPhone);
-      setFeedbackMessage('Número de WhatsApp actualizado correctamente');
-      setTimeout(() => setFeedbackMessage(null), 3000);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -114,14 +227,13 @@ function AdminDashboard() {
         setCoverUrl(meta.thumbnailUrl);
         if (meta.suggestedBpm) setBpm(meta.suggestedBpm);
         if (meta.suggestedKey) setMusicalKey(meta.suggestedKey);
-        setFeedbackMessage('Metadata de YouTube importada con éxito');
-        setTimeout(() => setFeedbackMessage(null), 3000);
+        showToast('Metadata de YouTube importada automáticamente');
       } else {
-        alert('No se pudo reconocer una URL válida de YouTube.');
+        showError('No se pudo reconocer una URL válida de YouTube.');
       }
     } catch (err) {
       console.error(err);
-      alert('Error al consultar el video de YouTube.');
+      showError('Error al consultar el video de YouTube.');
     } finally {
       setIsImporting(false);
     }
@@ -136,64 +248,91 @@ function AdminDashboard() {
 
   const handleSaveBeat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !youtubeVideoId.trim()) {
-      alert('Por favor ingresá un título y el video de YouTube.');
-      return;
-    }
 
     const tags = tagsInput
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const newBeat: Beat = {
-      id: `beat-${Date.now()}`,
-      title: title.trim(),
-      producer: producer.trim() || 'BeatMaker',
-      bpm: Number(bpm) || 120,
-      musicalKey,
-      genre,
-      tags: tags.length > 0 ? tags : ['Instrumental'],
-      youtubeUrl: youtubeUrl || `https://www.youtube.com/watch?v=${youtubeVideoId}`,
-      youtubeVideoId,
-      coverUrl: coverUrl || getYouTubeThumbnail(youtubeVideoId),
-      priceStandard: Number(priceStandard) || 29.99,
-      priceExclusive: Number(priceExclusive) || 199.99,
-      isAvailable: true,
-      isFeatured,
-      createdAt: new Date().toISOString(),
-    };
-
     try {
-      await repository.save(newBeat);
+      await catalogUseCases.upsertBeat({
+        id: editingBeatId || undefined,
+        title,
+        producer: producer || settings.producerName || 'BeatMaker',
+        bpm: Number(bpm) || 120,
+        musicalKey,
+        genre,
+        tags: tags.length > 0 ? tags : ['Instrumental'],
+        youtubeUrl:
+          youtubeUrl || `https://www.youtube.com/watch?v=${youtubeVideoId}`,
+        youtubeVideoId,
+        coverUrl: coverUrl || getYouTubeThumbnail(youtubeVideoId),
+        priceStandard: Number(priceStandard) || 29.99,
+        priceWav: Number(priceWav) || 49.99,
+        priceStems: Number(priceStems) || 99.99,
+        priceExclusive: Number(priceExclusive) || 199.99,
+        isAvailable,
+        isFeatured,
+        createdAt: editingCreatedAt,
+      });
+
       await loadBeats();
-      // Reset form
-      setTitle('');
-      setImportingUrl('');
-      setYoutubeVideoId('');
-      setCoverUrl('');
-      setTagsInput('');
-      setIsFeatured(false);
-      setFeedbackMessage('¡Beat publicado exitosamente en tu catálogo!');
-      setTimeout(() => setFeedbackMessage(null), 4000);
+      const wasEditing = Boolean(editingBeatId);
+      resetBeatForm();
+      showToast(
+        wasEditing
+          ? '¡Cambios guardados en el beat exitosamente!'
+          : '¡Beat publicado exitosamente en tu catálogo!'
+      );
     } catch (err) {
       console.error('Error saving beat:', err);
-      alert('Hubo un error al guardar el beat.');
+      showError(
+        err instanceof Error ? err.message : 'Hubo un error al guardar el beat.'
+      );
     }
   };
 
   const handleDeleteBeat = async (id: string, beatTitle: string) => {
     if (confirm(`¿Estás seguro de que querés eliminar "${beatTitle}"?`)) {
       try {
-        await repository.delete(id);
+        await catalogUseCases.deleteBeat(id);
         await loadBeats();
-        setFeedbackMessage('Beat eliminado.');
-        setTimeout(() => setFeedbackMessage(null), 3000);
+        if (editingBeatId === id) {
+          resetBeatForm();
+        }
+        showToast('Beat eliminado del catálogo.');
       } catch (err) {
         console.error(err);
-        alert('Error al eliminar el beat.');
+        showError('Error al eliminar el beat.');
       }
     }
+  };
+
+  const handleSaveStoreSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const saved = await updateSettings(currentStoreDraft);
+      setStoreDraft(saved);
+      showToast(
+        '¡Configuración White-Label guardada y sincronizada con la tienda pública!'
+      );
+    } catch (err) {
+      showError(
+        err instanceof Error
+          ? err.message
+          : 'Error al guardar la configuración de la tienda.'
+      );
+    }
+  };
+
+  const handleLicenseTierChange = (
+    index: number,
+    patch: Partial<LicenseTierTemplate>
+  ) => {
+    const nextTiers = currentStoreDraft.licenseTiers.map((tier, idx) =>
+      idx === index ? { ...tier, ...patch } : tier
+    );
+    setStoreDraft({ ...currentStoreDraft, licenseTiers: nextTiers });
   };
 
   return (
@@ -206,19 +345,22 @@ function AdminDashboard() {
             className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Volver a la Tienda</span>
+            <span>Ver Tienda Pública ({settings.brandName})</span>
           </Link>
 
           <div className="flex items-center gap-3">
-            {isFirebaseConfigured ? (
+            {isSupabaseConfigured ? (
               <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/30">
                 <Cloud className="h-3.5 w-3.5" />
-                <span>Google Cloud Firestore</span>
+                <span>Supabase Postgres & Auth</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-400 border border-amber-500/30" title="Para sincronizar con la nube de Google, agregá las variables de Firebase en .env.local">
+              <span
+                className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-400 border border-amber-500/30"
+                title="Auditá tu entorno vía pnpm env:doctor"
+              >
                 <HardDrive className="h-3.5 w-3.5" />
-                <span>Modo Local (Listo para conectar a GCP)</span>
+                <span>Modo Local Resiliente</span>
               </span>
             )}
 
@@ -226,7 +368,9 @@ function AdminDashboard() {
               <div className="flex items-center gap-2 pl-3 border-l border-zinc-800">
                 <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-300 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800">
                   <UserIcon className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="max-w-[150px] truncate">{user.email || user.displayName}</span>
+                  <span className="max-w-[150px] truncate">
+                    {user.email || user.displayName}
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -243,17 +387,61 @@ function AdminDashboard() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Title */}
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Panel de Control del Beatmaker (CMS)
-          </h1>
-          <p className="mt-1 text-sm text-zinc-400">
-            Cargá nuevos beats desde YouTube, personalizá BPM, escala y gestioná tu catálogo sin costos de almacenamiento.
-          </p>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Title & Navigation Tabs */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-zinc-800 pb-5">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Panel SaaS del Beatmaker (CMS)
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">
+              Administrá tu catálogo de instrumentales, tu identidad de marca White-Label y los contratos de licencias.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('catalog')}
+              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeTab === 'catalog'
+                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Music className="h-3.5 w-3.5" />
+              <span>Catálogo ({beats.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('branding')}
+              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeTab === 'branding'
+                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Store className="h-3.5 w-3.5" />
+              <span>Marca & WhatsApp</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('licenses')}
+              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                activeTab === 'licenses'
+                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Plantillas de Licencias</span>
+            </button>
+          </div>
         </div>
 
+        {/* Notifications */}
         {feedbackMessage && (
           <div className="flex items-center gap-2 rounded-lg bg-emerald-950/80 border border-emerald-800 px-4 py-3 text-sm text-emerald-300">
             <CheckCircle className="h-4 w-4 text-emerald-400 flex-shrink-0" />
@@ -261,375 +449,925 @@ function AdminDashboard() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {/* Left Column: YouTube Importer & Beat Form */}
-          <div className="space-y-6 lg:col-span-2">
-            {/* YouTube Quick Importer Card */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
-              <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                <YouTubeIcon className="h-5 w-5 text-red-500" />
-                <h2 className="text-base font-semibold text-white">
-                  Importar Beat desde YouTube
-                </h2>
-              </div>
-              <p className="mt-2 text-xs text-zinc-400">
-                Pegá el link de tu beat publicado en YouTube para extraer automáticamente el título, thumbnail y audio.
-              </p>
+        {errorMessage && (
+          <div className="flex items-center gap-2 rounded-lg bg-red-950/80 border border-red-800 px-4 py-3 text-sm text-red-300">
+            <X className="h-4 w-4 text-red-400 flex-shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
-              <form onSubmit={handleImportYouTube} className="mt-4 flex gap-2">
-                <input
-                  type="url"
-                  value={importingUrl}
-                  onChange={(e) => setImportingUrl(e.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
-                />
-                <button
-                  type="submit"
-                  disabled={isImporting || !importingUrl.trim()}
-                  className="flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
-                >
-                  {isImporting ? (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  ) : (
-                    <>
-                      <YouTubeIcon className="h-4 w-4" />
-                      <span>Cargar Video</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
+        {/* TAB 1: CATALOG MANAGEMENT */}
+        {activeTab === 'catalog' && (
+          <>
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+              {/* Left Column: YouTube Importer & Beat Upsert Form */}
+              <div className="space-y-6 lg:col-span-2">
+                {/* YouTube Quick Importer Card */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
+                  <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+                    <YouTubeIcon className="h-5 w-5 text-red-500" />
+                    <h2 className="text-base font-semibold text-white">
+                      Importar Beat desde YouTube (Zero-Storage)
+                    </h2>
+                  </div>
+                  <p className="mt-2 text-xs text-zinc-400">
+                    Pegá el link de tu beat publicado en YouTube para detectar automáticamente título, portada, BPM y escala musical.
+                  </p>
 
-            {/* Beat Form */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
-              <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                <PlusCircle className="h-5 w-5 text-amber-500" />
-                <h2 className="text-base font-semibold text-white">
-                  Detalles del Beat
-                </h2>
-              </div>
-
-              <form onSubmit={handleSaveBeat} className="mt-5 space-y-4">
-                {/* Preview if YouTube ID exists */}
-                {youtubeVideoId && (
-                  <div className="flex items-center gap-4 rounded-lg border border-zinc-800 bg-zinc-950 p-3">
-                    <img
-                      src={coverUrl || getYouTubeThumbnail(youtubeVideoId)}
-                      alt="Preview"
-                      className="h-16 w-24 object-cover rounded border border-zinc-800"
+                  <form
+                    onSubmit={handleImportYouTube}
+                    className="mt-4 flex gap-2"
+                  >
+                    <input
+                      type="url"
+                      value={importingUrl}
+                      onChange={(e) => setImportingUrl(e.target.value)}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
                     />
-                    <div className="text-xs space-y-1">
-                      <span className="font-semibold text-white block">Video Vinculado:</span>
-                      <span className="font-mono text-amber-400 block">{youtubeVideoId}</span>
-                      <span className="text-zinc-500">Thumbnail y audio sincronizados con YouTube</span>
+                    <button
+                      type="submit"
+                      disabled={isImporting || !importingUrl.trim()}
+                      className="flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+                    >
+                      {isImporting ? (
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      ) : (
+                        <>
+                          <YouTubeIcon className="h-4 w-4" />
+                          <span>Cargar Video</span>
+                        </>
+                      )}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Beat Create / Edit Form */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
+                  <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      {editingBeatId ? (
+                        <Pencil className="h-5 w-5 text-amber-400" />
+                      ) : (
+                        <PlusCircle className="h-5 w-5 text-amber-500" />
+                      )}
+                      <h2 className="text-base font-semibold text-white">
+                        {editingBeatId
+                          ? `Editando Beat: ${title}`
+                          : 'Publicar Nuevo Beat'}
+                      </h2>
+                    </div>
+
+                    {editingBeatId && (
+                      <button
+                        type="button"
+                        onClick={resetBeatForm}
+                        className="flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-xs text-zinc-400 hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Cancelar edición</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <form onSubmit={handleSaveBeat} className="mt-5 space-y-4">
+                    {youtubeVideoId && (
+                      <div className="flex items-center gap-4 rounded-lg border border-zinc-800 bg-zinc-950 p-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={coverUrl || getYouTubeThumbnail(youtubeVideoId)}
+                          alt="Preview"
+                          className="h-16 w-24 object-cover rounded border border-zinc-800"
+                        />
+                        <div className="text-xs space-y-1">
+                          <span className="font-semibold text-white block">
+                            Video Vinculado:
+                          </span>
+                          <span className="font-mono text-amber-400 block">
+                            {youtubeVideoId}
+                          </span>
+                          <span className="text-zinc-500">
+                            Thumbnail y streaming sincronizados con YouTube
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-300">
+                        Título del Beat *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Ej: Midnight Tokyo (Hard Trap Beat)"
+                        className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          ID o URL de YouTube *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={youtubeVideoId}
+                          onChange={(e) =>
+                            handleManualVideoIdChange(e.target.value)
+                          }
+                          placeholder="Ej: jfKfPfyJRdk"
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500 font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          Productor
+                        </label>
+                        <input
+                          type="text"
+                          value={producer}
+                          onChange={(e) => setProducer(e.target.value)}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          BPM (Tempo)
+                        </label>
+                        <input
+                          type="number"
+                          min="40"
+                          max="300"
+                          value={bpm}
+                          onChange={(e) => setBpm(Number(e.target.value))}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          Escala Musical
+                        </label>
+                        <select
+                          value={musicalKey}
+                          onChange={(e) => setMusicalKey(e.target.value)}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                        >
+                          {COMMON_KEYS.map((k) => (
+                            <option key={k} value={k}>
+                              {k}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          Género
+                        </label>
+                        <select
+                          value={genre}
+                          onChange={(e) => setGenre(e.target.value)}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                        >
+                          {GENRES.map((g) => (
+                            <option key={g} value={g}>
+                              {g}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* 4-Tier Pricing Matrix */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          MP3 Lease ({settings.currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceStandard}
+                          onChange={(e) =>
+                            setPriceStandard(Number(e.target.value))
+                          }
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          WAV Master ({settings.currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceWav}
+                          onChange={(e) => setPriceWav(Number(e.target.value))}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          Stems ({settings.currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceStems}
+                          onChange={(e) => setPriceStems(Number(e.target.value))}
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-300">
+                          Exclusiva ({settings.currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={priceExclusive}
+                          onChange={(e) =>
+                            setPriceExclusive(Number(e.target.value))
+                          }
+                          className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-300">
+                        Tags (separados por coma)
+                      </label>
+                      <input
+                        type="text"
+                        value={tagsInput}
+                        onChange={(e) => setTagsInput(e.target.value)}
+                        placeholder="Dark, 808, Hard, Drake, Metro Boomin"
+                        className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-6 pt-1">
+                      <label
+                        htmlFor="isFeatured"
+                        className="text-xs font-medium text-zinc-300 flex items-center gap-2 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          id="isFeatured"
+                          checked={isFeatured}
+                          onChange={(e) => setIsFeatured(e.target.checked)}
+                          className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 text-amber-500 focus:ring-amber-500"
+                        />
+                        <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                        <span>Destacar en portada</span>
+                      </label>
+
+                      <label
+                        htmlFor="isAvailable"
+                        className="text-xs font-medium text-zinc-300 flex items-center gap-2 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          id="isAvailable"
+                          checked={isAvailable}
+                          onChange={(e) => setIsAvailable(e.target.checked)}
+                          className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 text-emerald-500 focus:ring-emerald-500"
+                        />
+                        <span>Disponible para la venta</span>
+                      </label>
+                    </div>
+
+                    <div className="pt-3">
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-amber-500 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 active:scale-95"
+                      >
+                        {editingBeatId
+                          ? 'Guardar Cambios del Beat'
+                          : 'Publicar Beat en la Tienda'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              {/* Right Column: Store Quick Summary & Autonomous Env Status */}
+              <div className="space-y-6">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md space-y-4">
+                  <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
+                    <Phone className="h-5 w-5 text-emerald-500" />
+                    <h2 className="text-base font-semibold text-white">
+                      Resumen White-Label Activo
+                    </h2>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Marca:</span>
+                      <span className="font-semibold text-white">
+                        {settings.brandName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Productor:</span>
+                      <span className="font-semibold text-white">
+                        {settings.producerName}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">WhatsApp Checkout:</span>
+                      <span className="font-mono text-emerald-400">
+                        +{settings.whatsAppPhone}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Moneda:</span>
+                      <span className="font-mono text-amber-400">
+                        {settings.currencySymbol} ({settings.currencyCode || 'USD'})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Google Tag Manager:</span>
+                      <span className="font-mono text-zinc-200">
+                        {settings.gtmContainerId || 'Sin configurar'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-zinc-400">Banner GDPR Cookies:</span>
+                      <span className="font-semibold text-emerald-400">
+                        {settings.cookieBannerEnabled !== false
+                          ? 'Activo (Consent v2)'
+                          : 'Desactivado'}
+                      </span>
                     </div>
                   </div>
-                )}
 
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('branding')}
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-400"
+                  >
+                    Personalizar Marca y WhatsApp
+                  </button>
+                </div>
+
+                {/* Autonomous Environment Management Card */}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 text-xs text-zinc-400 space-y-3">
+                  <h3 className="font-semibold text-white text-sm flex items-center gap-1.5">
+                    <Terminal className="h-4 w-4 text-amber-500" />
+                    <span>Gestión Autónoma de Variables (.env)</span>
+                  </h3>
+                  <p>
+                    Este SaaS incluye <code className="text-amber-400">env-manager</code> y políticas RLS en Postgres (<code className="text-amber-400">supabase/migrations/</code>) listas para producción.
+                  </p>
+                  <pre className="rounded bg-zinc-950 p-2.5 font-mono text-[11px] text-zinc-300 overflow-x-auto border border-zinc-800">
+{`pnpm env:doctor
+pnpm env:status`}
+                  </pre>
+                </div>
+              </div>
+            </div>
+
+            {/* Existing Beats Management List */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white">
+                    Beats en Catálogo
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    {beats.length}{' '}
+                    {beats.length === 1
+                      ? 'beat registrado'
+                      : 'beats registrados'}{' '}
+                    · Hacé clic en el lápiz para editar precios o metadatos
+                  </p>
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="py-12 text-center text-sm text-zinc-500">
+                  Cargando catálogo...
+                </div>
+              ) : beats.length === 0 ? (
+                <div className="py-12 text-center text-sm text-zinc-500">
+                  Todavía no cargaste ningún beat. ¡Importá el primero desde YouTube arriba!
+                </div>
+              ) : (
+                <div className="mt-4 divide-y divide-zinc-800/80">
+                  {beats.map((beat) => {
+                    const isThisBeatActive = currentBeat?.id === beat.id;
+                    const isThisPlaying = isThisBeatActive && isPlaying;
+
+                    return (
+                      <div
+                        key={beat.id}
+                        className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isThisBeatActive) togglePlay();
+                              else playBeat(beat, beats);
+                            }}
+                            className="relative h-12 w-20 flex-shrink-0 overflow-hidden rounded bg-zinc-950 border border-zinc-800 group"
+                            title={isThisPlaying ? 'Pausar' : 'Reproducir'}
+                          >
+                            {beat.coverUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={beat.coverUrl}
+                                alt={beat.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-zinc-600">
+                                <Music className="h-4 w-4" />
+                              </div>
+                            )}
+                            <div
+                              className={`absolute inset-0 flex items-center justify-center bg-zinc-950/40 transition ${
+                                isThisBeatActive
+                                  ? 'opacity-100'
+                                  : 'opacity-0 group-hover:opacity-100'
+                              }`}
+                            >
+                              {isThisPlaying ? (
+                                <Pause className="h-4 w-4 text-amber-400 fill-current" />
+                              ) : (
+                                <Play className="h-4 w-4 text-white fill-current ml-0.5" />
+                              )}
+                            </div>
+                          </button>
+
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-sm font-semibold text-white">
+                                {beat.title}
+                              </h4>
+                              {beat.isFeatured && (
+                                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                                  Destacado
+                                </span>
+                              )}
+                              {beat.isAvailable === false && (
+                                <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">
+                                  Oculto / Vendido
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                              <span className="font-mono text-amber-400">
+                                {beat.bpm} BPM
+                              </span>
+                              <span>•</span>
+                              <span className="font-mono">
+                                {beat.musicalKey}
+                              </span>
+                              <span>•</span>
+                              <span className="text-zinc-500">{beat.genre}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 justify-between sm:justify-end">
+                          <div className="text-right font-mono text-xs">
+                            <span className="block font-bold text-amber-400">
+                              MP3: {settings.currencySymbol}
+                              {beat.priceStandard}
+                            </span>
+                            <span className="block text-zinc-500">
+                              Excl: {settings.currencySymbol}
+                              {beat.priceExclusive ?? 199.99}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditBeat(beat)}
+                              aria-label={`Editar ${beat.title}`}
+                              title="Editar beat"
+                              className="rounded p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-amber-400"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDeleteBeat(beat.id, beat.title)
+                              }
+                              aria-label={`Eliminar ${beat.title}`}
+                              title="Eliminar beat"
+                              className="rounded p-1.5 text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* TAB 2: WHITE-LABEL BRANDING & STORE CONFIG */}
+        {activeTab === 'branding' && (
+          <form
+            onSubmit={handleSaveStoreSettings}
+            className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md space-y-6"
+          >
+            <div className="border-b border-zinc-800 pb-4">
+              <h2 className="text-lg font-bold text-white">
+                Identidad White-Label de tu Tienda
+              </h2>
+              <p className="text-xs text-zinc-400 mt-1">
+                Personalizá el nombre de tu estudio, textos de portada, moneda y número de WhatsApp para recibir pedidos directos desde cualquier dispositivo.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300">
+                  Nombre de la Marca / Tienda *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={currentStoreDraft.brandName}
+                  onChange={(e) =>
+                    setStoreDraft({ ...currentStoreDraft, brandName: e.target.value })
+                  }
+                  placeholder="Ej: Krono Studio Beats"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-300">
+                  Nombre Artístico del Productor *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={currentStoreDraft.producerName}
+                  onChange={(e) =>
+                    setStoreDraft({
+                      ...currentStoreDraft,
+                      producerName: e.target.value,
+                    })
+                  }
+                  placeholder="Ej: KronoBeats"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-300">
+                  WhatsApp para Ventas (con código de país, sin +) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={currentStoreDraft.whatsAppPhone}
+                  onChange={(e) =>
+                    setStoreDraft({
+                      ...currentStoreDraft,
+                      whatsAppPhone: e.target.value,
+                    })
+                  }
+                  placeholder="5491122334455"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-mono text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Título del Beat *
+                    Símbolo de Moneda *
                   </label>
                   <input
                     type="text"
                     required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Ej: Tokyo Drift (Hard Trap Beat)"
-                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                    value={currentStoreDraft.currencySymbol}
+                    onChange={(e) =>
+                      setStoreDraft({
+                        ...currentStoreDraft,
+                        currencySymbol: e.target.value,
+                      })
+                    }
+                    placeholder="$"
+                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-mono text-white outline-none focus:border-amber-500"
                   />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      ID o URL de YouTube *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={youtubeVideoId}
-                      onChange={(e) => handleManualVideoIdChange(e.target.value)}
-                      placeholder="Ej: jfKfPfyJRdk"
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500 font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Productor
-                    </label>
-                    <input
-                      type="text"
-                      value={producer}
-                      onChange={(e) => setProducer(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      BPM (Tempo)
-                    </label>
-                    <input
-                      type="number"
-                      min="50"
-                      max="220"
-                      value={bpm}
-                      onChange={(e) => setBpm(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Escala Musical
-                    </label>
-                    <select
-                      value={musicalKey}
-                      onChange={(e) => setMusicalKey(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
-                    >
-                      {COMMON_KEYS.map((k) => (
-                        <option key={k} value={k}>
-                          {k}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Género
-                    </label>
-                    <select
-                      value={genre}
-                      onChange={(e) => setGenre(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
-                    >
-                      {GENRES.map((g) => (
-                        <option key={g} value={g}>
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Precio Estándar (USD)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={priceStandard}
-                      onChange={(e) => setPriceStandard(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-300">
-                      Precio Exclusiva (USD)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={priceExclusive}
-                      onChange={(e) => setPriceExclusive(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-amber-500"
-                    />
-                  </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-zinc-300">
-                    Tags (separados por coma)
+                    Código Moneda
                   </label>
                   <input
                     type="text"
-                    value={tagsInput}
-                    onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder="Dark, 808, Hard, Drake, Metro Boomin"
-                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                    value={currentStoreDraft.currencyCode || 'USD'}
+                    onChange={(e) =>
+                      setStoreDraft({
+                        ...currentStoreDraft,
+                        currencyCode: e.target.value,
+                      })
+                    }
+                    placeholder="USD"
+                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-mono text-white outline-none focus:border-amber-500"
                   />
                 </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    type="checkbox"
-                    id="isFeatured"
-                    checked={isFeatured}
-                    onChange={(e) => setIsFeatured(e.target.checked)}
-                    className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 text-amber-500 focus:ring-amber-500"
-                  />
-                  <label htmlFor="isFeatured" className="text-xs font-medium text-zinc-300 flex items-center gap-1 cursor-pointer">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Destacar en la portada principal</span>
-                  </label>
-                </div>
-
-                <div className="pt-3">
-                  <button
-                    type="submit"
-                    className="w-full rounded-lg bg-amber-500 py-2.5 text-xs font-bold uppercase tracking-wider text-zinc-950 transition hover:bg-amber-400 active:scale-95"
-                  >
-                    Publicar Beat en la Tienda
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          {/* Right Column: Settings & Direct WhatsApp config */}
-          <div className="space-y-6">
-            {/* WhatsApp Config Card */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
-              <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                <Phone className="h-5 w-5 text-emerald-500" />
-                <h2 className="text-base font-semibold text-white">
-                  WhatsApp para Ventas
-                </h2>
               </div>
-              <p className="mt-2 text-xs text-zinc-400">
-                Tu número con código de país (sin + ni espacios). Los botones &quot;Comprar&quot; de la tienda abrirán un chat con este número.
-              </p>
+            </div>
 
-              <form onSubmit={handlePhoneSave} className="mt-4 space-y-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300">
+                  Subtítulo corto de barra (Tagline)
+                </label>
                 <input
                   type="text"
-                  value={whatsAppPhone}
-                  onChange={(e) => setWhatsAppPhone(e.target.value)}
-                  placeholder="521234567890"
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white font-mono outline-none focus:border-emerald-500"
+                  value={currentStoreDraft.tagline || ''}
+                  onChange={(e) =>
+                    setStoreDraft({ ...currentStoreDraft, tagline: e.target.value })
+                  }
+                  placeholder="Official Producer Store"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-300">
+                  Etiqueta Superior Hero
+                </label>
+                <input
+                  type="text"
+                  value={currentStoreDraft.heroBadgeText || ''}
+                  onChange={(e) =>
+                    setStoreDraft({
+                      ...currentStoreDraft,
+                      heroBadgeText: e.target.value,
+                    })
+                  }
+                  placeholder="Catálogo oficial · Licencias directas"
+                  className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-300">
+                Título Principal de Portada (Hero Title) *
+              </label>
+              <input
+                type="text"
+                required
+                value={currentStoreDraft.heroTitle}
+                onChange={(e) =>
+                  setStoreDraft({ ...currentStoreDraft, heroTitle: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-300">
+                Descripción de Portada (Hero Subtitle) *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={currentStoreDraft.heroSubtitle}
+                onChange={(e) =>
+                  setStoreDraft({ ...currentStoreDraft, heroSubtitle: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-500"
+              />
+            </div>
+
+            {/* Google Tag Manager & Cookie Consent v2 Configuration */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-5 space-y-4">
+              <div>
+                <h3 className="text-sm font-bold text-white">
+                  Analítica Google Tag Manager (GTM) & Cookies GDPR
+                </h3>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Configurá tu contenedor GTM (`GTM-XXXXXXX`) y el banner de consentimiento compatible con Google Consent Mode v2.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300">
+                    Google Tag Manager Container ID (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={currentStoreDraft.gtmContainerId || ''}
+                    onChange={(e) =>
+                      setStoreDraft({
+                        ...currentStoreDraft,
+                        gtmContainerId: e.target.value.toUpperCase(),
+                      })
+                    }
+                    placeholder="GTM-XXXXXXX"
+                    className="mt-1.5 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-mono text-amber-400 placeholder-zinc-600 outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="pt-2 sm:pt-5">
+                  <label className="flex items-center gap-2.5 text-xs font-medium text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={currentStoreDraft.cookieBannerEnabled !== false}
+                      onChange={(e) =>
+                        setStoreDraft({
+                          ...currentStoreDraft,
+                          cookieBannerEnabled: e.target.checked,
+                        })
+                      }
+                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-amber-500"
+                    />
+                    <span>
+                      Mostrar Banner GDPR de Cookies (Google Consent Mode v2)
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="rounded-lg bg-amber-500 px-6 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+              >
+                Guardar Configuración White-Label
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 3: LICENSE TIER TEMPLATES EDITOR */}
+        {activeTab === 'licenses' && (
+          <form
+            onSubmit={handleSaveStoreSettings}
+            className="space-y-6"
+          >
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800 pb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white">
+                    Plantillas de Licencias y Entregables
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Definí el nombre, precio base, formato de entrega y derechos incluidos en cada nivel de licencia de tu tienda.
+                  </p>
+                </div>
                 <button
                   type="submit"
-                  className="w-full rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                  className="rounded-lg bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
                 >
-                  Guardar Teléfono
+                  Guardar Plantillas de Licencias
                 </button>
-              </form>
-            </div>
+              </div>
 
-            {/* Google Cloud Free Tier Instructions */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 text-xs text-zinc-400 space-y-3">
-              <h3 className="font-semibold text-white text-sm flex items-center gap-1.5">
-                <Cloud className="h-4 w-4 text-amber-500" />
-                <span>Google Cloud / Firebase Free Tier</span>
-              </h3>
-              <p>
-                Tu proyecto está preparado con arquitectura hexagonal para conectarse a **Cloud Firestore**.
-              </p>
-              <p>
-                Para habilitar la persistencia cloud gratuita para siempre, creá un proyecto en Firebase Console y definí en <code className="text-amber-400">.env.local</code>:
-              </p>
-              <pre className="rounded bg-zinc-950 p-2.5 font-mono text-[11px] text-zinc-300 overflow-x-auto border border-zinc-800">
-NEXT_PUBLIC_FIREBASE_API_KEY=...
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=...
-              </pre>
-            </div>
-          </div>
-        </div>
-
-        {/* Existing Beats Management List */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-            <div>
-              <h2 className="text-lg font-bold text-white">Beats Publicados</h2>
-              <p className="text-xs text-zinc-400">
-                {beats.length} {beats.length === 1 ? 'beat en catálogo' : 'beats en catálogo'}
-              </p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-12 text-center text-sm text-zinc-500">Cargando catálogo...</div>
-          ) : beats.length === 0 ? (
-            <div className="py-12 text-center text-sm text-zinc-500">
-              Todavía no cargaste ningún beat. ¡Importá el primero desde YouTube arriba!
-            </div>
-          ) : (
-            <div className="mt-4 divide-y divide-zinc-800/80">
-              {beats.map((beat) => {
-                const isThisBeatActive = currentBeat?.id === beat.id;
-                const isThisPlaying = isThisBeatActive && isPlaying;
-
-                return (
+              <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+                {currentStoreDraft.licenseTiers.map((tier, idx) => (
                   <div
-                    key={beat.id}
-                    className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    key={tier.id}
+                    className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 space-y-4"
                   >
-                    <div className="flex items-center gap-3">
-                      {/* Thumbnail with play trigger */}
-                      <button
-                        onClick={() => {
-                          if (isThisBeatActive) togglePlay();
-                          else playBeat(beat, beats);
-                        }}
-                        className="relative h-12 w-20 flex-shrink-0 overflow-hidden rounded bg-zinc-950 border border-zinc-800 group"
-                        title={isThisPlaying ? 'Pausar' : 'Reproducir'}
-                      >
-                        {beat.coverUrl ? (
-                          <img
-                            src={beat.coverUrl}
-                            alt={beat.title}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-zinc-600">
-                            <Music className="h-4 w-4" />
-                          </div>
-                        )}
-                        <div
-                          className={`absolute inset-0 flex items-center justify-center bg-zinc-950/40 transition ${
-                            isThisBeatActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                          }`}
-                        >
-                          {isThisPlaying ? (
-                            <Pause className="h-4 w-4 text-amber-400 fill-current" />
-                          ) : (
-                            <Play className="h-4 w-4 text-white fill-current ml-0.5" />
-                          )}
-                        </div>
-                      </button>
+                    <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                      <span className="font-mono text-xs uppercase text-amber-400 font-semibold">
+                        Tier: {tier.id}
+                      </span>
+                      <label className="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(tier.isPopular)}
+                          onChange={(e) =>
+                            handleLicenseTierChange(idx, {
+                              isPopular: e.target.checked,
+                            })
+                          }
+                          className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                        />
+                        <span>Marcar como Recomendada</span>
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs text-zinc-400">
+                          Nombre de la Licencia
+                        </label>
+                        <input
+                          type="text"
+                          value={tier.name}
+                          onChange={(e) =>
+                            handleLicenseTierChange(idx, {
+                              name: e.target.value,
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-white outline-none focus:border-amber-500"
+                        />
+                      </div>
 
                       <div>
-                        <h4 className="text-sm font-semibold text-white">{beat.title}</h4>
-                        <div className="flex items-center gap-2 text-xs text-zinc-400">
-                          <span className="font-mono text-amber-400">{beat.bpm} BPM</span>
-                          <span>•</span>
-                          <span className="font-mono">{beat.musicalKey}</span>
-                          <span>•</span>
-                          <span className="text-zinc-500">{beat.genre}</span>
-                        </div>
+                        <label className="block text-xs text-zinc-400">
+                          Precio Base ({currentStoreDraft.currencySymbol})
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={tier.defaultPrice}
+                          onChange={(e) =>
+                            handleLicenseTierChange(idx, {
+                              defaultPrice: Number(e.target.value),
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-mono text-white outline-none focus:border-amber-500"
+                        />
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 justify-between sm:justify-end">
-                      <div className="font-mono text-sm font-bold text-amber-400">
-                        ${beat.priceStandard}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs text-zinc-400">
+                          Formato de Archivos
+                        </label>
+                        <input
+                          type="text"
+                          value={tier.format}
+                          onChange={(e) =>
+                            handleLicenseTierChange(idx, {
+                              format: e.target.value,
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-white outline-none focus:border-amber-500"
+                        />
                       </div>
 
-                      <button
-                        onClick={() => handleDeleteBeat(beat.id, beat.title)}
-                        aria-label={`Eliminar ${beat.title}`}
-                        className="rounded p-1.5 text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div>
+                        <label className="block text-xs text-zinc-400">
+                          Límite de Streams / Alcance
+                        </label>
+                        <input
+                          type="text"
+                          value={tier.streamLimit}
+                          onChange={(e) =>
+                            handleLicenseTierChange(idx, {
+                              streamLimit: e.target.value,
+                            })
+                          }
+                          className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-white outline-none focus:border-amber-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs text-zinc-400">
+                        Beneficios incluidos (uno por línea)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={tier.features.join('\n')}
+                        onChange={(e) =>
+                          handleLicenseTierChange(idx, {
+                            features: e.target.value
+                              .split('\n')
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                      />
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          )}
-        </div>
+          </form>
+        )}
       </div>
     </div>
   );

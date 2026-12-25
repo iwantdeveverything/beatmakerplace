@@ -20,28 +20,77 @@ export function formatAuthError(error: unknown): string {
   }
 
   const errObj = error as { code?: string; message?: string };
-  const code = errObj.code || '';
+  const code = (errObj.code || '').toLowerCase();
+  const message = (errObj.message || '').toLowerCase();
 
-  switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Credenciales incorrectas. Verificá tu correo y contraseña.';
-    case 'auth/invalid-email':
-      return 'El formato del correo electrónico no es válido.';
-    case 'auth/user-disabled':
-      return 'Esta cuenta ha sido inhabilitada.';
-    case 'auth/too-many-requests':
-      return 'Demasiados intentos fallidos. Por favor, intentá más tarde.';
-    case 'auth/popup-closed-by-user':
-      return 'Se cerró la ventana de inicio de sesión de Google.';
-    case 'auth/popup-blocked':
-      return 'El navegador bloqueó la ventana emergente de Google. Habilitala e intentá de nuevo.';
-    case 'auth/network-request-failed':
-      return 'Error de red. Verificá tu conexión a internet.';
-    case 'auth/operation-not-allowed':
-      return 'El método de autenticación no está habilitado en Firebase Console.';
-    default:
-      return errObj.message || 'Error al autenticar.';
+  if (
+    code === 'invalid_credentials' ||
+    code === 'invalid_grant' ||
+    message.includes('invalid login credentials')
+  ) {
+    return 'Credenciales incorrectas. Verificá tu correo y contraseña.';
   }
+
+  if (
+    code === 'email_not_confirmed' ||
+    message.includes('email not confirmed')
+  ) {
+    return 'Confirmá tu correo electrónico antes de iniciar sesión.';
+  }
+
+  if (code === 'email_confirmation_required') {
+    return (
+      errObj.message ||
+      'Revisá tu correo electrónico y confirmá el enlace para activar tu cuenta.'
+    );
+  }
+
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    message.includes('user already registered')
+  ) {
+    return 'Ya existe una cuenta registrada con ese correo electrónico.';
+  }
+
+  if (
+    code === 'weak_password' ||
+    message.includes('password should be at least')
+  ) {
+    return 'La contraseña es demasiado débil. Usá al menos 6 caracteres.';
+  }
+
+  if (
+    code === 'over_request_rate_limit' ||
+    code === 'over_email_send_rate_limit' ||
+    message.includes('rate limit')
+  ) {
+    return 'Demasiados intentos. Esperá un momento y volvé a intentar.';
+  }
+
+  if (
+    code === 'provider_disabled' ||
+    message.includes('provider is not enabled') ||
+    message.includes('unsupported provider')
+  ) {
+    return 'Este método de autenticación no está habilitado en Supabase Auth.';
+  }
+
+  if (
+    code === 'validation_failed' ||
+    message.includes('invalid format') ||
+    message.includes('unable to validate email address')
+  ) {
+    return 'El formato del correo electrónico no es válido.';
+  }
+
+  if (
+    code === 'network_error' ||
+    message.includes('failed to fetch') ||
+    message.includes('networkerror')
+  ) {
+    return 'Error de red. Verificá tu conexión a internet.';
+  }
+
+  return errObj.message || 'Error al autenticar.';
 }

@@ -7,3 +7,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project Agent Skills
+
+| Skill | Path | Purpose |
+| --- | --- | --- |
+| `hexagonal-saas-architecture` | `.agents/skills/hexagonal-saas-architecture/SKILL.md` | Enforces Hexagonal (Ports & Adapters) and Screaming Architecture boundaries across `src/modules/{capability}/`. |
+| `beatmaker-white-label-saas` | `.agents/skills/beatmaker-white-label-saas/SKILL.md` | Turnkey single-tenant beatmaker storefront, multi-tier licensing (MP3, WAV, Stems, Exclusive), and WhatsApp checkout workflows. |
+| `autonomous-env-manager` | `.agents/skills/autonomous-env-manager/SKILL.md` | Autonomous `.env.local` validation, placeholder sanitization, and Firebase SDK auto-sync (`pnpm env:doctor`, `pnpm env:sync-firebase`, `pnpm env:set`). |

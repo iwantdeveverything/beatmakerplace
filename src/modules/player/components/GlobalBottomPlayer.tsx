@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { usePlayer } from '../context/PlayerContext';
+import { useStoreSettings } from '../../settings/context/StoreSettingsContext';
 import { generateWhatsAppLink } from '../../beats/domain/beat.entity';
 import {
   Play,
@@ -25,17 +26,9 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function GlobalBottomPlayer({
-  whatsAppPhone: defaultPhone = '521234567890',
-}: GlobalBottomPlayerProps) {
-  const [phone, setPhone] = React.useState(defaultPhone);
-
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('beatmakerplace_whatsapp');
-      if (saved) setPhone(saved);
-    }
-  }, []);
+export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
+  const { settings } = useStoreSettings();
+  const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
 
   const {
     currentBeat,
@@ -56,7 +49,16 @@ export function GlobalBottomPlayer({
   if (!currentBeat) return null;
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const whatsAppLink = generateWhatsAppLink(phone, currentBeat, 'Standard');
+  const whatsAppLink = generateWhatsAppLink(
+    effectivePhone,
+    currentBeat,
+    'Standard',
+    {
+      price: currentBeat.priceStandard,
+      currencySymbol: settings.currencySymbol,
+      brandName: settings.brandName,
+    }
+  );
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newPercent = parseFloat(e.target.value);
@@ -94,9 +96,13 @@ export function GlobalBottomPlayer({
             <div className="flex items-center gap-2 text-xs text-zinc-400">
               <span>{currentBeat.producer}</span>
               <span className="text-zinc-600">•</span>
-              <span className="font-mono text-amber-400">{currentBeat.bpm} BPM</span>
+              <span className="font-mono text-amber-400">
+                {currentBeat.bpm} BPM
+              </span>
               <span className="text-zinc-600">•</span>
-              <span className="font-mono text-zinc-300">{currentBeat.musicalKey}</span>
+              <span className="font-mono text-zinc-300">
+                {currentBeat.musicalKey}
+              </span>
             </div>
           </div>
         </div>
@@ -105,6 +111,7 @@ export function GlobalBottomPlayer({
         <div className="flex flex-1 flex-col items-center gap-1.5 md:max-w-xl">
           <div className="flex items-center gap-4">
             <button
+              type="button"
               onClick={playPrevious}
               aria-label="Pista anterior"
               className="text-zinc-400 transition hover:text-white"
@@ -113,6 +120,7 @@ export function GlobalBottomPlayer({
             </button>
 
             <button
+              type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pausar beat' : 'Reproducir beat'}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500 text-zinc-950 transition hover:scale-105 hover:bg-amber-400 active:scale-95"
@@ -127,6 +135,7 @@ export function GlobalBottomPlayer({
             </button>
 
             <button
+              type="button"
               onClick={playNext}
               aria-label="Siguiente pista"
               className="text-zinc-400 transition hover:text-white"
@@ -158,6 +167,7 @@ export function GlobalBottomPlayer({
         <div className="flex items-center justify-end gap-3 md:w-1/4">
           <div className="hidden sm:flex items-center gap-2">
             <button
+              type="button"
               onClick={toggleMute}
               aria-label={isMuted ? 'Desactivar silencio' : 'Silenciar'}
               className="text-zinc-400 transition hover:text-white"
@@ -186,7 +196,10 @@ export function GlobalBottomPlayer({
             className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 active:scale-95"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>Comprar (${currentBeat.priceStandard})</span>
+            <span>
+              Comprar ({settings.currencySymbol}
+              {currentBeat.priceStandard})
+            </span>
           </a>
         </div>
       </div>

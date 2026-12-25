@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BeatMakerPlace — White-Label Single-Tenant Beatmaker SaaS
 
-## Getting Started
+Turnkey White-Label SaaS storefront and CMS designed for independent music producers and beatmakers. Built with **Next.js 16**, **React 19**, **Tailwind CSS 4**, **Hexagonal & Screaming Architecture**, and **Supabase (Postgres 17 + Row Level Security + Supabase Auth)** (with automatic `localStorage` fallback for local development only).
 
-First, run the development server:
+## Key SaaS Capabilities
+
+- **Zero-Storage Audio Streaming**: Headless YouTube IFrame audio player with persistent bottom transport bar, scrubber, and automatic metadata/BPM/Musical Key extraction via YouTube oEmbed.
+- **Multi-Tier Beat Licensing**: 4 customizable license tiers per beat (**Basic MP3 Lease**, **Studio WAV Master**, **Unlimited Trackout Stems**, **Exclusive Rights**) with an interactive `LicenseSelectModal` and pre-filled WhatsApp 1-on-1 checkout links.
+- **Turnkey White-Label CMS (`/admin`)**:
+  - **Catalog Manager**: Import from YouTube, create, edit in-place, feature, hide/mark sold, or delete beats.
+  - **White-Label Branding & Store Settings**: Customize brand name, producer name, hero copy, currency, and WhatsApp sales phone persisted in Supabase Postgres (`public.store_settings`).
+  - **License Tier Templates**: Customize license names, base prices, deliverables, stream caps, and included features.
+- **Hardened Security & Privacy**:
+  - **Role-Based Access Control (RBAC)**: Only users with server-controlled `app_metadata.role = 'admin'` can access `/admin` or write to `public.beats` and `public.store_settings`.
+  - **PII Separation**: Customer emails live exclusively in owner-only `public.customer_profiles`. Community directory cards read from `public.public_customer_profiles`, which contains no `email` column and is opt-in (`isPublicProfile: false` by default).
+  - **Fail-Closed Auth & Security Headers**: Production mode disables local dev auth fallback, and `next.config.ts` ships OWASP HTTP security headers and a tailored Content-Security-Policy.
+- **Autonomous Environment Management**: Built-in CLI (`scripts/env-manager.mjs`) and runtime validator (`src/lib/env.ts`) that detect placeholder tokens and validate Supabase configuration without exposing raw secrets.
+
+## Autonomous Environment Commands
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Audit .env.local health and active persistence mode
+pnpm env:doctor
+
+# Alias for doctor check
+pnpm env:status
+
+# Programmatically set or update keys in .env.local without manual file editing
+pnpm env:set NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_..."
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Promoting Your Producer Account to Admin
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Register your producer account normally via Supabase Auth, then grant the tamper-proof `admin` role in `raw_app_meta_data` (never `user_metadata`):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role": "admin"}'::jsonb
+where email = 'your-producer-email@example.com';
+```
 
-## Learn More
+After running this SQL, sign out and sign back in so the refreshed JWT carries `app_metadata.role = 'admin'`.
 
-To learn more about Next.js, take a look at the following resources:
+## Development & Verification
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm dev      # Start Next.js 16 Turbopack dev server
+pnpm test     # Run Vitest unit test suite (domain, env, auth, importer)
+pnpm lint     # Run ESLint static analysis
+pnpm build    # Build production Next.js bundle
+```

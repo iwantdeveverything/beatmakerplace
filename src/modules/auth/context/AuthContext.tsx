@@ -11,6 +11,11 @@ interface AuthContextType {
   isCloudAuth: boolean;
   error: string | null;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
+  registerWithEmail: (
+    email: string,
+    pass: string,
+    displayName: string
+  ) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
@@ -61,12 +66,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const registerWithEmail = async (
+    email: string,
+    pass: string,
+    displayName: string
+  ) => {
+    setError(null);
+
+    if (!displayName.trim() || displayName.trim().length < 2) {
+      setError('Por favor, ingresá tu nombre artístico o alias (mínimo 2 caracteres).');
+      return;
+    }
+
+    if (!validateEmail(email)) {
+      setError('Por favor, ingresá un correo electrónico válido.');
+      return;
+    }
+
+    const passValidation = validatePassword(pass);
+    if (!passValidation.valid) {
+      setError(passValidation.message || 'Contraseña inválida.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const authUser = await authService.registerWithEmail(
+        email,
+        pass,
+        displayName
+      );
+      setUser(authUser);
+    } catch (err) {
+      setError(formatAuthError(err));
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const loginWithGoogle = async () => {
     setError(null);
     try {
       setLoading(true);
       const authUser = await authService.loginWithGoogle();
-      setUser(authUser);
+      if (authUser) {
+        setUser(authUser);
+      }
     } catch (err) {
       setError(formatAuthError(err));
       throw err;
@@ -98,6 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isCloudAuth,
         error,
         loginWithEmail,
+        registerWithEmail,
         loginWithGoogle,
         logout,
         clearError,

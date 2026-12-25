@@ -36,6 +36,7 @@ import { Beat } from '../../modules/beats/domain/beat.entity';
 import { getBeatRepository } from '../../modules/beats/infrastructure/beat-repository.factory';
 import { BeatCatalogUseCases } from '../../modules/beats/application/beats.use-cases';
 import { INITIAL_BEATS } from '../../modules/beats/infrastructure/mock-beats.data';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { BeatCard } from '../../components/BeatCard';
 import { LicenseSelectModal } from '../../components/LicenseSelectModal';
 
@@ -68,7 +69,9 @@ export default function CustomerProfilePage() {
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
   // Catalog beats for Favorites & Recommendations
-  const [beats, setBeats] = useState<Beat[]>(INITIAL_BEATS);
+  const [beats, setBeats] = useState<Beat[]>(
+    isSupabaseConfigured ? [] : INITIAL_BEATS
+  );
   const [licensingBeat, setLicensingBeat] = useState<Beat | null>(null);
 
   // Profile editor draft states
@@ -83,11 +86,17 @@ export default function CustomerProfilePage() {
 
   useEffect(() => {
     let active = true;
-    catalogUseCases.listBeats().then((data) => {
-      if (active && data && data.length > 0) {
-        setBeats(data);
-      }
-    });
+    catalogUseCases
+      .listBeats()
+      .then((data) => {
+        if (!active) return;
+        if (isSupabaseConfigured || (data && data.length > 0)) {
+          setBeats(data || []);
+        }
+      })
+      .catch((err) => {
+        console.error('Error loading beats:', err);
+      });
     return () => {
       active = false;
     };

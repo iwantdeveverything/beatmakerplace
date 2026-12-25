@@ -1,43 +1,37 @@
-export interface FirebaseEnvConfig {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  storageBucket: string;
-  messagingSenderId: string;
-  appId: string;
+export interface SupabaseEnvConfig {
+  url: string;
+  publishableKey: string;
 }
 
 export interface ResolvedEnvConfig {
-  firebase: FirebaseEnvConfig;
-  isFirebaseConfigured: boolean;
-  mode: 'cloud-firestore' | 'local-fallback';
+  supabase: SupabaseEnvConfig;
+  isSupabaseConfigured: boolean;
+  mode: 'cloud-supabase' | 'local-fallback';
   defaultWhatsApp: string;
   defaultBrandName: string;
 }
 
 export interface EnvValidationReport {
   readyForCloud: boolean;
-  mode: 'cloud-firestore' | 'local-fallback';
+  mode: 'cloud-supabase' | 'local-fallback';
   configuredKeys: string[];
   placeholderKeys: string[];
   missingKeys: string[];
 }
 
-export const REQUIRED_FIREBASE_KEYS = [
-  'NEXT_PUBLIC_FIREBASE_API_KEY',
-  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
-  'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
-  'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
-  'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
-  'NEXT_PUBLIC_FIREBASE_APP_ID',
+export const REQUIRED_SUPABASE_KEYS = [
+  'NEXT_PUBLIC_SUPABASE_URL',
+  'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
 ] as const;
 
 const PLACEHOLDER_PATTERNS = [
   /^your_/i,
+  /^your-/i,
   /your_project_id/i,
+  /your-project\.supabase\.co/i,
+  /your_supabase_/i,
+  /sb_publishable_your_key_here/i,
   /your_api_key/i,
-  /your_messaging_sender_id/i,
-  /your_app_id/i,
   /^todo/i,
   /^changeme/i,
   /^placeholder/i,
@@ -64,37 +58,25 @@ function sanitizeEnvValue(value: string | undefined): string {
 
 /**
  * Resolves and validates environment variables into a strongly typed configuration object.
- * Automatically falls back to 'local-fallback' when Firebase keys are missing or placeholders.
+ * Supports NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (preferred) with optional legacy anon fallback.
  */
 export function resolveEnvConfig(
   rawEnv: Record<string, string | undefined> = process.env
 ): ResolvedEnvConfig {
-  const apiKey = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_FIREBASE_API_KEY);
-  const projectId = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
-  const authDomain =
-    sanitizeEnvValue(rawEnv.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN) ||
-    (projectId ? `${projectId}.firebaseapp.com` : '');
-  const storageBucket =
-    sanitizeEnvValue(rawEnv.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET) ||
-    (projectId ? `${projectId}.appspot.com` : '');
-  const messagingSenderId = sanitizeEnvValue(
-    rawEnv.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
-  );
-  const appId = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_FIREBASE_APP_ID);
+  const url = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_SUPABASE_URL);
+  const publishableKey =
+    sanitizeEnvValue(rawEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ||
+    sanitizeEnvValue(rawEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-  const isFirebaseConfigured = Boolean(apiKey && projectId);
+  const isSupabaseConfigured = Boolean(url && publishableKey);
 
   return {
-    firebase: {
-      apiKey,
-      authDomain,
-      projectId,
-      storageBucket,
-      messagingSenderId,
-      appId,
+    supabase: {
+      url,
+      publishableKey,
     },
-    isFirebaseConfigured,
-    mode: isFirebaseConfigured ? 'cloud-firestore' : 'local-fallback',
+    isSupabaseConfigured,
+    mode: isSupabaseConfigured ? 'cloud-supabase' : 'local-fallback',
     defaultWhatsApp:
       sanitizeEnvValue(rawEnv.NEXT_PUBLIC_DEFAULT_WHATSAPP) || '521234567890',
     defaultBrandName:
@@ -112,7 +94,7 @@ export function validateEnvMap(
   const placeholderKeys: string[] = [];
   const missingKeys: string[] = [];
 
-  for (const key of REQUIRED_FIREBASE_KEYS) {
+  for (const key of REQUIRED_SUPABASE_KEYS) {
     const val = rawEnv[key];
     if (!val || val.trim() === '') {
       missingKeys.push(key);
@@ -126,7 +108,7 @@ export function validateEnvMap(
   const resolved = resolveEnvConfig(rawEnv);
 
   return {
-    readyForCloud: resolved.isFirebaseConfigured,
+    readyForCloud: resolved.isSupabaseConfigured,
     mode: resolved.mode,
     configuredKeys,
     placeholderKeys,

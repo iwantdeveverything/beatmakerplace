@@ -127,7 +127,7 @@ export function createDefaultCustomerProfile(user: {
     favoriteMoods: ['Dark 808', 'Melódico'],
     favoriteBeatIds: [],
     socialLinks: {},
-    isPublicProfile: true,
+    isPublicProfile: false,
     createdAt: now,
     updatedAt: now,
   };

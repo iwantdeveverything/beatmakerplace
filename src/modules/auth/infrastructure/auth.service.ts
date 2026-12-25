@@ -1,25 +1,37 @@
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  GoogleAuthProvider,
-  signOut as firebaseSignOut,
-  onAuthStateChanged,
-  updateProfile,
-  User as FirebaseUser,
-} from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../../../lib/firebase';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { AuthUser } from '../domain/auth.types';
 
 const DEV_AUTH_KEY = 'beatmakerplace_dev_user';
 
-function mapFirebaseUser(user: FirebaseUser): AuthUser {
+function mapSupabaseUser(user: SupabaseUser): AuthUser {
+  // Authorization MUST come exclusively from server-controlled app_metadata, never user_metadata.
+  const isAdmin = user.app_metadata?.role === 'admin';
+  const displayNameMeta =
+    typeof user.user_metadata?.display_name === 'string'
+      ? user.user_metadata.display_name
+      : typeof user.user_metadata?.full_name === 'string'
+        ? user.user_metadata.full_name
+        : null;
+  const avatarMeta =
+    typeof user.user_metadata?.avatar_url === 'string'
+      ? user.user_metadata.avatar_url
+      : null;
+
   return {
-    uid: user.uid,
-    email: user.email,
-    displayName: user.displayName || user.email?.split('@')[0] || 'Admin',
-    photoURL: user.photoURL,
+    uid: user.id,
+    email: user.email ?? null,
+    displayName: displayNameMeta || user.email?.split('@')[0] || (isAdmin ? 'Admin' : 'Artista'),
+    photoURL: avatarMeta,
+    role: isAdmin ? 'admin' : 'customer',
+    isAdmin,
   };
+}
+
+function assertDevFallbackAllowed(): void {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Autenticación en la nube no configurada en producción.');
+  }
 }
 
 export class AuthService {
@@ -33,27 +45,49 @@ export class AuthService {
   }
 
   public isCloudAuth(): boolean {
-    return isFirebaseConfigured && Boolean(auth);
+    return isSupabaseConfigured && Boolean(supabase);
   }
 
   public subscribe(onUserChanged: (user: AuthUser | null) => void): () => void {
-    if (this.isCloudAuth() && auth) {
-      const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        if (firebaseUser) {
-          onUserChanged(mapFirebaseUser(firebaseUser));
-        } else {
+    if (this.isCloudAuth() && supabase) {
+      let active = true;
+
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (!active) return;
+          onUserChanged(data.session?.user ? mapSupabaseUser(data.session.user) : null);
+        })
+        .catch(() => {
+          if (!active) return;
           onUserChanged(null);
-        }
+        });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (!active) return;
+        onUserChanged(session?.user ? mapSupabaseUser(session.user) : null);
       });
-      return unsubscribe;
+
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
     }
 
-    // Dev/Local fallback: check local storage
+    // Fail closed in production when cloud auth is not configured
+    if (process.env.NODE_ENV === 'production') {
+      onUserChanged(null);
+      return () => {};
+    }
+
+    // Local/Dev-only fallback
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(DEV_AUTH_KEY);
         if (stored) {
-          onUserChanged(JSON.parse(stored));
+          onUserChanged(JSON.parse(stored) as AuthUser);
         } else {
           onUserChanged(null);
         }
@@ -68,18 +102,31 @@ export class AuthService {
   }
 
   public async loginWithEmail(email: string, pass: string): Promise<AuthUser> {
-    if (this.isCloudAuth() && auth) {
-      const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-      return mapFirebaseUser(userCredential.user);
+    if (this.isCloudAuth() && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: pass,
+      });
+      if (error) throw error;
+      if (!data.user) {
+        throw new Error('No se pudo obtener la sesión del usuario.');
+      }
+      return mapSupabaseUser(data.user);
     }
 
-    // Dev fallback
+    assertDevFallbackAllowed();
+
+    // Local/Dev-only fallback
     const cleanEmail = email.trim().toLowerCase();
     const slug = cleanEmail.replace(/[^a-z0-9]/g, '-');
+    const isAdmin =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     const devUser: AuthUser = {
       uid: `dev-user-${slug}`,
       email: cleanEmail,
       displayName: cleanEmail.split('@')[0] || 'Artista',
+      role: isAdmin ? 'admin' : 'customer',
+      isAdmin,
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem(DEV_AUTH_KEY, JSON.stringify(devUser));
@@ -94,20 +141,31 @@ export class AuthService {
   ): Promise<AuthUser> {
     const cleanName = displayName.trim() || email.split('@')[0] || 'Artista';
 
-    if (this.isCloudAuth() && auth) {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        pass
-      );
-      await updateProfile(userCredential.user, { displayName: cleanName });
-      return {
-        uid: userCredential.user.uid,
-        email: userCredential.user.email,
-        displayName: cleanName,
-        photoURL: userCredential.user.photoURL,
-      };
+    if (this.isCloudAuth() && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password: pass,
+        options: {
+          data: {
+            display_name: cleanName,
+          },
+        },
+      });
+      if (error) throw error;
+      if (!data.session) {
+        const confirmErr = new Error(
+          'Te enviamos un correo para confirmar tu cuenta. Verificá tu bandeja de entrada antes de iniciar sesión.'
+        ) as Error & { code?: string };
+        confirmErr.code = 'email_confirmation_required';
+        throw confirmErr;
+      }
+      if (!data.user) {
+        throw new Error('No se pudo crear la cuenta.');
+      }
+      return mapSupabaseUser(data.user);
     }
+
+    assertDevFallbackAllowed();
 
     const cleanEmail = email.trim().toLowerCase();
     const slug = cleanEmail.replace(/[^a-z0-9]/g, '-');
@@ -115,6 +173,8 @@ export class AuthService {
       uid: `dev-user-${slug}`,
       email: cleanEmail,
       displayName: cleanName,
+      role: 'customer',
+      isAdmin: false,
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem(DEV_AUTH_KEY, JSON.stringify(devUser));
@@ -122,18 +182,33 @@ export class AuthService {
     return devUser;
   }
 
-  public async loginWithGoogle(): Promise<AuthUser> {
-    if (this.isCloudAuth() && auth) {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      return mapFirebaseUser(result.user);
+  public async loginWithGoogle(): Promise<AuthUser | null> {
+    if (this.isCloudAuth() && supabase) {
+      const redirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${window.location.pathname}`
+          : undefined;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+        },
+      });
+      if (error) throw error;
+      // OAuth redirects the browser tab; session arrives via onAuthStateChange on return.
+      return null;
     }
 
-    // Dev fallback for Google login
+    assertDevFallbackAllowed();
+
+    const isAdmin =
+      typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     const devUser: AuthUser = {
       uid: 'google-dev-id',
       email: 'producer@beatmakerplace.com',
       displayName: 'Google Producer (Demo)',
+      role: isAdmin ? 'admin' : 'customer',
+      isAdmin,
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem(DEV_AUTH_KEY, JSON.stringify(devUser));
@@ -142,8 +217,9 @@ export class AuthService {
   }
 
   public async logout(): Promise<void> {
-    if (this.isCloudAuth() && auth) {
-      await firebaseSignOut(auth);
+    if (this.isCloudAuth() && supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
       return;
     }
 

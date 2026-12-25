@@ -63,7 +63,7 @@ export class CustomerProfileUseCases {
         ...(patch.socialLinks || {}),
       },
       isPublicProfile:
-        patch.isPublicProfile ?? existing.isPublicProfile ?? true,
+        patch.isPublicProfile ?? existing.isPublicProfile ?? false,
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString(),
     };

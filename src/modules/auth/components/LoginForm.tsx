@@ -75,12 +75,17 @@ export function LoginForm() {
                 {isCloudAuth ? (
                   <>
                     <Cloud className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-zinc-300">Firebase Cloud Auth</span>
+                    <span className="text-zinc-300">Supabase Cloud Auth</span>
                   </>
-                ) : (
+                ) : process.env.NODE_ENV !== 'production' ? (
                   <>
                     <HardDrive className="w-3.5 h-3.5 text-amber-400" />
                     <span className="text-zinc-300">Modo Local / Dev Auth</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="w-3.5 h-3.5 text-red-400" />
+                    <span className="text-red-300">Auth en la nube no configurada</span>
                   </>
                 )}
               </div>
@@ -185,11 +190,11 @@ export function LoginForm() {
             Continuar con Google
           </button>
 
-          {!isCloudAuth && (
+          {!isCloudAuth && process.env.NODE_ENV !== 'production' && (
             <div className="mt-6 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20 text-[11px] text-amber-300/80 leading-relaxed flex items-start gap-2">
               <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Modo Local:</strong> Firebase no tiene credenciales en <code>.env.local</code>. Podés ingresar con cualquier correo (ej. <code>admin@beatmakerplace.com</code>) para probar el panel.
+                <strong>Modo Local (solo desarrollo):</strong> Supabase no tiene credenciales en <code>.env.local</code>. Podés ingresar con cualquier correo para probar el panel localmente.
               </span>
             </div>
           )}

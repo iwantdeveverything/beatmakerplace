@@ -1,14 +1,14 @@
-import { isFirebaseConfigured } from '../../../lib/firebase';
+import { isSupabaseConfigured } from '../../../lib/supabase';
 import { CustomerProfileRepository } from '../domain/customer-profile.repository';
-import { FirestoreCustomerProfileRepository } from './firestore-customer-profile.repository';
+import { SupabaseCustomerProfileRepository } from './supabase-customer-profile.repository';
 import { LocalCustomerProfileRepository } from './local-customer-profile.repository';
 
 let instance: CustomerProfileRepository | null = null;
 
 export function getCustomerProfileRepository(): CustomerProfileRepository {
   if (!instance) {
-    instance = isFirebaseConfigured
-      ? new FirestoreCustomerProfileRepository()
+    instance = isSupabaseConfigured
+      ? new SupabaseCustomerProfileRepository()
       : new LocalCustomerProfileRepository();
   }
   return instance;

@@ -6,6 +6,7 @@ import { Beat } from '../modules/beats/domain/beat.entity';
 import { getBeatRepository } from '../modules/beats/infrastructure/beat-repository.factory';
 import { BeatCatalogUseCases } from '../modules/beats/application/beats.use-cases';
 import { INITIAL_BEATS } from '../modules/beats/infrastructure/mock-beats.data';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
 import { HeroSection } from '../components/HeroSection';
@@ -27,7 +28,9 @@ import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings
 export default function HomePage() {
   const { settings } = useStoreSettings();
   const { profile, favoriteBeatIds } = useCustomerProfile();
-  const [beats, setBeats] = useState<Beat[]>(INITIAL_BEATS);
+  const [beats, setBeats] = useState<Beat[]>(
+    isSupabaseConfigured ? [] : INITIAL_BEATS
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('Todos');
   const [catalogMode, setCatalogMode] = useState<'all' | 'tastes' | 'favorites'>(
@@ -41,11 +44,21 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    catalogUseCases.listBeats().then((data) => {
-      if (data && data.length > 0) {
-        setBeats(data);
-      }
-    });
+    let active = true;
+    catalogUseCases
+      .listBeats()
+      .then((data) => {
+        if (!active) return;
+        if (isSupabaseConfigured || (data && data.length > 0)) {
+          setBeats(data || []);
+        }
+      })
+      .catch((err) => {
+        console.error('Error loading beats:', err);
+      });
+    return () => {
+      active = false;
+    };
   }, [catalogUseCases]);
 
   const availableGenres = useMemo(() => {

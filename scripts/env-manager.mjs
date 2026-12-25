@@ -1,35 +1,33 @@
 #!/usr/bin/env node
 /**
  * Autonomous Environment Variable Manager for BeatMakerPlace SaaS.
- * Allows the AI agent (or CI) to inspect, bootstrap, update, and auto-sync
- * Firebase Web SDK credentials into .env.local without manual user editing.
+ * Inspects, bootstraps, and updates Supabase credentials in .env.local
+ * without manual user editing or leaking raw secret values.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
 
 const ROOT_DIR = process.cwd();
 const ENV_LOCAL_PATH = path.join(ROOT_DIR, '.env.local');
 const ENV_EXAMPLE_PATH = path.join(ROOT_DIR, '.env.example');
 
 const REQUIRED_KEYS = [
-  'NEXT_PUBLIC_FIREBASE_API_KEY',
-  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN',
-  'NEXT_PUBLIC_FIREBASE_PROJECT_ID',
-  'NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET',
-  'NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID',
-  'NEXT_PUBLIC_FIREBASE_APP_ID',
+  'NEXT_PUBLIC_SUPABASE_URL',
+  'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
 ];
 
 const PLACEHOLDER_PATTERNS = [
   /^your_/i,
+  /^your-/i,
   /your_project_id/i,
+  /your-project\.supabase\.co/i,
+  /your_supabase_/i,
+  /sb_publishable_your_key_here/i,
   /your_api_key/i,
-  /your_messaging_sender_id/i,
-  /your_app_id/i,
   /^todo/i,
   /^changeme/i,
   /^placeholder/i,
+  /^replace_me/i,
 ];
 
 function isPlaceholder(val) {
@@ -114,14 +112,14 @@ function runDoctor() {
   }
 
   const readyForCloud =
-    configured.includes('NEXT_PUBLIC_FIREBASE_API_KEY') &&
-    configured.includes('NEXT_PUBLIC_FIREBASE_PROJECT_ID');
+    configured.includes('NEXT_PUBLIC_SUPABASE_URL') &&
+    configured.includes('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
 
   const status = {
     envFile: '.env.local',
     readyForCloud,
     activeRuntimeMode: readyForCloud
-      ? 'Google Cloud Firestore & Firebase Auth'
+      ? 'Supabase Postgres & Auth'
       : 'Local Storage Resilient Fallback (Zero-Config SaaS Demo Mode)',
     configuredCount: configured.length,
     placeholderKeys: placeholders,
@@ -155,61 +153,13 @@ function runSet(args) {
   );
 }
 
-function runSyncFirebase(args) {
-  ensureEnvLocalExists();
-  const projectArg = args[0] ? `--project ${args[0]}` : '';
-  try {
-    const rawJson = execSync(
-      `npx --yes firebase-tools apps:sdkconfig WEB ${projectArg} --json`,
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
-    );
-    const parsed = JSON.parse(rawJson);
-    const sdk = parsed?.result?.sdkConfig;
-    if (!sdk || !sdk.apiKey || !sdk.projectId) {
-      throw new Error('Firebase CLI returned no Web SDK configuration.');
-    }
-
-    const updates = {
-      NEXT_PUBLIC_FIREBASE_API_KEY: sdk.apiKey,
-      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
-        sdk.authDomain || `${sdk.projectId}.firebaseapp.com`,
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: sdk.projectId,
-      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
-        sdk.storageBucket || `${sdk.projectId}.appspot.com`,
-      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: sdk.messagingSenderId || '',
-      NEXT_PUBLIC_FIREBASE_APP_ID: sdk.appId || '',
-    };
-
-    const existing = fs.readFileSync(ENV_LOCAL_PATH, 'utf8');
-    fs.writeFileSync(ENV_LOCAL_PATH, serializeEnv(existing, updates), 'utf8');
-    console.log(
-      `[env-manager] Successfully synced Firebase project "${sdk.projectId}" into .env.local`
-    );
-  } catch (err) {
-    console.log(
-      JSON.stringify(
-        {
-          synced: false,
-          reason:
-            'Firebase CLI is not authenticated or no default project is selected yet. Running in Local Storage Fallback mode until Firebase login/plugin is connected.',
-          details: err instanceof Error ? err.message.split('\n')[0] : String(err),
-        },
-        null,
-        2
-      )
-    );
-  }
-}
-
 const [, , command = 'doctor', ...restArgs] = process.argv;
 
-if (command === 'doctor') {
+if (command === 'doctor' || command === 'status') {
   runDoctor();
 } else if (command === 'set') {
   runSet(restArgs);
-} else if (command === 'sync-firebase') {
-  runSyncFirebase(restArgs);
 } else {
-  console.error(`Unknown command "${command}". Available: doctor | set | sync-firebase`);
+  console.error(`Unknown command "${command}". Available: doctor | status | set`);
   process.exit(1);
 }

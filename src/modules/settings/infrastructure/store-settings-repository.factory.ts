@@ -1,6 +1,6 @@
 import { StoreSettingsRepository } from '../domain/store-settings.repository';
-import { isFirebaseConfigured } from '../../../lib/firebase';
-import { FirestoreStoreSettingsRepository } from './firestore-store-settings.repository';
+import { isSupabaseConfigured } from '../../../lib/supabase';
+import { SupabaseStoreSettingsRepository } from './supabase-store-settings.repository';
 import { LocalStoreSettingsRepository } from './local-store-settings.repository';
 
 let instance: StoreSettingsRepository | null = null;
@@ -8,8 +8,8 @@ let instance: StoreSettingsRepository | null = null;
 export function getStoreSettingsRepository(): StoreSettingsRepository {
   if (instance) return instance;
 
-  if (isFirebaseConfigured) {
-    instance = new FirestoreStoreSettingsRepository();
+  if (isSupabaseConfigured) {
+    instance = new SupabaseStoreSettingsRepository();
   } else {
     instance = new LocalStoreSettingsRepository();
   }

@@ -35,6 +35,7 @@ export function GoogleTagManager() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push(['consent', 'update', consentState]);
     window.dataLayer.push({
       event: 'consent_state_synced',
       gtm_container_id: activeGtmId || 'unconfigured',

@@ -10,7 +10,7 @@ import {
 import { getBeatRepository } from '../../modules/beats/infrastructure/beat-repository.factory';
 import { BeatCatalogUseCases } from '../../modules/beats/application/beats.use-cases';
 import { fetchYouTubeMetadata } from '../../modules/beats/infrastructure/youtube-importer.service';
-import { isFirebaseConfigured } from '../../lib/firebase';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { usePlayer } from '../../modules/player/context/PlayerContext';
 import { AdminGuard } from '../../modules/auth/components/AdminGuard';
 import { useAuth } from '../../modules/auth/context/AuthContext';
@@ -349,15 +349,15 @@ function AdminDashboard() {
           </Link>
 
           <div className="flex items-center gap-3">
-            {isFirebaseConfigured ? (
+            {isSupabaseConfigured ? (
               <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/30">
                 <Cloud className="h-3.5 w-3.5" />
-                <span>Google Cloud Firestore</span>
+                <span>Supabase Postgres & Auth</span>
               </span>
             ) : (
               <span
                 className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-400 border border-amber-500/30"
-                title="Sincronización automática vía pnpm env:sync-firebase"
+                title="Auditá tu entorno vía pnpm env:doctor"
               >
                 <HardDrive className="h-3.5 w-3.5" />
                 <span>Modo Local Resiliente</span>
@@ -831,11 +831,11 @@ function AdminDashboard() {
                     <span>Gestión Autónoma de Variables (.env)</span>
                   </h3>
                   <p>
-                    Este SaaS incluye <code className="text-amber-400">env-manager</code> y reglas de seguridad <code className="text-amber-400">firestore.rules</code> listas para producción.
+                    Este SaaS incluye <code className="text-amber-400">env-manager</code> y políticas RLS en Postgres (<code className="text-amber-400">supabase/migrations/</code>) listas para producción.
                   </p>
                   <pre className="rounded bg-zinc-950 p-2.5 font-mono text-[11px] text-zinc-300 overflow-x-auto border border-zinc-800">
 {`pnpm env:doctor
-pnpm env:sync-firebase`}
+pnpm env:status`}
                   </pre>
                 </div>
               </div>

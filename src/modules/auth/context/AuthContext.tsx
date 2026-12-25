@@ -110,7 +110,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setLoading(true);
       const authUser = await authService.loginWithGoogle();
-      setUser(authUser);
+      if (authUser) {
+        setUser(authUser);
+      }
     } catch (err) {
       setError(formatAuthError(err));
       throw err;

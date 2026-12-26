@@ -38,7 +38,7 @@ export default function RootLayout({
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-950 text-zinc-100 font-sans selection:bg-amber-500 selection:text-zinc-950">
+      <body className="min-h-full flex flex-col hw-canvas text-[var(--hw-ink)] font-sans selection:bg-cyan-400 selection:text-slate-950">
         <AuthProvider>
           <StoreSettingsProvider>
             <CookieConsentProvider>

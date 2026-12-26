@@ -21,6 +21,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { HwLed, HwRack, HwScreen, HwScrew } from './hardware';
 
 interface LicenseSelectModalProps {
   beat: Beat | null;
@@ -68,34 +69,40 @@ export function LicenseSelectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/85 p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="license-modal-title"
     >
-      <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl">
+      <HwRack
+        trim
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col relative"
+      >
+        <HwScrew angle={26} className="absolute top-3.5 left-3.5 hidden sm:inline-block" />
+
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950/60 px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between border-b border-[var(--hw-bezel)] bg-[rgba(8,12,20,0.6)] px-5 py-4 sm:px-7">
+          <div className="flex items-center gap-3 min-w-0 sm:pl-4">
             {beat.coverUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={beat.coverUrl}
                 alt={beat.title}
-                className="h-12 w-16 rounded-lg object-cover border border-zinc-800"
+                className="h-12 w-16 rounded-lg object-cover border border-white/15 shadow-[0_4px_12px_rgba(0,0,0,0.6)] shrink-0"
               />
             )}
-            <div>
-              <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
-                Seleccionar Licencia Oficial
-              </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--hw-accent)]">
+                <HwLed state="on" size="sm" pulse />
+                <span>Seleccionar Cartucho de Licencia</span>
+              </div>
               <h2
                 id="license-modal-title"
-                className="text-lg font-bold text-white"
+                className="truncate text-lg font-black tracking-tight text-[var(--hw-ink)]"
               >
                 {beat.title}
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs font-mono text-[var(--hw-ink-muted)] truncate">
                 Prod. {beat.producer} · {beat.bpm} BPM · {beat.musicalKey}
               </p>
             </div>
@@ -105,18 +112,18 @@ export function LicenseSelectModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar selector de licencias"
-            className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-400 transition hover:border-zinc-700 hover:text-white"
+            className="hw-key rounded-xl p-2 text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="grid grid-cols-1 gap-6 overflow-y-auto p-6 md:grid-cols-12">
-          {/* Tier Cards Column */}
+        <div className="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:p-6 md:grid-cols-12">
+          {/* Tier Cartridges Column */}
           <div className="space-y-2.5 md:col-span-7">
-            <p className="text-xs font-medium text-zinc-400 mb-2">
-              Elegí el tipo de licencia según el alcance de tu lanzamiento:
+            <p className="hw-label-silk mb-2">
+              Elegí según el alcance de tu lanzamiento
             </p>
             {options.map((tier) => {
               const isSelected = tier.id === activeOption.id;
@@ -125,48 +132,50 @@ export function LicenseSelectModal({
                   key={tier.id}
                   type="button"
                   onClick={() => setSelectedTierId(tier.id)}
-                  className={`w-full rounded-xl border p-3.5 text-left transition-all ${
+                  aria-pressed={isSelected}
+                  className={`hw-key w-full rounded-xl p-3.5 text-left ${
                     isSelected
-                      ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40'
-                      : 'border-zinc-800 bg-zinc-950/60 hover:border-zinc-700 hover:bg-zinc-950'
+                      ? 'is-down border-[rgba(34,211,238,0.75)] shadow-[0_1px_0_var(--hw-pad-lip),0_0_20px_rgba(34,211,238,0.22),inset_0_2px_6px_rgba(0,0,0,0.55)]'
+                      : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                           isSelected
-                            ? 'bg-amber-500 text-zinc-950'
-                            : 'bg-zinc-800 text-zinc-400'
+                            ? 'border-cyan-300/60 bg-cyan-400 text-[#041820] shadow-[0_0_12px_rgba(34,211,238,0.5)]'
+                            : 'border-white/10 bg-[#0b1019] text-[var(--hw-ink-muted)]'
                         }`}
                       >
                         {getTierIcon(tier.id)}
                       </span>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-white">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <HwLed state={isSelected ? 'on' : 'off'} size="sm" />
+                          <span className="text-sm font-extrabold text-[var(--hw-ink)]">
                             {tier.name}
                           </span>
                           {tier.isPopular && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-rose-400/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
                               <Sparkles className="h-2.5 w-2.5" />
                               Recomendada
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-zinc-400 mt-0.5">
+                        <p className="mt-0.5 text-xs text-[var(--hw-ink-muted)] truncate">
                           {tier.format} · {tier.streamLimit}
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <span className="font-mono text-base font-bold text-amber-400">
+                    <div className="text-right shrink-0">
+                      <span className="font-mono text-base font-black text-[var(--hw-accent)]">
                         {settings.currencySymbol}
                         {tier.price.toFixed(2)}
                       </span>
                       {settings.currencyCode && (
-                        <span className="block text-[10px] font-mono text-zinc-500">
+                        <span className="block text-[10px] font-mono text-[var(--hw-ink-muted)]">
                           {settings.currencyCode}
                         </span>
                       )}
@@ -177,32 +186,28 @@ export function LicenseSelectModal({
             })}
           </div>
 
-          {/* Selected Tier Summary & Deliverables */}
-          <div className="flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-950 p-5 md:col-span-5">
+          {/* Selected Cartridge OLED Summary */}
+          <div className="hw-well flex flex-col justify-between rounded-2xl p-5 md:col-span-5">
             <div>
-              <div className="border-b border-zinc-800 pb-3">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-                  Resumen de Licencia
-                </span>
-                <h3 className="mt-1 text-base font-bold text-white">
+              <div className="border-b border-[var(--hw-bezel)] pb-3">
+                <span className="hw-label-silk">Resumen de Licencia</span>
+                <h3 className="mt-1 text-base font-black text-[var(--hw-ink)]">
                   {activeOption.name}
                 </h3>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-[var(--hw-ink-muted)]">
                   {activeOption.tagline}
                 </p>
               </div>
 
               <div className="mt-4 space-y-2.5">
-                <span className="text-xs font-semibold text-zinc-300">
-                  Incluye:
-                </span>
+                <span className="hw-label-silk block">Incluye</span>
                 <ul className="space-y-2">
                   {activeOption.features.map((feature, index) => (
                     <li
                       key={index}
-                      className="flex items-start gap-2 text-xs text-zinc-300"
+                      className="flex items-start gap-2 text-xs text-[var(--hw-ink)]"
                     >
-                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-emerald-400" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-teal-400" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -210,17 +215,24 @@ export function LicenseSelectModal({
               </div>
             </div>
 
-            <div className="mt-6 border-t border-zinc-800 pt-4">
-              <div className="mb-3 flex items-baseline justify-between">
-                <span className="text-xs text-zinc-400">Total a abonar</span>
-                <span className="font-mono text-2xl font-extrabold text-amber-400">
-                  {settings.currencySymbol}
-                  {activeOption.price.toFixed(2)}{' '}
-                  <span className="text-xs font-normal text-zinc-500">
-                    {settings.currencyCode || 'USD'}
+            <div className="mt-6 space-y-3 border-t border-[var(--hw-bezel)] pt-4">
+              <HwScreen className="px-3.5 py-2.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
+                    Total Ticket
                   </span>
-                </span>
-              </div>
+                  <span className="font-mono text-xl font-black">
+                    {settings.currencySymbol}
+                    {activeOption.price.toFixed(2)}{' '}
+                    <span className="text-[11px] font-normal opacity-75">
+                      {settings.currencyCode || 'USD'}
+                    </span>
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-[10px] opacity-75">
+                  {activeOption.format} · WHATSAPP CHECKOUT
+                </p>
+              </HwScreen>
 
               <a
                 href={checkoutUrl}
@@ -236,18 +248,18 @@ export function LicenseSelectModal({
                     currency: settings.currencyCode || 'USD',
                   })
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-500"
+                className="hw-key-accent flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-extrabold uppercase tracking-wider"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>Adquirir Licencia por WhatsApp</span>
+                <span>Adquirir por WhatsApp</span>
               </a>
-              <p className="mt-2 text-center text-[11px] text-zinc-500">
-                Trato directo con {settings.producerName} · Entrega inmediata de archivos
+              <p className="text-center text-[11px] text-[var(--hw-ink-muted)]">
+                Trato directo con {settings.producerName} · Entrega inmediata
               </p>
             </div>
           </div>
         </div>
-      </div>
+      </HwRack>
     </div>
   );
 }

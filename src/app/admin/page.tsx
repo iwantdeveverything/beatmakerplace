@@ -20,6 +20,7 @@ import {
   StoreSettings,
 } from '../../modules/settings/domain/store-settings.entity';
 import { YouTubeIcon } from '../../components/icons/YouTubeIcon';
+import { HwLed, HwRack, HwScreen } from '../../components/hardware';
 import {
   ArrowLeft,
   PlusCircle,
@@ -336,39 +337,41 @@ function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 pb-36">
-      {/* Top Header */}
-      <div className="border-b border-zinc-800 bg-zinc-900/60 px-4 py-4 sm:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
+    <div className="min-h-screen text-[var(--hw-ink)] pb-36">
+      {/* Top Studio Control Header */}
+      <div className="border-b border-[var(--hw-bezel)] bg-[rgba(14,19,29,0.78)] px-4 py-3.5 backdrop-blur-md sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition"
+            className="hw-key inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Ver Tienda Pública ({settings.brandName})</span>
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Ver Tienda ({settings.brandName})</span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {isSupabaseConfigured ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400 border border-emerald-500/30">
+              <HwScreen className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold text-teal-300">
+                <HwLed state="ok" size="sm" pulse />
                 <Cloud className="h-3.5 w-3.5" />
-                <span>Supabase Postgres & Auth</span>
-              </span>
+                <span>Supabase Live</span>
+              </HwScreen>
             ) : (
-              <span
-                className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-400 border border-amber-500/30"
+              <HwScreen
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold"
                 title="Auditá tu entorno vía pnpm env:doctor"
               >
+                <HwLed state="on" size="sm" pulse />
                 <HardDrive className="h-3.5 w-3.5" />
-                <span>Modo Local Resiliente</span>
-              </span>
+                <span>Modo Local</span>
+              </HwScreen>
             )}
 
             {user && (
-              <div className="flex items-center gap-2 pl-3 border-l border-zinc-800">
-                <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-300 bg-zinc-950 px-2.5 py-1 rounded-lg border border-zinc-800">
-                  <UserIcon className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="max-w-[150px] truncate">
+              <div className="flex items-center gap-2 pl-2 border-l border-[var(--hw-bezel)]">
+                <div className="hw-well hidden sm:flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-[var(--hw-ink)]">
+                  <UserIcon className="w-3.5 h-3.5 text-[var(--hw-accent)]" />
+                  <span className="max-w-[150px] truncate font-mono">
                     {user.email || user.displayName}
                   </span>
                 </div>
@@ -376,7 +379,7 @@ function AdminDashboard() {
                   type="button"
                   onClick={logout}
                   title="Cerrar sesión"
-                  className="flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                  className="hw-key flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-rose-300"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Salir</span>
@@ -388,27 +391,31 @@ function AdminDashboard() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Title & Navigation Tabs */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-zinc-800 pb-5">
+        {/* Title & Hardware Tab Rack */}
+        <HwRack trim className="flex flex-col gap-4 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Panel SaaS del Beatmaker (CMS)
+            <span className="hw-label-silk text-[var(--hw-accent)]">
+              Studio Desk · CMS
+            </span>
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-[var(--hw-ink)] sm:text-3xl">
+              Panel SaaS del Beatmaker
             </h1>
-            <p className="mt-1 text-sm text-zinc-400">
-              Administrá tu catálogo de instrumentales, tu identidad de marca White-Label y los contratos de licencias.
+            <p className="mt-1 text-xs sm:text-sm text-[var(--hw-ink-muted)]">
+              Administrá tu catálogo de instrumentales, tu identidad White-Label y los contratos de licencias.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="hw-well flex flex-wrap gap-1.5 rounded-xl p-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`hw-key flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold ${
                 activeTab === 'catalog'
-                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
               }`}
             >
+              <HwLed state={activeTab === 'catalog' ? 'on' : 'off'} size="sm" />
               <Music className="h-3.5 w-3.5" />
               <span>Catálogo ({beats.length})</span>
             </button>
@@ -416,12 +423,13 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('branding')}
-              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`hw-key flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold ${
                 activeTab === 'branding'
-                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
               }`}
             >
+              <HwLed state={activeTab === 'branding' ? 'on' : 'off'} size="sm" />
               <Store className="h-3.5 w-3.5" />
               <span>Marca & WhatsApp</span>
             </button>
@@ -429,29 +437,30 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('licenses')}
-              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`hw-key flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold ${
                 activeTab === 'licenses'
-                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
               }`}
             >
+              <HwLed state={activeTab === 'licenses' ? 'on' : 'off'} size="sm" />
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Plantillas de Licencias</span>
+              <span>Licencias</span>
             </button>
           </div>
-        </div>
+        </HwRack>
 
         {/* Notifications */}
         {feedbackMessage && (
-          <div className="flex items-center gap-2 rounded-lg bg-emerald-950/80 border border-emerald-800 px-4 py-3 text-sm text-emerald-300">
-            <CheckCircle className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+          <HwScreen className="flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold">
+            <CheckCircle className="h-4 w-4 text-teal-400 flex-shrink-0" />
             <span>{feedbackMessage}</span>
-          </div>
+          </HwScreen>
         )}
 
         {errorMessage && (
-          <div className="flex items-center gap-2 rounded-lg bg-red-950/80 border border-red-800 px-4 py-3 text-sm text-red-300">
-            <X className="h-4 w-4 text-red-400 flex-shrink-0" />
+          <div className="flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-950/75 px-4 py-3 text-xs font-bold text-rose-200">
+            <X className="h-4 w-4 text-rose-400 flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -463,14 +472,14 @@ function AdminDashboard() {
               {/* Left Column: YouTube Importer & Beat Upsert Form */}
               <div className="space-y-6 lg:col-span-2">
                 {/* YouTube Quick Importer Card */}
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
-                  <div className="flex items-center gap-2 border-b border-zinc-800 pb-3">
-                    <YouTubeIcon className="h-5 w-5 text-red-500" />
-                    <h2 className="text-base font-semibold text-white">
+                <HwRack trim className="p-6">
+                  <div className="flex items-center gap-2 border-b border-[var(--hw-bezel)] pb-3">
+                    <YouTubeIcon className="h-5 w-5 text-rose-500" />
+                    <h2 className="text-base font-extrabold text-[var(--hw-ink)]">
                       Importar Beat desde YouTube (Zero-Storage)
                     </h2>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-400">
+                  <p className="mt-2 text-xs text-[var(--hw-ink-muted)]">
                     Pegá el link de tu beat publicado en YouTube para detectar automáticamente título, portada, BPM y escala musical.
                   </p>
 
@@ -488,7 +497,7 @@ function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={isImporting || !importingUrl.trim()}
-                      className="flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+                      className="hw-key-coral flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50"
                     >
                       {isImporting ? (
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -500,7 +509,7 @@ function AdminDashboard() {
                       )}
                     </button>
                   </form>
-                </div>
+                </HwRack>
 
                 {/* Beat Create / Edit Form */}
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">

@@ -1,26 +1,754 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Analog Synth Lab — Midnight Slate Hardware Palette */
+  --background: #090d14;
+  --foreground: #eef4ff;
+
+  --hw-bg-base: #090d14;
+  --hw-chassis-top: #1a2230;
+  --hw-chassis-bot: #111621;
+  --hw-chassis-deep: #0b0f17;
+  --hw-trim-gradient: linear-gradient(90deg, #22d3ee 0%, #3b82f6 38%, #f43f5e 75%, #fb923c 100%);
+  --hw-bezel: rgba(148, 184, 224, 0.2);
+  --hw-bezel-strong: rgba(148, 184, 224, 0.34);
+  --hw-edge-hi: rgba(186, 230, 253, 0.16);
+  --hw-ink: #eef4ff;
+  --hw-ink-muted: #8ea1bd;
+  --hw-accent: #22d3ee;
+  --hw-accent-2: #f43f5e;
+  --hw-accent-3: #fb923c;
+  --hw-accent-ink: #041820;
+  --hw-rec: #f43f5e;
+  --hw-ok: #2dd4bf;
+  --hw-warn: #f5b942;
+  --hw-pad-top: #263145;
+  --hw-pad-bot: #171e2b;
+  --hw-pad-lip: #070a10;
+  --hw-well: #080c14;
+  --hw-screen-bg: linear-gradient(180deg, #071924 0%, #030b11 100%);
+  --hw-screen-ink: #67e8f9;
+  --hw-screen-grid: rgba(103, 232, 249, 0.08);
+  --hw-vu-bg: linear-gradient(180deg, #0e1c2b 0%, #071019 100%);
+  --hw-vu-ink: #89e5f5;
+  --hw-metal-hi: #c8dcf2;
+  --hw-metal-mid: #5e7491;
+  --hw-metal-lo: #243042;
+  --hw-glow: rgba(34, 211, 238, 0.48);
+  --hw-glow-soft: rgba(34, 211, 238, 0.18);
+  --hw-glow-coral: rgba(244, 63, 94, 0.42);
+  --hw-knob-face: radial-gradient(circle at 35% 30%, #394861 0%, #1a2230 65%, #0c1018 100%);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-synth-bg: var(--hw-bg-base);
+  --color-synth-chassis: var(--hw-chassis-top);
+  --color-synth-well: var(--hw-well);
+  --color-synth-ink: var(--hw-ink);
+  --color-synth-muted: var(--hw-ink-muted);
+  --color-synth-cyan: var(--hw-accent);
+  --color-synth-coral: var(--hw-accent-2);
+  --color-synth-orange: var(--hw-accent-3);
+  --color-synth-teal: var(--hw-ok);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--hw-bg-base);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--hw-bg-base);
+  color: var(--hw-ink);
+}
+
+/* ============ HARDWARE CANVAS ============ */
+.hw-canvas {
+  background-color: var(--hw-bg-base);
+  background-image:
+    radial-gradient(ellipse at 82% -8%, rgba(34, 211, 238, 0.12), transparent 46%),
+    radial-gradient(ellipse at 8% 82%, rgba(244, 63, 94, 0.09), transparent 48%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  color: var(--hw-ink);
+}
+
+/* ============ RACK PANEL ============ */
+.hw-rack {
+  background: linear-gradient(180deg, var(--hw-chassis-top) 0%, var(--hw-chassis-bot) 100%);
+  border: 1px solid var(--hw-bezel);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.65),
+    0 3px 8px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 var(--hw-edge-hi),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+  position: relative;
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.24s ease,
+    border-color 0.24s ease;
+}
+
+.hw-rack-interactive:hover {
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.72),
+    0 0 22px var(--hw-glow-soft),
+    inset 0 1px 0 rgba(186, 230, 253, 0.26);
+}
+
+.hw-trim {
+  background: var(--hw-trim-gradient);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 1px 6px rgba(34, 211, 238, 0.25);
+}
+
+/* ============ RECESSED WELL ============ */
+.hw-well {
+  background: var(--hw-well);
+  border: 1px solid rgba(0, 0, 0, 0.68);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 1px 0 var(--hw-edge-hi);
+}
+
+/* ============ OLED / VFD SCREEN ============ */
+.hw-screen {
+  background:
+    linear-gradient(var(--hw-screen-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hw-screen-grid) 1px, transparent 1px),
+    var(--hw-screen-bg);
+  background-size: 8px 8px, 8px 8px, 100% 100%;
+  color: var(--hw-screen-ink);
+  border: 2px solid #05080e;
+  box-shadow:
+    inset 0 2px 14px rgba(0, 0, 0, 0.92),
+    inset 0 0 18px rgba(103, 232, 249, 0.14),
+    0 1px 0 var(--hw-edge-hi);
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-shadow: 0 0 8px rgba(103, 232, 249, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+
+.hw-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    transparent 32%,
+    transparent 68%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  pointer-events: none;
+}
+
+/* ============ SILKSCREEN LABEL ============ */
+.hw-label-silk {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--hw-ink-muted);
+}
+
+/* ============ SLOTTED SCREW ============ */
+.hw-screw {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at 32% 30%,
+    var(--hw-metal-hi) 0%,
+    var(--hw-metal-mid) 48%,
+    var(--hw-metal-lo) 88%
+  );
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.hw-screw:not(.absolute) {
+  position: relative;
+}
+
+.hw-screw::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 16%;
+  right: 16%;
+  height: 1.6px;
+  background: rgba(10, 12, 18, 0.82);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform: translateY(-50%) rotate(var(--screw-angle, 34deg));
+}
+
+/* ============ JEWEL LED ============ */
+.hw-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #1f2736;
+  border: 1px solid rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 1px 0 var(--hw-edge-hi);
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+  flex-shrink: 0;
+}
+
+.hw-led-on {
+  background: radial-gradient(circle at 35% 32%, #ffffff 0%, var(--hw-accent) 44%, #0b5a68 100%);
+  box-shadow:
+    0 0 7px var(--hw-accent),
+    0 0 16px var(--hw-glow),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.hw-led-ok {
+  background: radial-gradient(circle at 35% 32%, #ecfff7 0%, var(--hw-ok) 48%, #0a4d44 100%);
+  box-shadow:
+    0 0 7px var(--hw-ok),
+    0 0 14px rgba(45, 212, 191, 0.52);
+}
+
+.hw-led-rec {
+  background: radial-gradient(circle at 35% 32%, #ffd7df 0%, var(--hw-rec) 48%, #6e0e25 100%);
+  box-shadow:
+    0 0 8px var(--hw-rec),
+    0 0 16px var(--hw-glow-coral);
+}
+
+.hw-led-pulse {
+  animation: hwLedPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes hwLedPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* ============ HARDWARE KEYCAP BUTTONS ============ */
+.hw-key {
+  background: linear-gradient(180deg, var(--hw-pad-top) 0%, var(--hw-pad-bot) 100%);
+  color: var(--hw-ink);
+  border: 1px solid var(--hw-bezel);
+  box-shadow:
+    0 4px 0 var(--hw-pad-lip),
+    0 7px 14px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 var(--hw-edge-hi);
+  transition:
+    transform 0.09s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.09s ease,
+    border-color 0.16s ease,
+    filter 0.16s ease;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+}
+
+.hw-key:hover:not(:disabled) {
+  border-color: rgba(34, 211, 238, 0.56);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.hw-key:active:not(:disabled),
+.hw-key.is-down {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--hw-pad-lip),
+    0 2px 5px rgba(0, 0, 0, 0.58),
+    inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.hw-key:focus-visible,
+.hw-key-accent:focus-visible,
+.hw-key-coral:focus-visible,
+.hw-mpc-pad:focus-visible,
+.hw-knob-knurl:focus-visible,
+.hw-bat-switch:focus-visible {
+  outline: 2px solid var(--hw-accent);
+  outline-offset: 2px;
+}
+
+.hw-key-accent {
+  background: linear-gradient(180deg, #7be8fa 0%, #22d3ee 52%, #0d8ea3 100%);
+  color: var(--hw-accent-ink);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 4px 0 #07505c,
+    0 8px 20px var(--hw-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  transition:
+    transform 0.09s ease,
+    box-shadow 0.14s ease,
+    filter 0.16s ease;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+
+.hw-key-accent::after,
+.hw-key-coral::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -115%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 85%
+  );
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.hw-key-accent:hover:not(:disabled)::after,
+.hw-key-coral:hover:not(:disabled)::after {
+  left: 140%;
+}
+
+.hw-key-accent:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 #07505c,
+    0 10px 26px var(--hw-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.hw-key-accent:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #07505c,
+    0 3px 10px var(--hw-glow),
+    inset 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
+.hw-key-coral {
+  background: linear-gradient(180deg, #ff7b93 0%, #f43f5e 52%, #b81d3a 100%);
+  color: #fff5f7;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 4px 0 #6b0f22,
+    0 8px 20px var(--hw-glow-coral),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  transition:
+    transform 0.09s ease,
+    box-shadow 0.14s ease,
+    filter 0.16s ease;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+
+.hw-key-coral:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 #6b0f22,
+    0 10px 26px var(--hw-glow-coral),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.hw-key-coral:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #6b0f22,
+    0 3px 10px var(--hw-glow-coral),
+    inset 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ============ BACKLIT SILICONE MPC PAD ============ */
+.hw-mpc-pad {
+  background: linear-gradient(180deg, var(--hw-pad-top) 0%, var(--hw-pad-bot) 100%);
+  border: 2px solid rgba(0, 0, 0, 0.78);
+  box-shadow:
+    0 5px 0 var(--hw-pad-lip),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1px rgba(34, 211, 238, 0.26);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.14s ease;
+}
+
+.hw-mpc-pad:hover:not(:disabled) {
+  box-shadow:
+    0 5px 0 var(--hw-pad-lip),
+    0 0 16px var(--hw-glow),
+    inset 0 0 14px rgba(34, 211, 238, 0.24);
+}
+
+.hw-mpc-pad:active:not(:disabled),
+.hw-mpc-pad.is-active {
+  transform: translateY(4px);
+  background: radial-gradient(circle at center, #7be8fa 0%, #22d3ee 62%, #0c8194 100%);
+  color: var(--hw-accent-ink);
+  box-shadow:
+    0 1px 0 var(--hw-pad-lip),
+    0 0 24px var(--hw-glow),
+    inset 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+/* ============ ANALOG VU METER ============ */
+.hw-vu-window {
+  background: var(--hw-vu-bg);
+  color: var(--hw-vu-ink);
+  border: 2px solid #06090f;
+  box-shadow:
+    inset 0 4px 14px rgba(0, 0, 0, 0.56),
+    0 1px 0 var(--hw-edge-hi);
+  position: relative;
+  overflow: hidden;
+}
+
+.hw-vu-glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    128deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.04) 26%,
+    transparent 27%,
+    transparent 72%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+.hw-vu-needle {
+  transform-origin: 90px 84px;
+  transition: transform 0.13s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* ============ PEAK-HOLD LED BAR ============ */
+.hw-led-seg {
+  height: 100%;
+  flex: 1;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.52);
+  transition: background 0.08s ease, box-shadow 0.08s ease;
+}
+
+.hw-led-seg.is-g {
+  background: #2dd4bf;
+  box-shadow: 0 0 6px rgba(45, 212, 191, 0.78);
+}
+
+.hw-led-seg.is-y {
+  background: #f5b942;
+  box-shadow: 0 0 6px rgba(245, 185, 66, 0.78);
+}
+
+.hw-led-seg.is-r {
+  background: #f43f5e;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.88);
+}
+
+/* ============ KNURLED ROTARY KNOB ============ */
+.hw-knob-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+}
+
+.hw-knob-ticks {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: repeating-conic-gradient(
+    from -138deg,
+    var(--hw-ink-muted) 0deg 2deg,
+    transparent 2deg 27deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%, #000 72%, transparent 74%);
+  mask: radial-gradient(circle, transparent 60%, #000 62%, #000 72%, transparent 74%);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.hw-knob-knurl {
+  border-radius: 999px;
+  background: repeating-conic-gradient(
+    var(--hw-metal-hi) 0deg 4deg,
+    var(--hw-metal-lo) 4deg 8deg
+  );
+  padding: 4px;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.78),
+    0 2px 4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+  cursor: ns-resize;
+  position: relative;
+  z-index: 2;
+}
+
+.hw-knob-cap {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--hw-knob-face);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.2),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.7);
+  position: relative;
+  transition: transform 0.05s linear;
+}
+
+.hw-knob-ptr {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--hw-accent);
+  box-shadow: 0 0 8px var(--hw-accent);
+}
+
+/* ============ BAT-HANDLE TOGGLE SWITCH ============ */
+.hw-bat-switch {
+  width: 44px;
+  height: 60px;
+  border-radius: 10px;
+  background: var(--hw-well);
+  border: 1px solid rgba(0, 0, 0, 0.72);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.85),
+    0 1px 0 var(--hw-edge-hi);
+  position: relative;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hw-bat-nut {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--hw-metal-hi) 0%,
+    var(--hw-metal-mid) 55%,
+    var(--hw-metal-lo) 100%
+  );
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hw-bat-lever {
+  width: 9px;
+  height: 26px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--hw-metal-lo) 0%,
+    var(--hw-metal-hi) 42%,
+    var(--hw-metal-mid) 78%,
+    var(--hw-metal-lo) 100%
+  );
+  box-shadow: 0 8px 10px rgba(0, 0, 0, 0.75);
+  transform-origin: center bottom;
+  transform: translateY(-9px) rotate(0deg);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease;
+}
+
+.hw-bat-switch.is-off .hw-bat-lever {
+  transform: translateY(11px) rotate(180deg);
+  box-shadow: 0 -6px 10px rgba(0, 0, 0, 0.75);
+}
+
+/* ============ HARDWARE SLIDER / FADER ============ */
+input[type="range"].hw-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--hw-well);
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.9),
+    0 1px 0 var(--hw-edge-hi);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].hw-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(
+    180deg,
+    var(--hw-metal-hi) 0%,
+    var(--hw-metal-mid) 45%,
+    #252d3b 50%,
+    var(--hw-metal-mid) 56%,
+    var(--hw-metal-lo) 100%
+  );
+  border: 1px solid rgba(0, 0, 0, 0.82);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  cursor: grab;
+}
+
+input[type="range"].hw-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+input[type="range"].hw-slider::-moz-range-thumb {
+  width: 24px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(
+    180deg,
+    var(--hw-metal-hi) 0%,
+    var(--hw-metal-mid) 45%,
+    #252d3b 50%,
+    var(--hw-metal-mid) 56%,
+    var(--hw-metal-lo) 100%
+  );
+  border: 1px solid rgba(0, 0, 0, 0.82);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.62);
+  cursor: grab;
+}
+
+/* ============ VINYL SLEEVE & WAVEFORM ============ */
+.hw-vinyl-peek {
+  position: absolute;
+  top: 7px;
+  right: 12px;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    var(--hw-accent) 0 17%,
+    #141417 18% 20%,
+    #26262b 21% 23%,
+    #0e0e11 24% 33%,
+    #232328 34% 36%,
+    #0c0c0f 37% 46%,
+    #242429 47% 49%,
+    #0a0a0c 50% 100%
+  );
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+
+.hw-vinyl-peek::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 38deg,
+    rgba(255, 255, 255, 0.16) 56deg,
+    transparent 84deg,
+    transparent 205deg,
+    rgba(255, 255, 255, 0.12) 232deg,
+    transparent 275deg
+  );
+}
+
+.hw-beat-card:hover .hw-vinyl-peek {
+  transform: translateX(28px) rotate(130deg);
+}
+
+.hw-beat-card.is-playing .hw-vinyl-peek {
+  animation: hwVinylSpin 3.2s linear infinite;
+}
+
+@keyframes hwVinylSpin {
+  from { transform: translateX(28px) rotate(0deg); }
+  to { transform: translateX(28px) rotate(360deg); }
+}
+
+.hw-sleeve-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 22%,
+    rgba(255, 255, 255, 0.22) 38%,
+    transparent 54%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.hw-beat-card:hover .hw-sleeve-glare {
+  transform: translateX(100%);
+}
+
+.hw-wf-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--hw-ink-muted);
+  opacity: 0.42;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.is-playing .hw-wf-bar {
+  background: var(--hw-accent);
+  opacity: 0.95;
+  box-shadow: 0 0 6px var(--hw-glow);
+  animation: hwWfPulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes hwWfPulse {
+  0% { transform: scaleY(0.32); }
+  100% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-led-pulse,
+  .hw-beat-card.is-playing .hw-vinyl-peek,
+  .is-playing .hw-wf-bar {
+    animation: none;
+  }
+  .hw-key,
+  .hw-key-accent,
+  .hw-key-coral,
+  .hw-mpc-pad,
+  .hw-vinyl-peek,
+  .hw-sleeve-glare,
+  .hw-bat-lever,
+  .hw-vu-needle {
+    transition-duration: 0.01ms !important;
+  }
 }

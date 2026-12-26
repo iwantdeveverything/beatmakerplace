@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Music,
 } from 'lucide-react';
+import { HwKnob, HwLed, HwScreen } from '../../../components/hardware';
 
 interface GlobalBottomPlayerProps {
   whatsAppPhone?: string;
@@ -69,12 +70,15 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
   return (
     <aside
       aria-label="Reproductor de audio global"
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-zinc-950/95 backdrop-blur-md px-4 py-3 text-zinc-100 shadow-2xl transition-all"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--hw-bezel-strong)] bg-[linear-gradient(180deg,rgba(26,34,48,0.97)_0%,rgba(12,17,26,0.98)_100%)] text-[var(--hw-ink)] shadow-[0_-14px_36px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(186,230,253,0.18)] backdrop-blur-xl"
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
-        {/* Track Info */}
-        <div className="flex items-center gap-3 md:w-1/4">
-          <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-md border border-zinc-800 bg-zinc-900 shadow">
+      {/* Top Synth Accent Trim */}
+      <div className="hw-trim h-1 w-full" aria-hidden="true" />
+
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-5 sm:px-6 lg:px-8">
+        {/* Track Info inside OLED Screen */}
+        <HwScreen className="flex items-center gap-3 px-3 py-2 md:w-72 shrink-0">
+          <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-cyan-400/30 bg-[#071924] shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
             {currentBeat.coverUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -83,38 +87,49 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-zinc-500">
-                <Music className="h-5 w-5" />
+              <div className="flex h-full w-full items-center justify-center text-cyan-300/60">
+                <Music className="h-4 w-4" />
               </div>
             )}
           </div>
 
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-sm font-semibold text-white">
-              {currentBeat.title}
-            </h4>
-            <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <span>{currentBeat.producer}</span>
-              <span className="text-zinc-600">•</span>
-              <span className="font-mono text-amber-400">
+            <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase opacity-80">
+              <HwLed
+                state={isPlaying ? 'rec' : isBuffering ? 'on' : 'ok'}
+                size="sm"
+                pulse={isPlaying || isBuffering}
+              />
+              <span>
+                {isBuffering
+                  ? 'BUFFERING'
+                  : isPlaying
+                    ? 'PLAYING'
+                    : 'PAUSED'}
+              </span>
+              <span className="ml-auto font-mono">
                 {currentBeat.bpm} BPM
               </span>
-              <span className="text-zinc-600">•</span>
-              <span className="font-mono text-zinc-300">
-                {currentBeat.musicalKey}
-              </span>
+            </div>
+            <h4 className="truncate text-xs sm:text-sm font-black tracking-tight">
+              {currentBeat.title}
+            </h4>
+            <div className="flex items-center gap-1.5 text-[11px] opacity-75 truncate">
+              <span className="truncate">{currentBeat.producer}</span>
+              <span>·</span>
+              <span className="font-mono">{currentBeat.musicalKey}</span>
             </div>
           </div>
-        </div>
+        </HwScreen>
 
-        {/* Player Controls & Scrubber */}
-        <div className="flex flex-1 flex-col items-center gap-1.5 md:max-w-xl">
-          <div className="flex items-center gap-4">
+        {/* Mechanical Transport Controls & Hardware Scrubber */}
+        <div className="flex flex-1 flex-col items-center gap-2 min-w-0 md:max-w-xl">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={playPrevious}
               aria-label="Pista anterior"
-              className="text-zinc-400 transition hover:text-white"
+              className="hw-key flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
             >
               <SkipBack className="h-4 w-4" />
             </button>
@@ -123,10 +138,10 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? 'Pausar beat' : 'Reproducir beat'}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500 text-zinc-950 transition hover:scale-105 hover:bg-amber-400 active:scale-95"
+              className="hw-key-accent flex h-11 w-14 items-center justify-center rounded-xl"
             >
               {isBuffering ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950 border-t-transparent" />
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#041820] border-t-transparent" />
               ) : isPlaying ? (
                 <Pause className="h-5 w-5 fill-current" />
               ) : (
@@ -138,46 +153,60 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
               type="button"
               onClick={playNext}
               aria-label="Siguiente pista"
-              className="text-zinc-400 transition hover:text-white"
+              className="hw-key flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
             >
               <SkipForward className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Scrubber */}
-          <div className="flex w-full items-center gap-2 text-xs font-mono text-zinc-400">
-            <span className="w-10 text-right">{formatTime(currentTime)}</span>
-            <div className="relative flex-1 flex items-center">
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="0.1"
-                value={progressPercent || 0}
-                onChange={handleSeek}
-                aria-label="Barra de progreso de audio"
-                className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-zinc-800 accent-amber-500 hover:h-2 transition-all"
-              />
-            </div>
-            <span className="w-10 text-left">{formatTime(duration)}</span>
+          <div className="flex w-full items-center gap-2.5 text-[11px] font-mono text-[var(--hw-ink-muted)]">
+            <span className="w-9 text-right tabular-nums">
+              {formatTime(currentTime)}
+            </span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              value={progressPercent || 0}
+              onChange={handleSeek}
+              aria-label="Barra de progreso de audio"
+              className="hw-slider flex-1"
+            />
+            <span className="w-9 text-left tabular-nums">
+              {formatTime(duration)}
+            </span>
           </div>
         </div>
 
-        {/* Volume & WhatsApp CTA */}
-        <div className="flex items-center justify-end gap-3 md:w-1/4">
+        {/* Rotary Gain Knob & WhatsApp Buy Keycap */}
+        <div className="flex items-center justify-between gap-3 md:justify-end md:border-l md:border-[var(--hw-bezel)] md:pl-4 shrink-0">
           <div className="hidden sm:flex items-center gap-2">
             <button
               type="button"
               onClick={toggleMute}
               aria-label={isMuted ? 'Desactivar silencio' : 'Silenciar'}
-              className="text-zinc-400 transition hover:text-white"
+              className={`hw-key flex h-9 w-9 items-center justify-center rounded-xl ${
+                isMuted || volume === 0
+                  ? 'is-down border-rose-500/60 text-rose-400'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+              }`}
             >
               {isMuted || volume === 0 ? (
-                <VolumeX className="h-4 w-4 text-red-400" />
+                <VolumeX className="h-4 w-4" />
               ) : (
                 <Volume2 className="h-4 w-4" />
               )}
             </button>
+
+            <div className="hidden lg:block -my-2">
+              <HwKnob
+                value={isMuted ? 0 : Math.round(volume)}
+                size={54}
+                onChange={(val) => setVolume(val)}
+              />
+            </div>
+
             <input
               type="range"
               min="0"
@@ -185,7 +214,7 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
               value={isMuted ? 0 : volume}
               onChange={(e) => setVolume(parseFloat(e.target.value))}
               aria-label="Control de volumen"
-              className="h-1.5 w-20 cursor-pointer appearance-none rounded-lg bg-zinc-800 accent-amber-500"
+              className="hw-slider w-20 lg:hidden"
             />
           </div>
 
@@ -193,7 +222,7 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
             href={whatsAppLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 active:scale-95"
+            className="hw-key-coral flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
           >
             <MessageCircle className="h-4 w-4" />
             <span>

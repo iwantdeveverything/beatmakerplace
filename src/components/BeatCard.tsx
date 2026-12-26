@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Beat,
   generateWhatsAppLink,
@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Sparkles,
 } from 'lucide-react';
+import { HwLed } from './hardware';
 
 interface BeatCardProps {
   beat: Beat;
@@ -25,6 +26,17 @@ interface BeatCardProps {
   currencySymbol?: string;
   brandName?: string;
   onSelectLicense?: (beat: Beat) => void;
+}
+
+function buildWaveformBars(seedSource: string, bpm: number): number[] {
+  let seed = bpm * 31;
+  for (let i = 0; i < seedSource.length; i += 1) {
+    seed = (seed * 33 + seedSource.charCodeAt(i)) % 9973;
+  }
+  return Array.from({ length: 16 }, (_, idx) => {
+    const val = ((seed + idx * 719 + (idx % 3) * 211) % 68) + 28;
+    return Math.min(96, Math.max(24, val));
+  });
 }
 
 export function BeatCard({
@@ -41,6 +53,11 @@ export function BeatCard({
   const isThisBeatActive = currentBeat?.id === beat.id;
   const isThisBeatPlaying = isThisBeatActive && isPlaying;
   const isFavorite = isFavoriteBeat(beat.id);
+
+  const waveformBars = useMemo(
+    () => buildWaveformBars(`${beat.id}-${beat.title}`, beat.bpm),
+    [beat.id, beat.title, beat.bpm]
+  );
 
   const handlePlayToggle = () => {
     if (isThisBeatActive) {
@@ -65,167 +82,195 @@ export function BeatCard({
   return (
     <article
       aria-label={`Beat ${beat.title}`}
-      className={`group relative flex flex-col justify-between overflow-hidden rounded-xl border bg-zinc-900/60 p-4 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/90 ${
+      className={`hw-beat-card hw-rack hw-rack-interactive group flex flex-col justify-between rounded-2xl p-3.5 ${
+        isThisBeatPlaying ? 'is-playing' : ''
+      } ${
         isThisBeatActive
-          ? 'border-amber-500/60 ring-1 ring-amber-500/40 shadow-lg shadow-amber-500/5'
-          : 'border-zinc-800/80 shadow-md'
+          ? 'border-[rgba(34,211,238,0.72)] shadow-[0_18px_42px_rgba(0,0,0,0.72),0_0_24px_rgba(34,211,238,0.28)]'
+          : ''
       }`}
     >
       <div>
-        {/* Cover Artwork & Play Overlay */}
-        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-zinc-950 border border-zinc-800">
-          {beat.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={beat.coverUrl}
-              alt={beat.title}
-              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${
-                isThisBeatPlaying ? 'scale-105' : ''
-              }`}
+        {/* Vinyl Sleeve + Peeking Spinning Vinyl */}
+        <div className="relative pr-5">
+          <div className="hw-vinyl-peek" aria-hidden="true" />
+          <div className="relative z-10 aspect-video w-full overflow-hidden rounded-xl border border-black/60 bg-[#080c14] shadow-[0_8px_20px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.2)]">
+            {beat.coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={beat.coverUrl}
+                alt={beat.title}
+                className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                  isThisBeatPlaying ? 'scale-105' : ''
+                }`}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#0d2236_0%,#1b2c48_55%,#3b1c36_100%)] text-cyan-300/60">
+                <Music className="h-10 w-10" />
+              </div>
+            )}
+
+            {/* Subtle acrylic glass sheen on hover */}
+            <div className="hw-sleeve-glare" aria-hidden="true" />
+
+            {/* Dark gradient scrim for contrast */}
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070b12]/80 via-transparent to-[#070b12]/35"
+              aria-hidden="true"
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-zinc-600">
-              <Music className="h-10 w-10" />
-            </div>
-          )}
 
-          {/* Featured Badge */}
-          {beat.isFeatured && (
-            <div className="absolute left-2.5 top-2.5 flex items-center gap-1 rounded-md bg-amber-500/90 px-2 py-0.5 text-[10px] font-bold tracking-wide text-zinc-950 backdrop-blur-sm">
-              <Sparkles className="h-3 w-3" />
-              <span>Destacado</span>
-            </div>
-          )}
+            {/* Featured Badge */}
+            {beat.isFeatured && (
+              <div className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md border border-cyan-300/50 bg-[#041820]/85 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-cyan-300 backdrop-blur-sm shadow-[0_0_12px_rgba(34,211,238,0.25)]">
+                <Sparkles className="h-3 w-3" />
+                <span>Destacado</span>
+              </div>
+            )}
 
-          {/* Genre Badge & Favorite Heart */}
-          <div className="absolute right-2.5 top-2.5 z-10 flex items-center gap-1.5">
-            <span className="rounded-md bg-zinc-950/80 px-2 py-0.5 text-[11px] font-medium text-zinc-300 backdrop-blur-sm border border-zinc-700/50">
-              {beat.genre}
-            </span>
+            {/* Genre Badge & Favorite Hardware Pad */}
+            <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+              <span className="rounded-md border border-white/15 bg-[#05080f]/80 px-2 py-0.5 text-[11px] font-bold text-[var(--hw-ink)] backdrop-blur-sm">
+                {beat.genre}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleFavoriteBeat(beat.id);
+                }}
+                aria-label={
+                  isFavorite
+                    ? `Quitar ${beat.title} de favoritos`
+                    : `Agregar ${beat.title} a favoritos`
+                }
+                title={
+                  isFavorite
+                    ? 'Quitar de mis favoritos'
+                    : 'Guardar en mis favoritos'
+                }
+                className={`flex h-7 w-7 items-center justify-center rounded-lg border backdrop-blur-sm transition-transform active:scale-90 cursor-pointer ${
+                  isFavorite
+                    ? 'border-rose-400/75 bg-rose-500/30 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
+                    : 'border-white/15 bg-[#05080f]/75 text-slate-300 hover:border-rose-400/55 hover:text-rose-300'
+                }`}
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`}
+                />
+              </button>
+            </div>
+
+            {/* Play/Pause Physical Overlay Trigger */}
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleFavoriteBeat(beat.id);
-              }}
+              onClick={handlePlayToggle}
               aria-label={
-                isFavorite
-                  ? `Quitar ${beat.title} de favoritos`
-                  : `Agregar ${beat.title} a favoritos`
+                isThisBeatPlaying
+                  ? `Pausar ${beat.title}`
+                  : `Reproducir ${beat.title}`
               }
-              title={
-                isFavorite ? 'Quitar de mis favoritos' : 'Guardar en mis favoritos'
-              }
-              className={`flex h-7 w-7 items-center justify-center rounded-md border backdrop-blur-sm transition ${
-                isFavorite
-                  ? 'border-rose-500/60 bg-rose-500/20 text-rose-400'
-                  : 'border-zinc-700/60 bg-zinc-950/80 text-zinc-400 hover:text-rose-400'
+              className={`absolute inset-0 flex items-center justify-center bg-[#060a12]/35 backdrop-blur-[1px] transition-opacity duration-200 cursor-pointer ${
+                isThisBeatActive
+                  ? 'opacity-100'
+                  : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
               }`}
             >
-              <Heart
-                className={`h-3.5 w-3.5 ${isFavorite ? 'fill-current' : ''}`}
-              />
+              <div
+                className={`${
+                  isThisBeatPlaying ? 'hw-key-coral' : 'hw-key-accent'
+                } flex h-12 w-12 items-center justify-center rounded-2xl`}
+              >
+                {isThisBeatPlaying ? (
+                  <Pause className="h-5 w-5 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                )}
+              </div>
             </button>
           </div>
-
-          {/* Play/Pause Button Overlay */}
-          <button
-            type="button"
-            onClick={handlePlayToggle}
-            aria-label={
-              isThisBeatPlaying
-                ? `Pausar ${beat.title}`
-                : `Reproducir ${beat.title}`
-            }
-            className={`absolute inset-0 flex items-center justify-center bg-zinc-950/40 backdrop-blur-[2px] transition-opacity duration-200 ${
-              isThisBeatActive
-                ? 'opacity-100'
-                : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
-            }`}
-          >
-            <div
-              className={`flex h-12 w-12 items-center justify-center rounded-full transition-transform duration-200 hover:scale-110 active:scale-95 ${
-                isThisBeatPlaying
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'bg-zinc-100 text-zinc-950'
-              }`}
-            >
-              {isThisBeatPlaying ? (
-                <Pause className="h-6 w-6 fill-current" />
-              ) : (
-                <Play className="ml-0.5 h-6 w-6 fill-current" />
-              )}
-            </div>
-          </button>
         </div>
 
-        {/* Beat Details */}
-        <div className="mt-3.5 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="truncate font-semibold text-zinc-100 group-hover:text-amber-400 transition-colors">
-                {beat.title}
-              </h3>
-              <p className="truncate text-xs text-zinc-500">
-                Prod. {beat.producer}
-              </p>
-            </div>
-            <div className="text-right flex-shrink-0">
-              <span className="block text-[10px] text-zinc-500">Desde</span>
-              <span className="font-mono text-sm font-bold text-amber-400">
-                {currencySymbol}
-                {beat.priceStandard}
-              </span>
-            </div>
+        {/* Title & Price */}
+        <div className="mt-3.5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate text-sm sm:text-base font-extrabold tracking-tight text-[var(--hw-ink)] transition-colors group-hover:text-[var(--hw-accent)]">
+              {beat.title}
+            </h3>
+            <p className="truncate text-xs text-[var(--hw-ink-muted)]">
+              Prod. {beat.producer}
+            </p>
           </div>
-
-          {/* Metadata badges: BPM & Key */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="rounded bg-zinc-800/80 px-2 py-0.5 font-mono text-zinc-300 border border-zinc-700/60">
-              {beat.bpm} BPM
+          <div className="text-right flex-shrink-0">
+            <span className="hw-label-silk block" style={{ fontSize: '9px' }}>
+              Desde
             </span>
-            <span className="rounded bg-zinc-800/80 px-2 py-0.5 font-mono text-zinc-300 border border-zinc-700/60">
-              {beat.musicalKey}
+            <span className="font-mono text-base font-black text-[var(--hw-accent)]">
+              {currencySymbol}
+              {beat.priceStandard}
             </span>
-            {beat.priceExclusive && (
-              <span className="rounded bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] text-amber-300 border border-amber-500/20">
-                Excl. {currencySymbol}
-                {beat.priceExclusive}
-              </span>
-            )}
           </div>
+        </div>
 
-          {/* Tags */}
-          {beat.tags && beat.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-1">
-              {beat.tags.slice(0, 3).map((tag) => (
+        {/* Recessed Waveform + BPM/Key Readout */}
+        <div className="hw-well mt-3 flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2">
+          <div className="flex h-6 flex-1 items-end gap-[3px]" aria-hidden="true">
+            {waveformBars.map((heightPct, idx) => (
+              <span
+                key={idx}
+                className="hw-wf-bar"
+                style={{
+                  height: `${heightPct}%`,
+                  animationDelay: `${(idx * 0.06).toFixed(2)}s`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-mono font-bold">
+            <span className="text-[var(--hw-ink)]">{beat.bpm}</span>
+            <span className="text-[var(--hw-ink-muted)] opacity-50">·</span>
+            <span className="text-[var(--hw-accent)]">{beat.musicalKey}</span>
+          </div>
+        </div>
+
+        {/* Exclusive badge & tags */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap gap-1.5 min-w-0">
+            {beat.tags &&
+              beat.tags.slice(0, 2).map((tag) => (
                 <span
                   key={tag}
-                  className="text-[11px] text-zinc-500 hover:text-zinc-400"
+                  className="text-[11px] font-mono text-[var(--hw-ink-muted)] truncate"
                 >
                   #{tag}
                 </span>
               ))}
-            </div>
+          </div>
+          {beat.priceExclusive && (
+            <span className="rounded-md border border-rose-500/35 bg-rose-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300 shrink-0">
+              Excl. {currencySymbol}
+              {beat.priceExclusive}
+            </span>
           )}
         </div>
       </div>
 
-      {/* CTA: License Selector + Quick WhatsApp */}
-      <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
+      {/* Bottom Hardware Action Strip */}
+      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--hw-bezel)] pt-3">
         <button
           type="button"
           onClick={handlePlayToggle}
-          className="text-xs font-medium text-zinc-400 hover:text-white transition flex items-center gap-1"
+          className={`hw-key inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+            isThisBeatPlaying
+              ? 'is-down border-[rgba(244,63,94,0.65)] text-rose-300'
+              : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+          }`}
         >
-          {isThisBeatPlaying ? (
-            <span className="text-amber-400 flex items-center gap-1">
-              <span className="inline-block h-2 w-2 rounded-full bg-amber-400 animate-ping" />
-              Sonando
-            </span>
-          ) : (
-            'Escuchar'
-          )}
+          <HwLed
+            state={isThisBeatPlaying ? 'rec' : isThisBeatActive ? 'on' : 'off'}
+            size="sm"
+            pulse={isThisBeatPlaying}
+          />
+          <span>{isThisBeatPlaying ? 'Sonando' : 'Escuchar'}</span>
         </button>
 
         <div className="flex items-center gap-1.5">
@@ -240,7 +285,7 @@ export function BeatCard({
                 });
                 onSelectLicense(beat);
               }}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm transition hover:bg-amber-400 active:scale-95"
+              className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>Licenciar</span>
@@ -253,7 +298,7 @@ export function BeatCard({
             rel="noopener noreferrer"
             aria-label={`Consultar por WhatsApp sobre ${beat.title}`}
             title="Compra directa por WhatsApp"
-            className="flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-600/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-600 hover:text-white"
+            className="hw-key flex items-center gap-1 rounded-lg border-teal-500/45 px-2.5 py-1.5 text-xs font-bold text-teal-300 hover:text-teal-200"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {!onSelectLicense && <span>Comprar</span>}

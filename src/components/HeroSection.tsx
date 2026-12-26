@@ -1,8 +1,16 @@
 'use client';
 
-import React from 'react';
-import { Flame, Search, SlidersHorizontal } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Flame, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
+import { usePlayer } from '../modules/player/context/PlayerContext';
+import {
+  HwLed,
+  HwPeakBar,
+  HwRack,
+  HwScreen,
+  HwVuMeter,
+} from './hardware';
 
 interface HeroSectionProps {
   searchQuery: string;
@@ -12,6 +20,24 @@ interface HeroSectionProps {
   availableGenres: string[];
 }
 
+interface MeterState {
+  vuL: number;
+  vuR: number;
+  segL: number;
+  segR: number;
+  peakL: number;
+  peakR: number;
+}
+
+const IDLE_METERS: MeterState = {
+  vuL: 0.04,
+  vuR: 0.04,
+  segL: 0,
+  segR: 0,
+  peakL: -1,
+  peakR: -1,
+};
+
 export function HeroSection({
   searchQuery,
   onSearchChange,
@@ -20,74 +46,200 @@ export function HeroSection({
   availableGenres,
 }: HeroSectionProps) {
   const { settings } = useStoreSettings();
+  const { currentBeat, isPlaying, volume, isMuted } = usePlayer();
+  const [meters, setMeters] = useState<MeterState>(IDLE_METERS);
+
+  const signalActive = isPlaying && !isMuted && volume > 0;
+
+  useEffect(() => {
+    if (!signalActive) {
+      return;
+    }
+
+    const levelScale = Math.max(0.15, volume / 100);
+    const intervalId = window.setInterval(() => {
+      const nextL = Math.min(1, (0.28 + Math.random() * 0.72) * levelScale);
+      const nextR = Math.min(1, (0.25 + Math.random() * 0.74) * levelScale);
+      const segL = Math.max(1, Math.min(12, Math.round(nextL * 12)));
+      const segR = Math.max(1, Math.min(12, Math.round(nextR * 12)));
+
+      setMeters((prev) => ({
+        vuL: nextL,
+        vuR: nextR,
+        segL,
+        segR,
+        peakL: segL - 1 >= prev.peakL ? segL - 1 : Math.max(0, prev.peakL - 0.5),
+        peakR: segR - 1 >= prev.peakR ? segR - 1 : Math.max(0, prev.peakR - 0.5),
+      }));
+    }, 150);
+
+    return () => window.clearInterval(intervalId);
+  }, [signalActive, volume]);
+
+  const activeMeters = signalActive ? meters : IDLE_METERS;
 
   return (
-    <section className="relative overflow-hidden border-b border-zinc-800/80 bg-gradient-to-b from-zinc-950 via-zinc-900/40 to-zinc-950 py-12 sm:py-16">
-      {/* Subtle background glow */}
+    <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      {/* Subtle atmospheric synth glow */}
       <div
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-96 w-[600px] -translate-x-1/2 rounded-full bg-amber-500/10 blur-[120px]"
+        className="pointer-events-none absolute -top-20 right-12 -z-10 h-72 w-72 rounded-full bg-cyan-500/12 blur-[110px]"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute bottom-0 left-8 -z-10 h-64 w-64 rounded-full bg-rose-500/10 blur-[110px]"
         aria-hidden="true"
       />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-        {/* Eyebrow */}
-        <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3.5 py-1 text-xs font-medium text-amber-400">
-          <Flame className="h-3.5 w-3.5" />
-          <span>
-            {settings.heroBadgeText ||
-              `Catálogo oficial de ${settings.producerName}`}
-          </span>
-        </div>
+      <HwRack trim screws>
+        <div className="p-5 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8 sm:px-3">
+          {/* Left Column: OLED Eyebrow, Headline, Search & Genre Pads */}
+          <div className="lg:col-span-7 space-y-4">
+            <HwScreen className="inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase">
+              <HwLed state={signalActive ? 'rec' : 'on'} size="sm" pulse />
+              <Flame className="h-3.5 w-3.5 shrink-0 text-[var(--hw-accent)]" />
+              <span className="truncate">
+                {settings.heroBadgeText ||
+                  `Catálogo oficial de ${settings.producerName}`}
+              </span>
+            </HwScreen>
 
-        {/* Title */}
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-          {settings.heroTitle}
-        </h1>
+            <h1 className="text-3xl font-black tracking-tight text-[var(--hw-ink)] sm:text-4xl lg:text-5xl leading-[1.08]">
+              {settings.heroTitle}
+            </h1>
 
-        {/* Subtitle */}
-        <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-zinc-400">
-          {settings.heroSubtitle}
-        </p>
+            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--hw-ink-muted)]">
+              {settings.heroSubtitle}
+            </p>
 
-        {/* Search & Filters Bar */}
-        <div className="mx-auto mt-8 max-w-2xl">
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-4 h-4 w-4 text-zinc-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Buscar por título, tag, tonalidad o BPM (ej: Trap, 140, C Minor)..."
-              aria-label="Buscar beats"
-              className="w-full rounded-xl border border-zinc-700/80 bg-zinc-900/90 py-3.5 pl-11 pr-4 text-sm text-zinc-100 placeholder-zinc-500 shadow-lg outline-none backdrop-blur transition focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-            />
-          </div>
-
-          {/* Genre Filter Chips */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-zinc-500 mr-1">
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>Géneros:</span>
-            </div>
-            {availableGenres.map((genre) => {
-              const isSelected = selectedGenre === genre;
-              return (
+            {/* Recessed Hardware Search Well */}
+            <div className="hw-well flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 transition focus-within:border-[rgba(34,211,238,0.65)] focus-within:shadow-[inset_0_3px_10px_rgba(0,0,0,0.85),0_0_18px_rgba(34,211,238,0.2)]">
+              <Search className="h-4 w-4 shrink-0 text-[var(--hw-accent)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Buscar por título, tag, tonalidad o BPM (ej: Trap, 140, Cm)..."
+                aria-label="Buscar beats"
+                className="w-full bg-transparent text-sm text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/75 outline-none"
+              />
+              {searchQuery && (
                 <button
-                  key={genre}
-                  onClick={() => onGenreChange(genre)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-all ${
-                    isSelected
-                      ? 'bg-amber-500 text-zinc-950 font-semibold shadow-sm'
-                      : 'border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                  }`}
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label="Limpiar búsqueda"
+                  className="hw-key rounded-lg p-1 text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
                 >
-                  {genre}
+                  <X className="h-3.5 w-3.5" />
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            {/* Genre Filter Keycap Bank */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 hw-label-silk">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
+                <span>Banco de Géneros</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {availableGenres.map((genre) => {
+                  const isSelected = selectedGenre === genre;
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      onClick={() => onGenreChange(genre)}
+                      aria-pressed={isSelected}
+                      className={`hw-key inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                        isSelected
+                          ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                          : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                      }`}
+                    >
+                      <HwLed state={isSelected ? 'on' : 'off'} size="sm" />
+                      <span>{genre}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Master Output Monitor Bus */}
+          <div className="lg:col-span-5">
+            <div className="hw-well rounded-2xl p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="hw-label-silk">Master Output Bus</span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[var(--hw-accent)]">
+                  <HwLed
+                    state={signalActive ? 'rec' : 'ok'}
+                    size="sm"
+                    pulse={signalActive}
+                  />
+                  <span>
+                    {signalActive ? `LIVE · ${volume}%` : '48kHz / STANDBY'}
+                  </span>
+                </span>
+              </div>
+
+              {/* Dual SVG Analog VU Meters */}
+              <div className="grid grid-cols-2 gap-3">
+                <HwVuMeter
+                  level={activeMeters.vuL}
+                  label="VU · L"
+                  className="h-24 sm:h-28"
+                />
+                <HwVuMeter
+                  level={activeMeters.vuR}
+                  label="VU · R"
+                  className="h-24 sm:h-28"
+                />
+              </div>
+
+              {/* Stereo 12-Segment Peak-Hold LED Bargraph */}
+              <div className="space-y-2 pt-0.5">
+                <HwPeakBar
+                  label="L"
+                  level={activeMeters.segL}
+                  peak={Math.round(activeMeters.peakL)}
+                />
+                <HwPeakBar
+                  label="R"
+                  level={activeMeters.segR}
+                  peak={Math.round(activeMeters.peakR)}
+                />
+                <div className="flex justify-between pl-6 text-[10px] font-mono text-[var(--hw-ink-muted)] opacity-80">
+                  <span>-24</span>
+                  <span>-12</span>
+                  <span>-6</span>
+                  <span>-3</span>
+                  <span className="text-rose-400">0 dB</span>
+                </div>
+              </div>
+
+              {/* Live OLED Signal Readout */}
+              <HwScreen className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-[11px]">
+                <div className="min-w-0">
+                  <span className="block truncate font-bold">
+                    {currentBeat ? currentBeat.title : 'READY FOR AUDITION'}
+                  </span>
+                  <span className="block truncate opacity-75">
+                    {currentBeat
+                      ? `${currentBeat.producer} · ${currentBeat.genre}`
+                      : `Elegí un beat de ${settings.brandName}`}
+                  </span>
+                </div>
+                <span className="shrink-0 font-mono font-bold opacity-90">
+                  {currentBeat
+                    ? `${currentBeat.bpm} BPM`
+                    : '-- BPM'}
+                </span>
+              </HwScreen>
+            </div>
           </div>
         </div>
-      </div>
+        </div>
+      </HwRack>
     </section>
   );
 }

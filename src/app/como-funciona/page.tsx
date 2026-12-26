@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useStoreSettings } from '../../modules/settings/context/StoreSettingsContext';
 import { sanitizeWhatsAppPhone } from '../../modules/settings/domain/store-settings.entity';
+import { HwLed, HwRack, HwScreen, HwScrew } from '../../components/hardware';
 
 export default function ComoFuncionaPage() {
   const { settings } = useStoreSettings();
@@ -65,27 +66,35 @@ export default function ComoFuncionaPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 space-y-20 pb-32">
+    <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-16 pb-32">
       {/* Hero */}
-      <section className="text-center space-y-4">
-        <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3.5 py-1 text-xs font-medium text-amber-400">
-          Proceso de Compra y Licenciamiento Musical
-        </span>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-          ¿Cómo funciona {settings.brandName}?
-        </h1>
-        <p className="mx-auto max-w-2xl text-sm sm:text-base text-zinc-400">
-          Trato directo con <strong className="text-zinc-200">{settings.producerName}</strong>: sin intermediarios, sin comisiones ocultas y con archivos de estudio listos para grabar.
-        </p>
-      </section>
+      <HwRack trim className="p-6 sm:p-10 text-center relative">
+        <HwScrew angle={32} className="absolute top-4 left-4 hidden sm:inline-block" />
+        <HwScrew angle={122} className="absolute top-4 right-4 hidden sm:inline-block" />
+        <div className="space-y-4">
+          <HwScreen className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider">
+            <HwLed state="on" size="sm" pulse />
+            <span>Proceso de Compra y Licenciamiento Musical</span>
+          </HwScreen>
+          <h1 className="text-3xl font-black tracking-tight text-[var(--hw-ink)] sm:text-5xl">
+            ¿Cómo funciona {settings.brandName}?
+          </h1>
+          <p className="mx-auto max-w-2xl text-sm sm:text-base text-[var(--hw-ink-muted)]">
+            Trato directo con <strong className="text-[var(--hw-ink)]">{settings.producerName}</strong>: sin intermediarios, sin comisiones ocultas y con archivos de estudio listos para grabar.
+          </p>
+        </div>
+      </HwRack>
 
       {/* Step-by-Step for Artists */}
       <section className="space-y-8">
-        <div className="border-b border-zinc-800 pb-4">
-          <h2 className="text-2xl font-bold text-white">
+        <div className="border-b border-[var(--hw-bezel)] pb-4">
+          <span className="hw-label-silk text-[var(--hw-accent)]">
+            Workflow de Estudio
+          </span>
+          <h2 className="mt-1 text-2xl font-black tracking-tight text-[var(--hw-ink)]">
             Cómo licenciar tu próximo instrumental en 3 pasos
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-[var(--hw-ink-muted)]">
             Desde que escuchás el beat hasta que tenés los archivos WAV/Stems en tu sesión de grabación:
           </p>
         </div>
@@ -94,62 +103,60 @@ export default function ComoFuncionaPage() {
           {artistSteps.map((item) => {
             const Icon = item.icon;
             return (
-              <div
-                key={item.step}
-                className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6"
-              >
+              <HwRack key={item.step} interactive className="flex flex-col justify-between p-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-md">
-                      Paso {item.step}
-                    </span>
-                    <Icon className="h-5 w-5 text-zinc-400" />
+                    <HwScreen className="px-2.5 py-1 text-xs font-bold">
+                      PASO {item.step}
+                    </HwScreen>
+                    <div className="hw-well flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-accent)]">
+                      <Icon className="h-4 w-4" />
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold text-white">{item.title}</h3>
-                  <p className="text-xs leading-relaxed text-zinc-400">
+                  <h3 className="text-lg font-extrabold text-[var(--hw-ink)]">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-zinc-800/80 flex items-center gap-2 text-xs text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="mt-6 flex items-center gap-2 border-t border-[var(--hw-bezel)] pt-4 text-xs font-semibold text-teal-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>Archivos sin tags + Contrato incluido</span>
                 </div>
-              </div>
+              </HwRack>
             );
           })}
         </div>
       </section>
 
       {/* Studio & Custom Production Services */}
-      <section className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-8 sm:p-10 space-y-8">
+      <HwRack trim className="p-6 sm:p-10 space-y-8">
         <div className="max-w-2xl space-y-2">
-          <span className="font-mono text-xs uppercase tracking-wider text-amber-400">
+          <span className="hw-label-silk text-[var(--hw-accent)]">
             Calidad de Estudio Profesional
           </span>
-          <h2 className="text-2xl font-bold text-white">
+          <h2 className="text-2xl font-black tracking-tight text-[var(--hw-ink)]">
             Servicios para Artistas, Cantantes y Sellos
           </h2>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-[var(--hw-ink-muted)]">
             Además del catálogo disponible para entrega inmediata, ofrecemos acompañamiento personalizado para tu proyecto musical:
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {studioServices.map((service, idx) => {
             const Icon = service.icon;
             return (
-              <div
-                key={idx}
-                className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 space-y-3"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
+              <div key={idx} className="hw-well rounded-2xl p-5 space-y-3">
+                <div className="hw-key-accent flex h-10 w-10 items-center justify-center rounded-xl">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-extrabold text-[var(--hw-ink)]">
                   {service.title}
                 </h3>
-                <p className="text-xs leading-relaxed text-zinc-400">
+                <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
                   {service.detail}
                 </p>
               </div>
@@ -157,18 +164,18 @@ export default function ComoFuncionaPage() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800 pt-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hw-bezel)] pt-6">
           <div className="flex flex-wrap gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+              className="hw-key-accent inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold"
             >
               <span>Explorar Catálogo de Beats</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/licencias"
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-5 py-2.5 text-xs font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-400"
+              className="hw-key inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold"
             >
               <span>Ver Comparativa de Licencias</span>
             </Link>
@@ -180,13 +187,13 @@ export default function ComoFuncionaPage() {
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+            className="hw-key-coral inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>Hablar directo con {settings.producerName}</span>
+            <span>Hablar con {settings.producerName}</span>
           </a>
         </div>
-      </section>
+      </HwRack>
     </main>
   );
 }

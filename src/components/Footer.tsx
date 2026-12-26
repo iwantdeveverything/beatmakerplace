@@ -49,7 +49,7 @@ export function Footer() {
                 <strong className="text-[var(--hw-ink)]">{settings.producerName}</strong>
                 . Streaming en tiempo real y licencias directas sin intermediarios.
               </p>
-              <HwScreen className="px-3 py-2 inline-flex items-center gap-2 text-[11px] font-bold">
+              <HwScreen className="px-3 py-2 inline-flex items-center gap-2 text-[11px] font-bold whitespace-nowrap">
                 <HwLed state="ok" size="sm" pulse />
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 <span>LICENCIAS · ENTREGA DIRECTA</span>

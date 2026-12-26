@@ -9,7 +9,6 @@ import {
   HwPeakBar,
   HwRack,
   HwScreen,
-  HwScrew,
   HwVuMeter,
 } from './hardware';
 
@@ -91,13 +90,9 @@ export function HeroSection({
         aria-hidden="true"
       />
 
-      <HwRack trim className="p-5 sm:p-8 relative">
-        <HwScrew angle={22} className="absolute top-4 left-4 hidden sm:inline-block" />
-        <HwScrew angle={116} className="absolute top-4 right-4 hidden sm:inline-block" />
-        <HwScrew angle={64} className="absolute bottom-4 left-4 hidden sm:inline-block" />
-        <HwScrew angle={148} className="absolute bottom-4 right-4 hidden sm:inline-block" />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8 sm:px-2">
+      <HwRack trim screws>
+        <div className="p-5 sm:p-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8 sm:px-3">
           {/* Left Column: OLED Eyebrow, Headline, Search & Genre Pads */}
           <div className="lg:col-span-7 space-y-4">
             <HwScreen className="inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase">
@@ -242,6 +237,7 @@ export function HeroSection({
               </HwScreen>
             </div>
           </div>
+        </div>
         </div>
       </HwRack>
     </section>

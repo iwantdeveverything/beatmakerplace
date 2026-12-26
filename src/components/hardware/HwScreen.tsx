@@ -11,7 +11,7 @@ export function HwScreen({
 }: HwScreenProps) {
   return (
     <div className={`hw-screen rounded-xl ${className}`.trim()} {...props}>
-      <div className="relative z-10">{children}</div>
+      {children}
     </div>
   );
 }

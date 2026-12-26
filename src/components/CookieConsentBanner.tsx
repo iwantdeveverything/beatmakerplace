@@ -45,7 +45,8 @@ export function CookieConsentBanner() {
           aria-label="Aviso de privacidad y cookies"
           className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-4xl sm:bottom-24"
         >
-          <HwRack trim className="p-5 backdrop-blur-xl">
+          <HwRack trim className="backdrop-blur-xl">
+            <div className="p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div className="flex items-start gap-3.5">
                 <div className="hw-well flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-[var(--hw-accent)]">
@@ -97,6 +98,7 @@ export function CookieConsentBanner() {
                   Aceptar todas
                 </button>
               </div>
+            </div>
             </div>
           </HwRack>
         </div>

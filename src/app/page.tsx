@@ -113,26 +113,30 @@ export default function HomePage() {
 
       {/* Catalog Section */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-zinc-800/80 pb-4">
-          <div className="flex items-center gap-2">
-            <Music2 className="h-5 w-5 text-amber-500" />
-            <h2 className="text-xl font-bold tracking-tight text-white">
-              Catálogo de Beats
-            </h2>
-            <span className="rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-mono font-medium text-zinc-400">
-              {filteredBeats.length}{' '}
-              {filteredBeats.length === 1 ? 'beat' : 'beats'}
-            </span>
+        <div className="hw-rack flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="hw-well flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-accent)]">
+              <Music2 className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black tracking-tight text-[var(--hw-ink)] leading-tight">
+                Catálogo de Beats
+              </h2>
+              <span className="font-mono text-[11px] font-bold text-[var(--hw-ink-muted)]">
+                {filteredBeats.length}{' '}
+                {filteredBeats.length === 1 ? 'INSTRUMENTAL' : 'INSTRUMENTALES'}
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="hw-well flex flex-wrap items-center gap-1.5 rounded-xl p-1.5">
             <button
               type="button"
               onClick={() => setCatalogMode('all')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`hw-key rounded-lg px-3 py-1.5 text-xs font-bold ${
                 catalogMode === 'all'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
               }`}
             >
               Todos
@@ -141,10 +145,10 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setCatalogMode('tastes')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`hw-key flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
                 catalogMode === 'tastes'
-                  ? 'bg-amber-500 text-zinc-950'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
@@ -159,22 +163,22 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setCatalogMode('favorites')}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`hw-key flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
                 catalogMode === 'favorites'
-                  ? 'bg-rose-500 text-white'
-                  : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-rose-400'
+                  ? 'is-down border-rose-500/70 text-rose-300'
+                  : 'text-[var(--hw-ink-muted)] hover:text-rose-300'
               }`}
             >
               <Heart className="h-3.5 w-3.5 fill-current" />
-              <span>Mis Favoritos ({favoriteBeatIds.length})</span>
+              <span>Favoritos ({favoriteBeatIds.length})</span>
             </button>
 
             <Link
               href="/perfil"
-              className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20"
+              className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>{profile ? 'Editar mi Perfil' : 'Crear Perfil'}</span>
+              <span>{profile ? 'Mi Perfil' : 'Crear Perfil'}</span>
             </Link>
 
             {(searchQuery ||
@@ -187,7 +191,7 @@ export default function HomePage() {
                   setSelectedGenre('Todos');
                   setCatalogMode('all');
                 }}
-                className="flex items-center gap-1 text-xs text-zinc-400 hover:text-amber-400 transition"
+                className="hw-key flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Limpiar</span>
@@ -212,14 +216,14 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="mt-16 flex flex-col items-center justify-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-500">
+          <div className="hw-rack mt-10 flex flex-col items-center justify-center rounded-2xl p-12 text-center">
+            <div className="hw-well flex h-16 w-16 items-center justify-center rounded-2xl text-[var(--hw-accent)]">
               <Sparkles className="h-8 w-8" />
             </div>
-            <h3 className="mt-4 text-base font-semibold text-zinc-200">
+            <h3 className="mt-4 text-base font-extrabold text-[var(--hw-ink)]">
               No se encontraron beats
             </h3>
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-[var(--hw-ink-muted)]">
               Probá con otro término de búsqueda o seleccioná otro género musical.
             </p>
             <button
@@ -227,8 +231,9 @@ export default function HomePage() {
               onClick={() => {
                 setSearchQuery('');
                 setSelectedGenre('Todos');
+                setCatalogMode('all');
               }}
-              className="mt-4 rounded-lg bg-zinc-800 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-700 transition"
+              className="hw-key-accent mt-5 rounded-xl px-4 py-2 text-xs font-extrabold"
             >
               Restablecer filtros
             </button>

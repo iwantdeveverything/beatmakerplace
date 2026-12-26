@@ -12,14 +12,14 @@ Complete visual and tactile reimagination of BeatMakerPlace using the **E · Ana
 
 ## Tasks
 
-- [ ] T1 (S1-S4) [inline]: **Micro-Etapa 1 — Design System & Hardware Primitives** (`globals.css` tokens/textures, `layout.tsx` canvas, `src/components/hardware/*` primitives: `HwRack`, `HwLed`, `HwScreen`, `HwButton`, `HwKnob`, `HwVuMeter`, `HwPeakBar`, `HwToggle`) | commit: pending
-- [ ] T2 (S1-S5) [pending]: **Micro-Etapa 2 — Global Shell** (`Navbar` rack strip, `Footer` hardware rail, `CookieConsentBanner` synth drawer) | commit: pending
-- [ ] T3 (S1-S5) [pending]: **Micro-Etapa 3 — Hero & Master Monitor Bus** (`HeroSection` with OLED drop banner, hardware search well, live stereo VU & peak-hold module) | commit: pending
-- [ ] T4 (S1-S5) [pending]: **Micro-Etapa 4 — Transport Deck Player** (`GlobalBottomPlayer` with OLED display, transport keycaps with LEDs, hardware scrubber, draggable `HwKnob` gain/warmth) | commit: pending
-- [ ] T5 (S1-S5) [pending]: **Micro-Etapa 5 — Tactile Catalog & Beat Cards** (`BeatCard` with vinyl peek/spin hover, sleeve glass glare, animated waveform, backlit fav pad; genre/mode pad filters) | commit: pending
-- [ ] T6 (S1-S5) [pending]: **Micro-Etapa 6 — Licensing & FAQ** (`LicenseSelectModal` cartridges + OLED WhatsApp ticket preview, homepage license tier strip & FAQ rack cards) | commit: pending
-- [ ] T7 (S1-S5) [pending]: **Micro-Etapa 7 — Secondary Pages** (`/licencias`, `/como-funciona`, `/perfil`, `/privacidad`) | commit: pending
-- [ ] T8 (S1-S5) [pending]: **Micro-Etapa 8 — Admin Console CMS** (`/admin` styled as a cohesive Analog Synth Lab studio desk) | commit: pending
+- [x] T1 (S1-S4) [inline]: **Micro-Etapa 1 — Design System & Hardware Primitives** (`globals.css` tokens/textures, `layout.tsx` canvas, `src/components/hardware/*` primitives: `HwRack`, `HwLed`, `HwScreen`, `HwButton`, `HwKnob`, `HwVuMeter`, `HwPeakBar`, `HwToggle`) | commit: `86111c3`
+- [x] T2 (S1-S5) [inline]: **Micro-Etapa 2 — Global Shell** (`Navbar` rack strip, `Footer` hardware rail, `CookieConsentBanner` synth drawer) | commit: `761ec4b`
+- [x] T3 (S1-S5) [inline]: **Micro-Etapa 3 — Hero & Master Monitor Bus** (`HeroSection` with OLED drop banner, hardware search well, live stereo VU & peak-hold module) | commit: `422661b`
+- [x] T4 (S1-S5) [inline]: **Micro-Etapa 4 — Transport Deck Player** (`GlobalBottomPlayer` with OLED display, transport keycaps with LEDs, hardware scrubber, draggable `HwKnob` gain/warmth) | commit: `9bff398`
+- [x] T5 (S1-S5) [inline]: **Micro-Etapa 5 — Tactile Catalog & Beat Cards** (`BeatCard` with vinyl peek/spin hover, sleeve glass glare, animated waveform, backlit fav pad; genre/mode pad filters) | commit: `5497e49`
+- [x] T6 (S1-S5) [inline]: **Micro-Etapa 6 — Licensing & FAQ** (`LicenseSelectModal` cartridges + OLED WhatsApp ticket preview, homepage license tier strip & FAQ rack cards) | commit: `2e90a65`
+- [x] T7 (S1-S5) [inline]: **Micro-Etapa 7 — Secondary Pages** (`/licencias`, `/como-funciona`, `/perfil`, `/privacidad`) | commit: `5b7c89f`
+- [x] T8 (S1-S5) [inline]: **Micro-Etapa 8 — Admin Console CMS** (`/admin` styled as a cohesive Analog Synth Lab studio desk) | commit: `fd846d5`
 
 ## Log
 

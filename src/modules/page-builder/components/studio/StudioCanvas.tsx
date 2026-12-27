@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { PanelBottom, PanelTop } from 'lucide-react';
 import type { BuilderNode, ViewportMode } from '../../domain/builder-node.entity';
 import type { BuilderPageKind } from '../../domain/builder-page.entity';
 import { getHeaderScrollBehavior } from '../../domain/default-templates';
@@ -32,7 +31,6 @@ interface StudioCanvasProps {
   headerTree?: BuilderNode | null;
   footerTree?: BuilderNode | null;
   homePreviewTree?: BuilderNode | null;
-  onEditGlobalPart?: (slug: 'header' | 'footer') => void;
   onViewportWidthChange: (width: number | null) => void;
   onViewportHeightChange: (height: number | null) => void;
   onToggleBoxOverlay: () => void;
@@ -51,13 +49,26 @@ export function StudioCanvas({
   headerTree,
   footerTree,
   homePreviewTree,
-  onEditGlobalPart,
   onViewportWidthChange,
   onViewportHeightChange,
   onToggleBoxOverlay,
   editor,
 }: StudioCanvasProps) {
-  const fonts = collectFontsFromTree(root);
+  const isEditingHeader = activePageSlug === 'header';
+  const isEditingFooter = activePageSlug === 'footer';
+  const showGlobalChrome =
+    activePageKind !== 'global-part' && editor.previewMode;
+  const fonts = Array.from(
+    new Set([
+      ...collectFontsFromTree(root),
+      ...(showGlobalChrome && headerTree
+        ? collectFontsFromTree(headerTree)
+        : []),
+      ...(showGlobalChrome && footerTree
+        ? collectFontsFromTree(footerTree)
+        : []),
+    ])
+  );
   const outerScrollRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
@@ -200,8 +211,6 @@ export function StudioCanvas({
         ? 'TABLET'
         : 'DESKTOP';
 
-  const isEditingHeader = activePageSlug === 'header';
-  const showGlobalChrome = activePageKind !== 'global-part';
   const activeHeaderTree = isEditingHeader ? root : headerTree;
   const headerBehavior = getHeaderScrollBehavior(activeHeaderTree, viewport);
   const activeScrollRef = viewportHeight !== null ? frameRef : outerScrollRef;
@@ -295,7 +304,7 @@ export function StudioCanvas({
 
           <div className={showGlobalChrome && footerTree ? '' : 'pb-12'}>
             <StorefrontCatalogFilterProvider>
-              {/* Global Header preview on normal pages (flush, matching live SiteShell 1:1) */}
+              {/* Global Header preview on normal pages (only in Preview mode) */}
               {showGlobalChrome && headerTree && (
                 <StickyHeaderShell
                   positionMode={headerBehavior.positionMode}
@@ -303,21 +312,9 @@ export function StudioCanvas({
                   heightPx={headerBehavior.heightPx}
                   scrollContainerRef={activeScrollRef}
                   zIndexClass="z-30"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEditGlobalPart?.('header');
-                  }}
-                  className="group/hdr cursor-pointer"
-                  title="Haz clic para editar el Header / Navbar Global"
                 >
                   <div className="pointer-events-none">
                     <BuilderNodeRenderer node={headerTree} viewport={viewport} />
-                  </div>
-                  <div className="pointer-events-none absolute top-2 right-3 z-50 opacity-0 transition group-hover/hdr:opacity-100">
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/70 bg-[#071924]/95 px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--hw-accent)] shadow-lg">
-                      <PanelTop className="h-3 w-3" />
-                      Editar Header Global
-                    </span>
                   </div>
                 </StickyHeaderShell>
               )}
@@ -356,7 +353,7 @@ export function StudioCanvas({
                   )}
                 </>
               ) : (
-                <div className={showGlobalChrome ? 'w-full' : 'pt-7 w-full'}>
+                <div className={isEditingFooter ? 'pt-7 w-full' : 'w-full'}>
                   <BuilderNodeRenderer
                     node={root}
                     viewport={viewport}
@@ -365,25 +362,10 @@ export function StudioCanvas({
                 </div>
               )}
 
-              {/* Global Footer preview on normal pages (flush, matching live SiteShell 1:1) */}
+              {/* Global Footer preview on normal pages (only in Preview mode) */}
               {showGlobalChrome && footerTree && (
-                <div
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEditGlobalPart?.('footer');
-                  }}
-                  className="group/ftr relative cursor-pointer"
-                  title="Haz clic para editar el Footer Global"
-                >
-                  <div className="pointer-events-none">
-                    <BuilderNodeRenderer node={footerTree} viewport={viewport} />
-                  </div>
-                  <div className="pointer-events-none absolute top-3 right-3 z-50 opacity-0 transition group-hover/ftr:opacity-100">
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/70 bg-[#071924]/95 px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--hw-accent)] shadow-lg">
-                      <PanelBottom className="h-3 w-3" />
-                      Editar Footer Global
-                    </span>
-                  </div>
+                <div className="pointer-events-none">
+                  <BuilderNodeRenderer node={footerTree} viewport={viewport} />
                 </div>
               )}
             </StorefrontCatalogFilterProvider>

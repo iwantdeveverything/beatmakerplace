@@ -51,6 +51,7 @@ interface StudioTopBarProps {
   historyCount: number;
   historyOpen: boolean;
   onSelectPage: (slug: string) => void;
+  onToggleGlobalPart: (slug: 'header' | 'footer') => void;
   onNewPage: () => void;
   onDeletePage: () => void;
   onViewportChange: (v: ViewportMode) => void;
@@ -84,6 +85,7 @@ export function StudioTopBar({
   historyCount,
   historyOpen,
   onSelectPage,
+  onToggleGlobalPart,
   onNewPage,
   onDeletePage,
   onViewportChange,
@@ -175,9 +177,13 @@ export function StudioTopBar({
           <div className="hw-well hidden items-center gap-0.5 rounded-lg p-0.5 sm:flex" role="group" aria-label="Partes globales">
             <button
               type="button"
-              onClick={() => onSelectPage('header')}
+              onClick={() => onToggleGlobalPart('header')}
               aria-pressed={activePage.slug === 'header'}
-              title="Editar Header / Navbar Global"
+              title={
+                activePage.slug === 'header'
+                  ? 'Volver a la página anterior'
+                  : 'Editar Header / Navbar Global'
+              }
               className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
                 activePage.slug === 'header'
                   ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
@@ -189,9 +195,13 @@ export function StudioTopBar({
             </button>
             <button
               type="button"
-              onClick={() => onSelectPage('footer')}
+              onClick={() => onToggleGlobalPart('footer')}
               aria-pressed={activePage.slug === 'footer'}
-              title="Editar Footer Global"
+              title={
+                activePage.slug === 'footer'
+                  ? 'Volver a la página anterior'
+                  : 'Editar Footer Global'
+              }
               className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
                 activePage.slug === 'footer'
                   ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'

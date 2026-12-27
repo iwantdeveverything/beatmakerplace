@@ -86,6 +86,7 @@ type PendingAction =
 export function BuilderStudio() {
   const { pages, useCases, upsertLocalPage, removeLocalPage } = usePageBuilder();
   const [activeSlug, setActiveSlug] = useState<string>('home');
+  const [lastNonGlobalSlug, setLastNonGlobalSlug] = useState<string>('home');
   const [workingDoc, setWorkingDoc] = useState<BuilderPageDocument | null>(null);
   const [historyState, setHistoryState] = useState<{
     slug: string;
@@ -138,6 +139,9 @@ export function BuilderStudio() {
       const target = pages.find((p) => p.slug === slug);
       if (!target) return;
       setActiveSlug(target.slug);
+      if (target.kind !== 'global-part') {
+        setLastNonGlobalSlug(target.slug);
+      }
       setWorkingDoc(JSON.parse(JSON.stringify(target)) as BuilderPageDocument);
       setHistoryState(null);
       setSelectedNodeId(target.draftTree.id);
@@ -659,6 +663,7 @@ export function BuilderStudio() {
         );
         upsertLocalPage(created);
         setActiveSlug(created.slug);
+        setLastNonGlobalSlug(created.slug);
         setWorkingDoc(created);
         setSelectedNodeId(created.draftTree.id);
         setHistoryState(null);
@@ -688,6 +693,9 @@ export function BuilderStudio() {
         await useCases.deleteCustomPage(effectiveDoc.slug);
         removeLocalPage(effectiveDoc.slug);
         setActiveSlug('home');
+        setLastNonGlobalSlug((prev) =>
+          prev === effectiveDoc.slug ? 'home' : prev
+        );
         setWorkingDoc(null);
         setHistoryState(null);
         setDirty(false);
@@ -872,6 +880,9 @@ export function BuilderStudio() {
         historyCount={activeLedger?.entries.length ?? 0}
         historyOpen={leftTab === 'history' && panelsLayout.left.mode !== 'hidden'}
         onSelectPage={loadPage}
+        onToggleGlobalPart={(slug) =>
+          loadPage(effectiveDoc.slug === slug ? lastNonGlobalSlug : slug)
+        }
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
         onViewportChange={handleViewportPresetChange}
@@ -1062,7 +1073,6 @@ export function BuilderStudio() {
           headerTree={headerDoc?.draftTree ?? null}
           footerTree={footerDoc?.draftTree ?? null}
           homePreviewTree={homeDoc?.draftTree ?? null}
-          onEditGlobalPart={(slug) => loadPage(slug)}
           onViewportWidthChange={handleViewportWidthChange}
           onViewportHeightChange={setViewportHeight}
           onToggleBoxOverlay={() => setShowBoxOverlay((v) => !v)}

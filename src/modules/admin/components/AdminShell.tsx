@@ -251,7 +251,7 @@ export function AdminShell({
   return (
     <div className="min-h-screen bg-[#090d14] text-[#eef4ff]">
       {/* Desktop Fixed Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[rgba(148,184,224,0.12)] bg-[#0c111a] lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[rgba(148,184,224,0.12)] bg-[#0c111a] lg:block">
         {renderSidebarContent()}
       </aside>
 
@@ -306,7 +306,7 @@ export function AdminShell({
         {/* Main Content */}
         <main
           className={`mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${
-            hasBottomPlayer ? 'pb-36' : 'pb-20'
+            hasBottomPlayer ? 'pb-40 sm:pb-36' : 'pb-20'
           }`}
         >
           {children}
@@ -317,8 +317,8 @@ export function AdminShell({
       {toast ? (
         <div
           role={toast.type === 'error' ? 'alert' : 'status'}
-          className={`fixed right-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-md transition-all sm:right-6 ${
-            hasBottomPlayer ? 'bottom-28' : 'bottom-5'
+          className={`fixed right-4 z-[60] flex max-w-sm items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-md transition-all sm:right-6 ${
+            hasBottomPlayer ? 'bottom-32 sm:bottom-28' : 'bottom-5'
           } ${
             toast.type === 'success'
               ? 'border-teal-500/35 bg-[#0b1f20]/95 text-teal-100'

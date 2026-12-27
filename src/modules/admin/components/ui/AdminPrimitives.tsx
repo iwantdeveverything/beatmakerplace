@@ -358,7 +358,7 @@ export function AdminUnsavedBar({
       aria-live="polite"
       className={joinClasses(
         'fixed left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 transition-all lg:left-[calc(50%+8rem)]',
-        hasBottomPlayer ? 'bottom-28' : 'bottom-5'
+        hasBottomPlayer ? 'bottom-32 sm:bottom-28' : 'bottom-5'
       )}
     >
       <div className="flex flex-col gap-3 rounded-2xl border border-[#22d3ee]/35 bg-[#0c131f]/95 px-4 py-3 shadow-[0_18px_42px_rgba(0,0,0,0.65)] backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-5">

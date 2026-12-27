@@ -77,10 +77,12 @@ export function AdminWorkspace() {
   const {
     currentBeat,
     isPlaying,
+    isPlayerMinimized,
     playBeat,
     togglePlay,
     openLicenseModal,
   } = usePlayer();
+  const hasExpandedBottomPlayer = Boolean(currentBeat) && !isPlayerMinimized;
 
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview');
   const [beats, setBeats] = useState<Beat[]>([]);
@@ -375,7 +377,7 @@ export function AdminWorkspace() {
         onLogout={logout}
         isCloudConnected={isSupabaseConfigured}
         hasUnsavedChanges={hasUnsavedChanges}
-        hasBottomPlayer={Boolean(currentBeat)}
+        hasBottomPlayer={hasExpandedBottomPlayer}
         headerAction={headerAction}
         toast={toast}
         onDismissToast={() => setToast(null)}
@@ -417,7 +419,7 @@ export function AdminWorkspace() {
             draft={currentDraft}
             isDirty={hasUnsavedChanges}
             saving={savingSettings}
-            hasBottomPlayer={Boolean(currentBeat)}
+            hasBottomPlayer={hasExpandedBottomPlayer}
             onChangeDraft={setStoreDraft}
             onDiscard={handleDiscardSettings}
             onRequestSave={() =>
@@ -437,7 +439,7 @@ export function AdminWorkspace() {
             draft={currentDraft}
             isDirty={hasUnsavedChanges}
             saving={savingSettings}
-            hasBottomPlayer={Boolean(currentBeat)}
+            hasBottomPlayer={hasExpandedBottomPlayer}
             onChangeDraft={setStoreDraft}
             onDiscard={handleDiscardSettings}
             onRequestSave={() =>
@@ -454,7 +456,7 @@ export function AdminWorkspace() {
             draft={currentDraft}
             isDirty={hasUnsavedChanges}
             saving={savingSettings}
-            hasBottomPlayer={Boolean(currentBeat)}
+            hasBottomPlayer={hasExpandedBottomPlayer}
             onChangeDraft={setStoreDraft}
             onDiscard={handleDiscardSettings}
             onRequestSave={() =>

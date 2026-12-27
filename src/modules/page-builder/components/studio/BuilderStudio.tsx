@@ -42,6 +42,18 @@ import {
 } from '../../../security/components/TurnstileField';
 import { HwButton, HwRack } from '../../../../components/hardware';
 import { StudioTopBar } from './StudioTopBar';
+import { StudioDockPanel } from './StudioDockPanel';
+import {
+  CanvasZoom,
+  FloatingRect,
+  PANEL_BOUNDS,
+  PanelMode,
+  STUDIO_PANELS_STORAGE_KEY,
+  StudioPanelsLayout,
+  clampFloatingRect,
+  createDefaultPanelsLayout,
+  parseStoredPanelsLayout,
+} from './panel-layout';
 import { WidgetLibraryPanel } from './WidgetLibraryPanel';
 import { NavigatorTreePanel } from './NavigatorTreePanel';
 import { StudioCanvas } from './StudioCanvas';
@@ -69,6 +81,12 @@ export function BuilderStudio() {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('widgets');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [canvasZoom, setCanvasZoom] = useState<CanvasZoom>('auto');
+  const [panelsLayout, setPanelsLayout] = useState<StudioPanelsLayout>(() =>
+    createDefaultPanelsLayout()
+  );
+  const [topFloatingPanel, setTopFloatingPanel] = useState<'left' | 'right'>('right');
+  const [panelsHydrated, setPanelsHydrated] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [replayNonce, setReplayNonce] = useState(0);
   const [previewExitNodeId, setPreviewExitNodeId] = useState<string | null>(null);
@@ -159,6 +177,119 @@ export function BuilderStudio() {
     setDirty(true);
   }, [historyFuture, effectiveDoc]);
 
+  // Hydrate saved panel layout after mount (zero SSR hydration mismatch)
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      try {
+        const raw = window.localStorage.getItem(STUDIO_PANELS_STORAGE_KEY);
+        setPanelsLayout(
+          parseStoredPanelsLayout(raw, window.innerWidth, window.innerHeight)
+        );
+      } catch {
+        setPanelsLayout(
+          createDefaultPanelsLayout(window.innerWidth, window.innerHeight)
+        );
+      } finally {
+        setPanelsHydrated(true);
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  // Persist panel layout changes
+  useEffect(() => {
+    if (!panelsHydrated) return;
+    try {
+      window.localStorage.setItem(
+        STUDIO_PANELS_STORAGE_KEY,
+        JSON.stringify(panelsLayout)
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [panelsLayout, panelsHydrated]);
+
+  // Keep floating panels inside viewport on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      setPanelsLayout((prev) => ({
+        left: {
+          ...prev.left,
+          floatRect: clampFloatingRect(
+            prev.left.floatRect,
+            window.innerWidth,
+            window.innerHeight
+          ),
+        },
+        right: {
+          ...prev.right,
+          floatRect: clampFloatingRect(
+            prev.right.floatRect,
+            window.innerWidth,
+            window.innerHeight
+          ),
+        },
+      }));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const setPanelMode = useCallback((side: 'left' | 'right', mode: PanelMode) => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      [side]: { ...prev[side], mode },
+    }));
+    if (mode === 'floating') setTopFloatingPanel(side);
+  }, []);
+
+  const setPanelDockedWidth = useCallback((side: 'left' | 'right', dockedWidth: number) => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      [side]: { ...prev[side], dockedWidth },
+    }));
+  }, []);
+
+  const setPanelFloatRect = useCallback((side: 'left' | 'right', floatRect: FloatingRect) => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      [side]: { ...prev[side], floatRect },
+    }));
+  }, []);
+
+  const toggleLeftPanel = useCallback(() => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      left: {
+        ...prev.left,
+        mode: prev.left.mode === 'hidden' ? 'docked' : 'hidden',
+      },
+    }));
+  }, []);
+
+  const toggleRightPanel = useCallback(() => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      right: {
+        ...prev.right,
+        mode: prev.right.mode === 'hidden' ? 'docked' : 'hidden',
+      },
+    }));
+  }, []);
+
+  const toggleFloatBoth = useCallback(() => {
+    setPanelsLayout((prev) => {
+      const nextMode: PanelMode =
+        prev.left.mode === 'floating' && prev.right.mode === 'floating'
+          ? 'docked'
+          : 'floating';
+      return {
+        left: { ...prev.left, mode: nextMode },
+        right: { ...prev.right, mode: nextMode },
+      };
+    });
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -171,15 +302,34 @@ export function BuilderStudio() {
       if (inInput) return;
 
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === 'z') {
+      if (!mod) return;
+
+      if (e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
+      } else if (e.key === '[') {
+        e.preventDefault();
+        toggleLeftPanel();
+      } else if (e.key === ']') {
+        e.preventDefault();
+        toggleRightPanel();
+      } else if (e.key === '\\') {
+        e.preventDefault();
+        setPanelsLayout((prev) => {
+          const anyVisible =
+            prev.left.mode !== 'hidden' || prev.right.mode !== 'hidden';
+          const nextMode: PanelMode = anyVisible ? 'hidden' : 'docked';
+          return {
+            left: { ...prev.left, mode: nextMode },
+            right: { ...prev.right, mode: nextMode },
+          };
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo]);
+  }, [handleUndo, handleRedo, toggleLeftPanel, toggleRightPanel]);
 
   const handleInsertWidget = useCallback(
     (type: BuilderNodeType, targetContainerId?: string) => {
@@ -333,6 +483,11 @@ export function BuilderStudio() {
     onQuickAddInto: (containerId: string) => {
       setSelectedNodeId(containerId);
       setLeftTab('widgets');
+      setPanelsLayout((prev) =>
+        prev.left.mode === 'hidden'
+          ? { ...prev, left: { ...prev.left, mode: 'docked' } }
+          : prev
+      );
     },
   };
 
@@ -343,6 +498,9 @@ export function BuilderStudio() {
         activePage={effectiveDoc}
         dirty={dirty}
         viewport={viewport}
+        canvasZoom={canvasZoom}
+        leftMode={panelsLayout.left.mode}
+        rightMode={panelsLayout.right.mode}
         previewMode={previewMode}
         canUndo={historyPast.length > 0}
         canRedo={historyFuture.length > 0}
@@ -350,6 +508,10 @@ export function BuilderStudio() {
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
         onViewportChange={setViewport}
+        onCanvasZoomChange={setCanvasZoom}
+        onToggleLeftPanel={toggleLeftPanel}
+        onToggleRightPanel={toggleRightPanel}
+        onToggleFloatBoth={toggleFloatBoth}
         onTogglePreview={() => setPreviewMode((v) => !v)}
         onUndo={handleUndo}
         onRedo={handleRedo}
@@ -380,11 +542,23 @@ export function BuilderStudio() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Sidebar: Widgets + Layers */}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* Left Dockable / Resizable / Floating Panel: Widgets + Layers */}
         {!previewMode && (
-          <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--hw-bezel)] bg-[#0c111a]">
-            <div className="grid grid-cols-2 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
+          <StudioDockPanel
+            side="left"
+            title="Widgets & Capas"
+            state={panelsLayout.left}
+            zIndex={topFloatingPanel === 'left' ? 45 : 42}
+            onFocus={() => setTopFloatingPanel('left')}
+            onModeChange={(mode) => setPanelMode('left', mode)}
+            onDockedWidthChange={(w) => setPanelDockedWidth('left', w)}
+            onFloatRectChange={(rect) => setPanelFloatRect('left', rect)}
+            onResetWidth={() =>
+              setPanelDockedWidth('left', PANEL_BOUNDS.left.default)
+            }
+          >
+            <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
               <button
                 type="button"
                 onClick={() => setLeftTab('widgets')}
@@ -445,19 +619,32 @@ export function BuilderStudio() {
                 />
               )}
             </div>
-          </aside>
+          </StudioDockPanel>
         )}
 
         {/* Center Live Canvas */}
         <StudioCanvas
           root={currentTree}
           viewport={viewport}
+          zoom={canvasZoom}
           editor={editorCallbacks}
         />
 
-        {/* Right Inspector */}
+        {/* Right Dockable / Resizable / Floating Panel: Inspector */}
         {!previewMode && (
-          <aside className="w-80 shrink-0 border-l border-[var(--hw-bezel)] bg-[#0c111a]">
+          <StudioDockPanel
+            side="right"
+            title="Inspector"
+            state={panelsLayout.right}
+            zIndex={topFloatingPanel === 'right' ? 45 : 42}
+            onFocus={() => setTopFloatingPanel('right')}
+            onModeChange={(mode) => setPanelMode('right', mode)}
+            onDockedWidthChange={(w) => setPanelDockedWidth('right', w)}
+            onFloatRectChange={(rect) => setPanelFloatRect('right', rect)}
+            onResetWidth={() =>
+              setPanelDockedWidth('right', PANEL_BOUNDS.right.default)
+            }
+          >
             <InspectorPanel
               node={selectedNode}
               viewport={viewport}
@@ -503,7 +690,7 @@ export function BuilderStudio() {
                 window.setTimeout(() => setPreviewExitNodeId(null), 1200);
               }}
             />
-          </aside>
+          </StudioDockPanel>
         )}
       </div>
 

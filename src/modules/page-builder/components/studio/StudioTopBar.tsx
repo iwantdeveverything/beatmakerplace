@@ -9,6 +9,9 @@ import {
   EyeOff,
   FilePlus2,
   Monitor,
+  PanelLeft,
+  PanelRight,
+  PictureInPicture2,
   Play,
   Redo2,
   Rocket,
@@ -24,6 +27,7 @@ import {
   getPageLiveHref,
 } from '../../domain/builder-page.entity';
 import type { ViewportMode } from '../../domain/builder-node.entity';
+import type { CanvasZoom, PanelMode } from './panel-layout';
 import { HwLed } from '../../../../components/hardware';
 
 interface StudioTopBarProps {
@@ -31,6 +35,9 @@ interface StudioTopBarProps {
   activePage: BuilderPageDocument;
   dirty: boolean;
   viewport: ViewportMode;
+  canvasZoom: CanvasZoom;
+  leftMode: PanelMode;
+  rightMode: PanelMode;
   previewMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -38,6 +45,10 @@ interface StudioTopBarProps {
   onNewPage: () => void;
   onDeletePage: () => void;
   onViewportChange: (v: ViewportMode) => void;
+  onCanvasZoomChange: (zoom: CanvasZoom) => void;
+  onToggleLeftPanel: () => void;
+  onToggleRightPanel: () => void;
+  onToggleFloatBoth: () => void;
   onTogglePreview: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -52,6 +63,9 @@ export function StudioTopBar({
   activePage,
   dirty,
   viewport,
+  canvasZoom,
+  leftMode,
+  rightMode,
   previewMode,
   canUndo,
   canRedo,
@@ -59,6 +73,10 @@ export function StudioTopBar({
   onNewPage,
   onDeletePage,
   onViewportChange,
+  onCanvasZoomChange,
+  onToggleLeftPanel,
+  onToggleRightPanel,
+  onToggleFloatBoth,
   onTogglePreview,
   onUndo,
   onRedo,
@@ -71,6 +89,7 @@ export function StudioTopBar({
   const globalParts = pages.filter((p) => p.kind === 'global-part');
   const customPages = pages.filter((p) => p.kind === 'custom');
   const liveHref = getPageLiveHref(activePage);
+  const bothFloating = leftMode === 'floating' && rightMode === 'floating';
 
   return (
     <header className="relative z-40 shrink-0 border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#1a2230_0%,#0f1520_100%)] shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
@@ -99,7 +118,7 @@ export function StudioTopBar({
               aria-label="Seleccionar página a editar"
               value={activePage.slug}
               onChange={(e) => onSelectPage(e.target.value)}
-              className="bg-transparent text-xs font-extrabold text-[var(--hw-ink)] outline-none max-w-[200px]"
+              className="bg-transparent text-xs font-extrabold text-[var(--hw-ink)] outline-none max-w-[180px]"
             >
               <optgroup label="Páginas de la Tienda" className="bg-[#0b0f17]">
                 {systemPages.map((p) => (
@@ -134,7 +153,7 @@ export function StudioTopBar({
             className="hw-key flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-accent)]"
           >
             <FilePlus2 className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">Nueva</span>
+            <span className="hidden xl:inline">Nueva</span>
           </button>
 
           {activePage.kind === 'custom' && (
@@ -149,8 +168,84 @@ export function StudioTopBar({
           )}
         </div>
 
-        {/* Center: Viewport Switcher & Undo/Redo */}
-        <div className="flex items-center gap-1.5">
+        {/* Center: Panels, Viewport, Zoom & Undo/Redo */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Panel layout controls */}
+          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5">
+            <button
+              type="button"
+              onClick={onToggleLeftPanel}
+              title="Mostrar/Ocultar Widgets y Capas (Ctrl+[)"
+              aria-label="Mostrar u ocultar panel izquierdo"
+              aria-pressed={leftMode !== 'hidden'}
+              className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 ${
+                leftMode === 'docked'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : leftMode === 'floating'
+                    ? 'is-down border-teal-400/60 text-teal-300'
+                    : 'text-[var(--hw-ink-muted)]'
+              }`}
+            >
+              <HwLed
+                state={
+                  leftMode === 'docked'
+                    ? 'on'
+                    : leftMode === 'floating'
+                      ? 'ok'
+                      : 'off'
+                }
+                size="sm"
+              />
+              <PanelLeft className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleFloatBoth}
+              title={
+                bothFloating
+                  ? 'Acoplar ambos paneles'
+                  : 'Flotar ambos paneles sobre el lienzo'
+              }
+              aria-label="Alternar paneles flotantes"
+              aria-pressed={bothFloating}
+              className={`hw-key flex h-7 w-7 items-center justify-center rounded-md ${
+                bothFloating
+                  ? 'is-down border-teal-400/60 text-teal-300'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+              }`}
+            >
+              <PictureInPicture2 className="h-3.5 w-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleRightPanel}
+              title="Mostrar/Ocultar Inspector (Ctrl+])"
+              aria-label="Mostrar u ocultar panel derecho"
+              aria-pressed={rightMode !== 'hidden'}
+              className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 ${
+                rightMode === 'docked'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : rightMode === 'floating'
+                    ? 'is-down border-teal-400/60 text-teal-300'
+                    : 'text-[var(--hw-ink-muted)]'
+              }`}
+            >
+              <PanelRight className="h-3.5 w-3.5" />
+              <HwLed
+                state={
+                  rightMode === 'docked'
+                    ? 'on'
+                    : rightMode === 'floating'
+                      ? 'ok'
+                      : 'off'
+                }
+                size="sm"
+              />
+            </button>
+          </div>
+
           <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5">
             {(
               [
@@ -179,6 +274,19 @@ export function StudioTopBar({
               );
             })}
           </div>
+
+          <select
+            aria-label="Zoom del lienzo"
+            title="Zoom del lienzo"
+            value={canvasZoom}
+            onChange={(e) => onCanvasZoomChange(e.target.value as CanvasZoom)}
+            className="hw-well h-8 rounded-lg border border-[var(--hw-bezel)] px-2 font-mono text-[11px] font-bold text-[var(--hw-accent)] outline-none"
+          >
+            <option value="auto" className="bg-[#0b0f17]">Auto</option>
+            <option value="100" className="bg-[#0b0f17]">100%</option>
+            <option value="75" className="bg-[#0b0f17]">75%</option>
+            <option value="50" className="bg-[#0b0f17]">50%</option>
+          </select>
 
           <button
             type="button"

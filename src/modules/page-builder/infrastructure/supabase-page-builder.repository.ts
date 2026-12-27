@@ -5,6 +5,7 @@ import type {
 } from '../domain/builder-page.entity';
 import type { BuilderNode } from '../domain/builder-node.entity';
 import { DEFAULT_BUILDER_PAGES } from '../domain/default-templates';
+import { upgradeLegacyDocument } from '../domain/hero-preset';
 import type { PageBuilderRepository } from '../domain/page-builder.repository';
 import { LocalPageBuilderRepository } from './local-page-builder.repository';
 import { supabase } from '../../../lib/supabase';
@@ -25,7 +26,7 @@ interface PageBuilderRow {
 }
 
 function mapRowToDoc(row: PageBuilderRow): BuilderPageDocument {
-  return {
+  return upgradeLegacyDocument({
     slug: row.slug,
     kind: row.kind,
     title: row.title,
@@ -36,7 +37,7 @@ function mapRowToDoc(row: PageBuilderRow): BuilderPageDocument {
     googleFonts: Array.isArray(row.google_fonts) ? row.google_fonts : [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  };
+  });
 }
 
 function mapDocToRow(doc: BuilderPageDocument): PageBuilderRow {

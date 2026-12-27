@@ -1,5 +1,6 @@
 import type { BuilderPageDocument } from '../domain/builder-page.entity';
 import { DEFAULT_BUILDER_PAGES } from '../domain/default-templates';
+import { upgradeLegacyDocument } from '../domain/hero-preset';
 import type { PageBuilderRepository } from '../domain/page-builder.repository';
 
 const STORAGE_KEY = 'beatmakerplace_page_builder_docs_v1';
@@ -33,7 +34,9 @@ export class LocalPageBuilderRepository implements PageBuilderRepository {
       if (!raw) return DEFAULT_BUILDER_PAGES.map(clonePage);
       const parsed = JSON.parse(raw) as unknown;
       if (!Array.isArray(parsed)) return DEFAULT_BUILDER_PAGES.map(clonePage);
-      return mergeWithDefaults(parsed as BuilderPageDocument[]);
+      return mergeWithDefaults(parsed as BuilderPageDocument[]).map(
+        upgradeLegacyDocument
+      );
     } catch {
       return DEFAULT_BUILDER_PAGES.map(clonePage);
     }

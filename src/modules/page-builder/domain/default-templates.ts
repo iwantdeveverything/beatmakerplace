@@ -1,4 +1,5 @@
 import { BuilderPageDocument } from './builder-page.entity';
+import { createEditableHeroTree } from './hero-preset';
 
 const TEMPLATE_TIMESTAMP = '2026-12-27T00:00:00.000Z';
 
@@ -26,18 +27,7 @@ export const DEFAULT_HOME_TEMPLATE: BuilderPageDocument = {
       },
     },
     children: [
-      {
-        id: 'tpl-home-hero',
-        type: 'bm-hero',
-        name: 'Hero + VU Monitor Bus',
-        props: {
-          showSearch: true,
-          showGenres: true,
-          showTempo: true,
-          showVuMeters: true,
-        },
-        styles: { desktop: { width: '100%' } },
-      },
+      createEditableHeroTree({ idPrefix: 'tpl-home-hero' }),
       {
         id: 'tpl-home-catalog',
         type: 'bm-catalog',

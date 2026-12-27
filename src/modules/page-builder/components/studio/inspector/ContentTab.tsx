@@ -590,7 +590,8 @@ export function ContentTab({
         node.type === 'row' ||
         node.type === 'column' ||
         node.type === 'grid' ||
-        node.type === 'section') && (
+        node.type === 'section' ||
+        node.type === 'hw-rack') && (
         <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
           <span className={LABEL_CLS}>Presets rápidos de Layout</span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -626,6 +627,123 @@ export function ContentTab({
             >
               Grid 3 cols
             </button>
+          </div>
+        </div>
+      )}
+
+      {node.type === 'bm-search-filters' && (
+        <div className="space-y-3 border-t border-[var(--hw-bezel)] pt-3">
+          <div>
+            <label className={LABEL_CLS}>Placeholder del buscador</label>
+            <input
+              type="text"
+              value={typeof p.placeholder === 'string' ? p.placeholder : ''}
+              onChange={(e) => onUpdateProps({ placeholder: e.target.value })}
+              placeholder="Buscar por título, tag, tonalidad o BPM..."
+              className={INPUT_CLS}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={LABEL_CLS}>Etiqueta Géneros</label>
+              <input
+                type="text"
+                value={typeof p.genresLabel === 'string' ? p.genresLabel : 'Banco de Géneros'}
+                onChange={(e) => onUpdateProps({ genresLabel: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Etiqueta Tempo</label>
+              <input
+                type="text"
+                value={typeof p.tempoLabel === 'string' ? p.tempoLabel : 'Tempo'}
+                onChange={(e) => onUpdateProps({ tempoLabel: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs text-[var(--hw-ink)]">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showSearch !== false}
+                onChange={(e) => onUpdateProps({ showSearch: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Buscador</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showGenres !== false}
+                onChange={(e) => onUpdateProps({ showGenres: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Géneros</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showTempo !== false}
+                onChange={(e) => onUpdateProps({ showTempo: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Tempo BPM</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {node.type === 'bm-vu-monitor' && (
+        <div className="space-y-3 border-t border-[var(--hw-bezel)] pt-3">
+          <div>
+            <label className={LABEL_CLS}>Etiqueta del bus</label>
+            <input
+              type="text"
+              value={typeof p.busLabel === 'string' ? p.busLabel : 'Master Output Bus'}
+              onChange={(e) => onUpdateProps({ busLabel: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Título en standby</label>
+            <input
+              type="text"
+              value={typeof p.idleTitle === 'string' ? p.idleTitle : 'READY FOR AUDITION'}
+              onChange={(e) => onUpdateProps({ idleTitle: e.target.value })}
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Subtítulo en standby</label>
+            <input
+              type="text"
+              value={typeof p.idleSubtitle === 'string' ? p.idleSubtitle : ''}
+              onChange={(e) => onUpdateProps({ idleSubtitle: e.target.value })}
+              placeholder="Vacío = usar nombre de marca"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs text-[var(--hw-ink)]">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showPeakBars !== false}
+                onChange={(e) => onUpdateProps({ showPeakBars: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Barras Peak</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showReadout !== false}
+                onChange={(e) => onUpdateProps({ showReadout: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Readout OLED</span>
+            </label>
           </div>
         </div>
       )}

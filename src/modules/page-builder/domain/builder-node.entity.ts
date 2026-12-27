@@ -19,6 +19,8 @@ export type AtomicNodeType =
 export type BeatMakerNodeType =
   | 'bm-navbar'
   | 'bm-hero'
+  | 'bm-search-filters'
+  | 'bm-vu-monitor'
   | 'bm-catalog'
   | 'bm-licenses'
   | 'bm-faq'
@@ -94,6 +96,9 @@ export interface StyleProperties {
   alignItems?: 'stretch' | 'flex-start' | 'center' | 'flex-end' | 'baseline';
   gap?: string;
   gridCols?: number;
+  flex?: string;
+  minWidth?: string;
+  alignSelf?: 'auto' | 'stretch' | 'flex-start' | 'center' | 'flex-end';
   width?: string;
   maxWidth?: string;
   minHeight?: string;

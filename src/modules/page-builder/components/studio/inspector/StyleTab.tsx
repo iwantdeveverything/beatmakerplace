@@ -2,10 +2,11 @@
 
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
-import type {
-  BuilderNode,
-  StyleProperties,
-  ViewportMode,
+import {
+  isContainerNodeType,
+  type BuilderNode,
+  type StyleProperties,
+  type ViewportMode,
 } from '../../../domain/builder-node.entity';
 import { FONTS_CATALOG } from '../../../domain/fonts-catalog';
 import { resolveCascadedStyle } from '../../renderer/style-resolver';
@@ -260,7 +261,7 @@ export function StyleTab({
       </details>
 
       {/* Flex & Grid Layout */}
-      <details className="space-y-2.5 border-b border-[var(--hw-bezel)] pb-3">
+      <details open={isContainerNodeType(node.type)} className="space-y-2.5 border-b border-[var(--hw-bezel)] pb-3">
         <summary className="hw-label-silk cursor-pointer text-[10px] font-bold text-[var(--hw-accent)]">
           Layout Flex / Grid
         </summary>
@@ -363,6 +364,56 @@ export function StyleTab({
               }
               className={INPUT_CLS}
             />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Flex Wrap</label>
+            <select
+              value={s.flexWrap || ''}
+              onChange={(e) =>
+                onUpdateStyle({
+                  flexWrap: (e.target.value || undefined) as StyleProperties['flexWrap'],
+                })
+              }
+              className={INPUT_CLS}
+            >
+              <option value="" className="bg-[var(--hw-chassis-deep)]">Auto</option>
+              <option value="nowrap" className="bg-[var(--hw-chassis-deep)]">No Wrap</option>
+              <option value="wrap" className="bg-[var(--hw-chassis-deep)]">Wrap</option>
+            </select>
+          </div>
+          <div>
+            <label className={LABEL_CLS}>Proporción Flex</label>
+            <select
+              value={s.flex || ''}
+              onChange={(e) =>
+                onUpdateStyle({ flex: e.target.value || undefined })
+              }
+              className={INPUT_CLS}
+            >
+              <option value="" className="bg-[var(--hw-chassis-deep)]">Auto</option>
+              <option value="1 1 0%" className="bg-[var(--hw-chassis-deep)]">Igual (1 1 0%)</option>
+              <option value="1.35 1 0%" className="bg-[var(--hw-chassis-deep)]">Principal (1.35)</option>
+              <option value="2 1 0%" className="bg-[var(--hw-chassis-deep)]">Doble (2 1 0%)</option>
+              <option value="none" className="bg-[var(--hw-chassis-deep)]">Fijo (none)</option>
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label className={LABEL_CLS}>Align Self (ítem)</label>
+            <select
+              value={s.alignSelf || ''}
+              onChange={(e) =>
+                onUpdateStyle({
+                  alignSelf: (e.target.value || undefined) as StyleProperties['alignSelf'],
+                })
+              }
+              className={INPUT_CLS}
+            >
+              <option value="" className="bg-[var(--hw-chassis-deep)]">Auto</option>
+              <option value="stretch" className="bg-[var(--hw-chassis-deep)]">Stretch</option>
+              <option value="flex-start" className="bg-[var(--hw-chassis-deep)]">Inicio</option>
+              <option value="center" className="bg-[var(--hw-chassis-deep)]">Centro</option>
+              <option value="flex-end" className="bg-[var(--hw-chassis-deep)]">Final</option>
+            </select>
           </div>
         </div>
       </details>

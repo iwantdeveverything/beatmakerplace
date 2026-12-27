@@ -26,7 +26,8 @@ import {
   isNodeHiddenOnViewport,
   resolveCascadedStyle,
   resolveSafeCustomClass,
-  stylePropsToCss,
+  splitNodeCss,
+  splitRackCss,
 } from './style-resolver';
 import {
   BuilderBriefFormWidget,
@@ -36,6 +37,8 @@ import {
   BuilderHeroWidget,
   BuilderLicensesWidget,
   BuilderNavbarWidget,
+  BuilderSearchFiltersWidget,
+  BuilderVuMonitorWidget,
 } from './BeatMakerWidgets';
 
 export interface EditorCanvasCallbacks {
@@ -57,6 +60,11 @@ export interface EditorCanvasCallbacks {
     payload: { kind: 'new'; type: BuilderNodeType } | { kind: 'move'; nodeId: string },
     index?: number
   ) => void;
+  onDropRelative?: (
+    targetNodeId: string,
+    position: 'before' | 'after',
+    payload: { kind: 'new'; type: BuilderNodeType } | { kind: 'move'; nodeId: string }
+  ) => void;
   onQuickAddInto: (containerId: string) => void;
 }
 
@@ -71,7 +79,7 @@ export function BuilderNodeRenderer({
   viewport,
   editor,
 }: BuilderNodeRendererProps) {
-  const [isDragOver, setIsDragOver] = useState(false);
+  const [dropPos, setDropPos] = useState<'before' | 'after' | 'inside' | null>(null);
 
   const isEditorActive = Boolean(editor && !editor.previewMode);
   const hiddenOnViewport = isNodeHiddenOnViewport(node, viewport);
@@ -81,7 +89,7 @@ export function BuilderNodeRenderer({
   }
 
   const cascadedStyle = resolveCascadedStyle(node.styles, viewport);
-  const cssStyle = stylePropsToCss(cascadedStyle);
+  const { outerCss, innerCss } = splitNodeCss(cascadedStyle);
   const safeCustomClass = resolveSafeCustomClass(cascadedStyle);
   const isContainer = isContainerNodeType(node.type);
 
@@ -99,30 +107,50 @@ export function BuilderNodeRenderer({
     e.dataTransfer.effectAllowed = 'move';
   };
 
+  const resolveDropPosition = (
+    e: React.DragEvent
+  ): 'before' | 'after' | 'inside' => {
+    if (isRoot) return 'inside';
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
+    if (isContainer) {
+      if (ratio < 0.2) return 'before';
+      if (ratio > 0.8) return 'after';
+      return 'inside';
+    }
+    return ratio < 0.5 ? 'before' : 'after';
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
-    if (!isEditorActive || !isContainer) return;
+    if (!isEditorActive) return;
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(true);
+    const nextPos = resolveDropPosition(e);
+    setDropPos((prev) => (prev === nextPos ? prev : nextPos));
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.stopPropagation();
-    setIsDragOver(false);
+    setDropPos(null);
   };
 
   const handleDrop = (e: React.DragEvent) => {
-    if (!isEditorActive || !isContainer || !editor) return;
+    if (!isEditorActive || !editor) return;
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(false);
+    const resolvedPos = dropPos ?? resolveDropPosition(e);
+    setDropPos(null);
     const raw = e.dataTransfer.getData('application/x-pb-node');
     if (!raw) return;
     try {
       const payload = JSON.parse(raw) as
         | { kind: 'new'; type: BuilderNodeType }
         | { kind: 'move'; nodeId: string };
-      editor.onDropWidget(node.id, payload);
+      if (resolvedPos === 'inside' && isContainer) {
+        editor.onDropWidget(node.id, payload);
+      } else if (resolvedPos === 'before' || resolvedPos === 'after') {
+        editor.onDropRelative?.(node.id, resolvedPos, payload);
+      }
     } catch {
       // Ignore malformed drop payload
     }
@@ -163,26 +191,29 @@ export function BuilderNodeRenderer({
       );
 
       if (node.type === 'hw-rack') {
+        const { shellCss, contentCss } = splitRackCss(innerCss);
         return (
           <HwRack
             trim={Boolean(p.trim)}
             screws={Boolean(p.screws)}
             className={`w-full ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={shellCss}
           >
-            {content}
+            <div className="w-full" style={contentCss}>
+              {content}
+            </div>
           </HwRack>
         );
       }
 
       const layoutFallback: React.CSSProperties =
         node.type === 'row'
-          ? { display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '16px', ...cssStyle }
+          ? { display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '16px', ...innerCss }
           : node.type === 'column'
-            ? { display: 'flex', flexDirection: 'column', gap: '12px', ...cssStyle }
+            ? { display: 'flex', flexDirection: 'column', gap: '12px', ...innerCss }
             : node.type === 'grid'
-              ? { display: 'grid', gap: '20px', ...cssStyle }
-              : cssStyle;
+              ? { display: 'grid', gap: '20px', ...innerCss }
+              : innerCss;
 
       return (
         <div
@@ -205,7 +236,7 @@ export function BuilderNodeRenderer({
           tag,
           {
             className: `tracking-tight text-[var(--hw-ink)] outline-none ${safeCustomClass}`.trim(),
-            style: cssStyle,
+            style: innerCss,
             contentEditable: isEditorActive || undefined,
             suppressContentEditableWarning: true,
             onBlur: isEditorActive
@@ -222,7 +253,7 @@ export function BuilderNodeRenderer({
         return (
           <p
             className={`leading-relaxed text-[var(--hw-ink-muted)] outline-none whitespace-pre-line ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={innerCss}
             contentEditable={isEditorActive || undefined}
             suppressContentEditableWarning
             onBlur={
@@ -243,7 +274,7 @@ export function BuilderNodeRenderer({
         return (
           <HwScreen
             className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={innerCss}
           >
             <HwLed state={led} size="sm" pulse={Boolean(p.pulse)} />
             <span
@@ -282,7 +313,7 @@ export function BuilderNodeRenderer({
               rel={openInNewTab ? 'noopener noreferrer' : undefined}
               onClick={isEditorActive ? (e) => e.preventDefault() : undefined}
               className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${safeCustomClass}`.trim()}
-              style={cssStyle}
+              style={innerCss}
             >
               {label}
             </a>
@@ -293,7 +324,7 @@ export function BuilderNodeRenderer({
             href={href}
             onClick={isEditorActive ? (e) => e.preventDefault() : undefined}
             className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={innerCss}
           >
             {label}
           </Link>
@@ -312,7 +343,7 @@ export function BuilderNodeRenderer({
           return (
             <div
               className="hw-well flex min-h-[160px] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--hw-bezel-strong)] p-6 text-center text-xs text-[var(--hw-ink-muted)]"
-              style={cssStyle}
+              style={innerCss}
             >
               <ImagePlus className="h-6 w-6 text-[var(--hw-accent)]" />
               <span>Configura una URL HTTPS o sube una imagen en el inspector</span>
@@ -321,11 +352,11 @@ export function BuilderNodeRenderer({
         }
 
         return (
-          <figure className={`w-full ${safeCustomClass}`.trim()} style={cssStyle}>
+          <figure className={`w-full ${safeCustomClass}`.trim()} style={innerCss}>
             <div
               className="overflow-hidden border border-[var(--hw-bezel)] bg-[var(--hw-well)]"
               style={{
-                borderRadius: cssStyle.borderRadius || '16px',
+                borderRadius: innerCss.borderRadius || '16px',
                 aspectRatio,
               }}
             >
@@ -353,7 +384,7 @@ export function BuilderNodeRenderer({
           return (
             <div
               className="hw-well flex aspect-video w-full items-center justify-center rounded-2xl border border-dashed border-[var(--hw-bezel-strong)] p-6 text-xs text-[var(--hw-ink-muted)]"
-              style={cssStyle}
+              style={innerCss}
             >
               Pega un enlace de YouTube válido en el inspector de Contenido
             </div>
@@ -362,7 +393,7 @@ export function BuilderNodeRenderer({
         return (
           <div
             className={`aspect-video w-full overflow-hidden rounded-2xl border border-[var(--hw-bezel)] bg-black ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={innerCss}
           >
             <iframe
               src={`https://www.youtube-nocookie.com/embed/${videoId}`}
@@ -379,14 +410,14 @@ export function BuilderNodeRenderer({
           return (
             <hr
               className={`w-full border-t border-[var(--hw-bezel)] ${safeCustomClass}`.trim()}
-              style={cssStyle}
+              style={innerCss}
             />
           );
         }
         return (
           <div
             className={`hw-trim h-1 w-full rounded-full ${safeCustomClass}`.trim()}
-            style={cssStyle}
+            style={innerCss}
             aria-hidden="true"
           />
         );
@@ -398,7 +429,7 @@ export function BuilderNodeRenderer({
             : 48;
         return (
           <div
-            style={{ height: `${heightPx}px`, width: '100%', ...cssStyle }}
+            style={{ height: `${heightPx}px`, width: '100%', ...innerCss }}
             className={
               isEditorActive
                 ? 'rounded border border-dashed border-[var(--hw-bezel)]/60 bg-[rgba(34,211,238,0.03)]'
@@ -412,6 +443,10 @@ export function BuilderNodeRenderer({
         return <BuilderNavbarWidget props={p} isEditor={isEditorActive} />;
       case 'bm-hero':
         return <BuilderHeroWidget />;
+      case 'bm-search-filters':
+        return <BuilderSearchFiltersWidget props={p} />;
+      case 'bm-vu-monitor':
+        return <BuilderVuMonitorWidget props={p} />;
       case 'bm-catalog':
         return <BuilderCatalogWidget props={p} />;
       case 'bm-licenses':
@@ -425,26 +460,36 @@ export function BuilderNodeRenderer({
     }
   };
 
+  if (!isEditorActive || !editor) {
+    return (
+      <MotionNodeWrapper
+        motion={node.motion}
+        replayNonce={0}
+        previewExit={false}
+        style={outerCss}
+      >
+        {renderInner()}
+      </MotionNodeWrapper>
+    );
+  }
+
   const inner = (
     <MotionNodeWrapper
       motion={node.motion}
-      replayNonce={editor?.replayNonce ?? 0}
-      previewExit={editor?.previewExitNodeId === node.id}
-      className={isEditorActive && hiddenOnViewport ? 'opacity-35' : ''}
+      replayNonce={editor.replayNonce}
+      previewExit={editor.previewExitNodeId === node.id}
+      className={`h-full w-full min-w-0 ${hiddenOnViewport ? 'opacity-35' : ''}`.trim()}
     >
       {renderInner()}
     </MotionNodeWrapper>
   );
-
-  if (!isEditorActive || !editor) {
-    return inner;
-  }
 
   const meta = getWidgetMeta(node.type);
 
   return (
     <div
       data-pb-node-id={node.id}
+      style={outerCss}
       draggable={!isRoot && !node.locked}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
@@ -468,14 +513,36 @@ export function BuilderNodeRenderer({
           : isHovered
             ? 'outline-1 outline-dashed outline-[rgba(34,211,238,0.55)]'
             : ''
-      } ${isDragOver ? 'ring-2 ring-cyan-400 bg-cyan-500/10' : ''}`}
+      } ${dropPos === 'inside' ? 'ring-2 ring-cyan-400 bg-cyan-500/10' : ''}`}
     >
+      {dropPos === 'before' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-0.5 right-0 left-0 z-50 h-1 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.9)]"
+        />
+      )}
+      {dropPos === 'after' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 -bottom-0.5 left-0 z-50 h-1 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.9)]"
+        />
+      )}
       {isSelected && (
         <div
           onClick={(e) => e.stopPropagation()}
           className="absolute -top-7 left-0 z-50 flex items-center gap-0.5 rounded-t-lg border border-cyan-400/70 bg-[#071924] px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shadow-lg"
         >
           <span className="mr-1.5 whitespace-nowrap">{node.name || meta.label}</span>
+          {isContainer && !node.locked && (
+            <button
+              type="button"
+              title="Añadir elemento dentro"
+              onClick={() => editor.onQuickAddInto(node.id)}
+              className="rounded p-0.5 text-[var(--hw-accent)] hover:bg-cyan-400/20"
+            >
+              <Plus className="h-3 w-3" />
+            </button>
+          )}
           {!isRoot && (
             <>
               <button

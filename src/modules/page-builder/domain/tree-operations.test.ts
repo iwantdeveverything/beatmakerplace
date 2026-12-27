@@ -19,6 +19,12 @@ import {
   updateNodeProps,
   updateNodeStyle,
 } from './tree-operations';
+import { DEFAULT_HOME_TEMPLATE } from './default-templates';
+import { upgradeLegacyHeroNodes } from './hero-preset';
+import {
+  splitNodeCss,
+  splitRackCss,
+} from '../components/renderer/style-resolver';
 
 describe('Page Builder Domain Security & Sanitizers', () => {
   it('blocks unsafe URL schemes and SVG data URLs while allowing safe ones', () => {
@@ -120,5 +126,107 @@ describe('Page Builder Immutable Tree Operations', () => {
     // Remove duplicate
     const removed = removeNode(dup.tree, 'id-5');
     expect(findNodeById(removed, 'id-3')?.children?.length).toBe(1);
+  });
+});
+
+describe('Modular Editable Hero & Flex Wrapper Style Splitting', () => {
+  it('uses an editable atomic Hero tree in DEFAULT_HOME_TEMPLATE', () => {
+    const heroSection = DEFAULT_HOME_TEMPLATE.draftTree.children?.[0];
+    expect(heroSection?.type).toBe('section');
+    const rack = heroSection?.children?.[0];
+    expect(rack?.type).toBe('hw-rack');
+    const row = rack?.children?.[0];
+    expect(row?.type).toBe('row');
+    expect(row?.children?.length).toBe(2);
+
+    const leftCol = row?.children?.[0];
+    const rightCol = row?.children?.[1];
+    expect(leftCol?.children?.map((c) => c.type)).toEqual([
+      'badge',
+      'heading',
+      'text',
+      'bm-search-filters',
+    ]);
+    expect(rightCol?.children?.map((c) => c.type)).toEqual(['bm-vu-monitor']);
+  });
+
+  it('upgrades legacy bm-hero nodes into editable trees and respects showVuMeters=false', () => {
+    const legacy = {
+      id: 'legacy-root',
+      type: 'container' as const,
+      name: 'Root',
+      props: {},
+      styles: { desktop: {} },
+      children: [
+        {
+          id: 'tpl-home-hero',
+          type: 'bm-hero' as const,
+          name: 'Legacy Hero',
+          props: {
+            showSearch: true,
+            showGenres: false,
+            showTempo: true,
+            showVuMeters: false,
+          },
+          styles: { desktop: { width: '100%' } },
+          locked: true,
+        },
+      ],
+    };
+
+    const upgraded = upgradeLegacyHeroNodes(legacy);
+    const heroSection = upgraded.children?.[0];
+    expect(heroSection?.type).toBe('section');
+    expect(heroSection?.locked).toBe(true);
+    const row = heroSection?.children?.[0]?.children?.[0];
+    expect(row?.children?.length).toBe(1);
+    const filters = row?.children?.[0]?.children?.find(
+      (c) => c.type === 'bm-search-filters'
+    );
+    expect(filters?.props.showGenres).toBe(false);
+    expect(filters?.props.showTempo).toBe(true);
+  });
+
+  it('creates an editable container tree when inserting bm-hero', () => {
+    let seq = 0;
+    const node = createDefaultNode('bm-hero', () => `h-${++seq}`);
+    expect(node.type).toBe('section');
+    expect(node.children?.[0]?.type).toBe('hw-rack');
+  });
+
+  it('splits outer wrapper flex/margin/width CSS from inner layout and HwRack shell CSS', () => {
+    const { outerCss, innerCss } = splitNodeCss({
+      flex: '1.35 1 0%',
+      width: '100%',
+      marginLeft: 'auto',
+      display: 'flex',
+      flexDirection: 'row',
+      gap: '24px',
+      paddingTop: '32px',
+      backgroundColor: '#111621',
+      borderRadius: '16px',
+    });
+
+    expect(outerCss).toEqual({
+      flex: '1.35 1 0%',
+      minWidth: '0px',
+      width: '100%',
+      marginLeft: 'auto',
+    });
+    expect(innerCss.flex).toBeUndefined();
+    expect(innerCss.display).toBe('flex');
+    expect(innerCss.paddingTop).toBe('32px');
+
+    const { shellCss, contentCss } = splitRackCss(innerCss);
+    expect(shellCss).toEqual({
+      backgroundColor: '#111621',
+      borderRadius: '16px',
+    });
+    expect(contentCss).toEqual({
+      display: 'flex',
+      flexDirection: 'row',
+      gap: '24px',
+      paddingTop: '32px',
+    });
   });
 });

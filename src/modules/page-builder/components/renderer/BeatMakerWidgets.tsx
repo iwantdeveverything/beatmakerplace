@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
   Cookie,
   Disc3,
   ExternalLink,
+  Gauge,
   Heart,
   HelpCircle,
   LayoutGrid,
@@ -14,11 +15,14 @@ import {
   MessageCircle,
   Music2,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sliders,
+  SlidersHorizontal,
   Sparkles,
   UserCheck,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { useStoreSettings } from '../../../settings/context/StoreSettingsContext';
 import { useCustomerProfile } from '../../../customers/context/CustomerProfileContext';
@@ -26,11 +30,18 @@ import { useCookieConsent } from '../../../compliance/context/CookieConsentConte
 import { usePlayer } from '../../../player/context/PlayerContext';
 import { sanitizeWhatsAppPhone } from '../../../settings/domain/store-settings.entity';
 import { sanitizeBuilderUrl } from '../../domain/builder-node.entity';
-import { HeroSection } from '../../../../components/HeroSection';
+import { HeroSection, type TempoFilter } from '../../../../components/HeroSection';
 import { BeatCard } from '../../../../components/BeatCard';
 import { BeatTrackRow } from '../../../../components/BeatTrackRow';
 import { CustomBeatBriefForm } from '../../../../components/CustomBeatBriefForm';
-import { HwLed, HwRack, HwScreen, HwScrew } from '../../../../components/hardware';
+import {
+  HwLed,
+  HwPeakBar,
+  HwRack,
+  HwScreen,
+  HwScrew,
+  HwVuMeter,
+} from '../../../../components/hardware';
 import { useStorefrontCatalogFilter } from './StorefrontCatalogFilterContext';
 
 export function BuilderNavbarWidget({
@@ -196,6 +207,268 @@ export function BuilderHeroWidget() {
       tempoFilter={filter.tempoFilter}
       onTempoChange={filter.setTempoFilter}
     />
+  );
+}
+
+const TEMPO_FILTER_OPTIONS: Array<{ id: TempoFilter; label: string }> = [
+  { id: 'all', label: 'Todos BPM' },
+  { id: 'slow', label: '< 100' },
+  { id: 'mid', label: '100–130' },
+  { id: 'fast', label: '> 130' },
+];
+
+export function BuilderSearchFiltersWidget({
+  props,
+}: {
+  props: Record<string, unknown>;
+}) {
+  const filter = useStorefrontCatalogFilter();
+  const showSearch = props.showSearch !== false;
+  const showGenres = props.showGenres !== false;
+  const showTempo = props.showTempo !== false;
+  const placeholder =
+    typeof props.placeholder === 'string' && props.placeholder.trim()
+      ? props.placeholder
+      : 'Buscar por título, tag, tonalidad o BPM (ej: Trap, 140, Cm)...';
+  const genresLabel =
+    typeof props.genresLabel === 'string' && props.genresLabel.trim()
+      ? props.genresLabel
+      : 'Banco de Géneros';
+  const tempoLabel =
+    typeof props.tempoLabel === 'string' && props.tempoLabel.trim()
+      ? props.tempoLabel
+      : 'Tempo';
+
+  if (!showSearch && !showGenres && !showTempo) {
+    return null;
+  }
+
+  return (
+    <div className="w-full space-y-3">
+      {showSearch && (
+        <div className="hw-well flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 transition focus-within:border-[rgba(34,211,238,0.65)] focus-within:shadow-[inset_0_3px_10px_rgba(0,0,0,0.85),0_0_18px_rgba(34,211,238,0.2)]">
+          <Search className="h-4 w-4 shrink-0 text-[var(--hw-accent)]" />
+          <input
+            type="text"
+            value={filter.searchQuery}
+            onChange={(e) => filter.setSearchQuery(e.target.value)}
+            placeholder={placeholder}
+            aria-label="Buscar beats"
+            className="w-full bg-transparent text-sm text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/75 outline-none"
+          />
+          {filter.searchQuery && (
+            <button
+              type="button"
+              onClick={() => filter.setSearchQuery('')}
+              aria-label="Limpiar búsqueda"
+              className="hw-key rounded-lg p-1 text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {(showGenres || showTempo) && (
+        <div className="space-y-2.5">
+          {showGenres && (
+            <>
+              <div className="hw-label-silk flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
+                <span>{genresLabel}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {filter.availableGenres.map((genre) => {
+                  const isSelected = filter.selectedGenre === genre;
+                  return (
+                    <button
+                      key={genre}
+                      type="button"
+                      onClick={() => filter.setSelectedGenre(genre)}
+                      aria-pressed={isSelected}
+                      className={`hw-key inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold ${
+                        isSelected
+                          ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                          : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                      }`}
+                    >
+                      <HwLed state={isSelected ? 'on' : 'off'} size="sm" />
+                      <span>{genre}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {showTempo && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="hw-label-silk mr-1 inline-flex items-center gap-1 text-[10px]">
+                <Gauge className="h-3 w-3 text-[var(--hw-accent-2)]" />
+                <span>{tempoLabel}</span>
+              </span>
+              {TEMPO_FILTER_OPTIONS.map((opt) => {
+                const isSelected = filter.tempoFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => filter.setTempoFilter(opt.id)}
+                    aria-pressed={isSelected}
+                    className={`hw-key inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold ${
+                      isSelected
+                        ? 'is-down border-[rgba(244,63,94,0.68)] text-rose-300'
+                        : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                    }`}
+                  >
+                    <HwLed state={isSelected ? 'rec' : 'off'} size="sm" />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface VuMeterState {
+  vuL: number;
+  vuR: number;
+  segL: number;
+  segR: number;
+  peakL: number;
+  peakR: number;
+}
+
+const IDLE_VU_METERS: VuMeterState = {
+  vuL: 0.04,
+  vuR: 0.04,
+  segL: 0,
+  segR: 0,
+  peakL: -1,
+  peakR: -1,
+};
+
+export function BuilderVuMonitorWidget({
+  props,
+}: {
+  props: Record<string, unknown>;
+}) {
+  const { settings } = useStoreSettings();
+  const { currentBeat, isPlaying, volume, isMuted } = usePlayer();
+  const [meters, setMeters] = useState<VuMeterState>(IDLE_VU_METERS);
+
+  const signalActive = isPlaying && !isMuted && volume > 0;
+
+  useEffect(() => {
+    if (!signalActive) return;
+
+    const levelScale = Math.max(0.15, volume / 100);
+    const intervalId = window.setInterval(() => {
+      const nextL = Math.min(1, (0.28 + Math.random() * 0.72) * levelScale);
+      const nextR = Math.min(1, (0.25 + Math.random() * 0.74) * levelScale);
+      const segL = Math.max(1, Math.min(12, Math.round(nextL * 12)));
+      const segR = Math.max(1, Math.min(12, Math.round(nextR * 12)));
+
+      setMeters((prev) => ({
+        vuL: nextL,
+        vuR: nextR,
+        segL,
+        segR,
+        peakL: segL - 1 >= prev.peakL ? segL - 1 : Math.max(0, prev.peakL - 0.5),
+        peakR: segR - 1 >= prev.peakR ? segR - 1 : Math.max(0, prev.peakR - 0.5),
+      }));
+    }, 150);
+
+    return () => window.clearInterval(intervalId);
+  }, [signalActive, volume]);
+
+  const activeMeters = signalActive ? meters : IDLE_VU_METERS;
+  const busLabel =
+    typeof props.busLabel === 'string' && props.busLabel.trim()
+      ? props.busLabel
+      : 'Master Output Bus';
+  const idleTitle =
+    typeof props.idleTitle === 'string' && props.idleTitle.trim()
+      ? props.idleTitle
+      : 'READY FOR AUDITION';
+  const idleSubtitle =
+    typeof props.idleSubtitle === 'string' && props.idleSubtitle.trim()
+      ? props.idleSubtitle
+      : `Elige un beat de ${settings.brandName}`;
+  const showPeakBars = props.showPeakBars !== false;
+  const showReadout = props.showReadout !== false;
+
+  return (
+    <div className="hw-well w-full space-y-3.5 rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="hw-label-silk">{busLabel}</span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[var(--hw-accent)]">
+          <HwLed
+            state={signalActive ? 'rec' : 'ok'}
+            size="sm"
+            pulse={signalActive}
+          />
+          <span>{signalActive ? `LIVE · ${volume}%` : '48kHz / STANDBY'}</span>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <HwVuMeter
+          level={activeMeters.vuL}
+          label="VU · L"
+          className="h-24 sm:h-28"
+        />
+        <HwVuMeter
+          level={activeMeters.vuR}
+          label="VU · R"
+          className="h-24 sm:h-28"
+        />
+      </div>
+
+      {showPeakBars && (
+        <div className="space-y-2 pt-0.5">
+          <HwPeakBar
+            label="L"
+            level={activeMeters.segL}
+            peak={Math.round(activeMeters.peakL)}
+          />
+          <HwPeakBar
+            label="R"
+            level={activeMeters.segR}
+            peak={Math.round(activeMeters.peakR)}
+          />
+          <div className="flex justify-between pl-6 font-mono text-[10px] text-[var(--hw-ink-muted)] opacity-80">
+            <span>-24</span>
+            <span>-12</span>
+            <span>-6</span>
+            <span>-3</span>
+            <span className="text-rose-400">0 dB</span>
+          </div>
+        </div>
+      )}
+
+      {showReadout && (
+        <HwScreen className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[11px]">
+          <div className="min-w-0">
+            <span className="block truncate font-bold">
+              {currentBeat ? currentBeat.title : idleTitle}
+            </span>
+            <span className="block truncate opacity-75">
+              {currentBeat
+                ? `${currentBeat.producer} · ${currentBeat.genre}`
+                : idleSubtitle}
+            </span>
+          </div>
+          <span className="shrink-0 font-mono font-bold opacity-90">
+            {currentBeat ? `${currentBeat.bpm} BPM` : '-- BPM'}
+          </span>
+        </HwScreen>
+      )}
+    </div>
   );
 }
 

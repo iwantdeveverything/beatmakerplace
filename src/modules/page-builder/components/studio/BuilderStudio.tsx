@@ -568,6 +568,29 @@ export function BuilderStudio() {
         );
       }
     },
+    onDropRelative: (
+      targetNodeId: string,
+      position: 'before' | 'after',
+      payload:
+        | { kind: 'new'; type: BuilderNodeType }
+        | { kind: 'move'; nodeId: string }
+    ) => {
+      const parentInfo = findParentNode(currentTree, targetNodeId);
+      if (!parentInfo) return;
+      const insertIndex =
+        position === 'before' ? parentInfo.index : parentInfo.index + 1;
+      if (payload.kind === 'new') {
+        const newNode = createDefaultNode(payload.type);
+        commitTree((tree) =>
+          insertNode(tree, parentInfo.parent.id, newNode, insertIndex)
+        );
+        setSelectedNodeId(newNode.id);
+      } else {
+        commitTree((tree) =>
+          moveNode(tree, payload.nodeId, parentInfo.parent.id, insertIndex)
+        );
+      }
+    },
     onQuickAddInto: (containerId: string) => {
       setSelectedNodeId(containerId);
       setLeftTab('widgets');

@@ -7,6 +7,7 @@ import {
   VisibilitySpec,
   isContainerNodeType,
 } from './builder-node.entity';
+import { createEditableHeroTree } from './hero-preset';
 
 export type NodeIdGenerator = () => string;
 
@@ -130,9 +131,23 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
   // Live BeatMaker SaaS Widgets
   {
     type: 'bm-hero',
-    label: 'Hero + VU Bus',
+    label: 'Hero Editable',
     category: 'beatmaker',
-    description: 'Portada principal con buscador y vúmetros',
+    description: 'Inserta una sección Hero modular con textos, buscador y VU editables',
+    isContainer: false,
+  },
+  {
+    type: 'bm-search-filters',
+    label: 'Buscador & Filtros',
+    category: 'beatmaker',
+    description: 'Barra de búsqueda, banco de géneros y filtro de BPM en vivo',
+    isContainer: false,
+  },
+  {
+    type: 'bm-vu-monitor',
+    label: 'Monitor VU Master',
+    category: 'beatmaker',
+    description: 'Doble vúmetro analógico, barras peak y readout OLED en vivo',
     isContainer: false,
   },
   {
@@ -428,14 +443,32 @@ export function createDefaultNode(
         styles: { desktop: { width: '100%' } },
       };
     case 'bm-hero':
+      return createEditableHeroTree({ idGen });
+    case 'bm-search-filters':
       return {
         ...base,
-        name: 'Hero Principal',
+        name: 'Buscador & Filtros',
         props: {
           showSearch: true,
           showGenres: true,
           showTempo: true,
-          showVuMeters: true,
+          placeholder:
+            'Buscar por título, tag, tonalidad o BPM (ej: Trap, 140, Cm)...',
+          genresLabel: 'Banco de Géneros',
+          tempoLabel: 'Tempo',
+        },
+        styles: { desktop: { width: '100%' } },
+      };
+    case 'bm-vu-monitor':
+      return {
+        ...base,
+        name: 'Monitor VU Master Bus',
+        props: {
+          busLabel: 'Master Output Bus',
+          idleTitle: 'READY FOR AUDITION',
+          idleSubtitle: '',
+          showPeakBars: true,
+          showReadout: true,
         },
         styles: { desktop: { width: '100%' } },
       };

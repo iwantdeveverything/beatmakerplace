@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Activity,
   Box,
   Columns3,
   Cpu,
@@ -21,6 +22,7 @@ import {
   Plus,
   Rows3,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Type,
@@ -47,6 +49,8 @@ function WidgetIcon({ type }: { type: BuilderNodeType }) {
     case 'divider': return <Minus className={cls} />;
     case 'spacer': return <Layers className={cls} />;
     case 'bm-hero': return <LayoutGrid className={cls} />;
+    case 'bm-search-filters': return <SlidersHorizontal className={cls} />;
+    case 'bm-vu-monitor': return <Activity className={cls} />;
     case 'bm-catalog': return <Disc3 className={cls} />;
     case 'bm-licenses': return <CreditCard className={cls} />;
     case 'bm-faq': return <HelpCircle className={cls} />;

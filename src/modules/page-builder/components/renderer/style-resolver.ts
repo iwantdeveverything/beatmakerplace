@@ -48,6 +48,9 @@ export function stylePropsToCss(
     css.display = 'grid';
     css.gridTemplateColumns = `repeat(${Math.min(6, Math.max(1, Math.round(spec.gridCols)))}, minmax(0, 1fr))`;
   }
+  if (spec.flex) css.flex = spec.flex;
+  if (spec.minWidth) css.minWidth = spec.minWidth;
+  if (spec.alignSelf) css.alignSelf = spec.alignSelf;
 
   if (spec.width) css.width = spec.width;
   if (spec.maxWidth) css.maxWidth = spec.maxWidth;
@@ -105,6 +108,84 @@ export function stylePropsToCss(
   if (spec.overflow) css.overflow = spec.overflow;
 
   return css;
+}
+
+const OUTER_CSS_KEYS: ReadonlySet<keyof React.CSSProperties> = new Set([
+  'flex',
+  'alignSelf',
+  'width',
+  'maxWidth',
+  'minWidth',
+  'marginTop',
+  'marginRight',
+  'marginBottom',
+  'marginLeft',
+  'zIndex',
+]);
+
+const RACK_CONTENT_CSS_KEYS: ReadonlySet<keyof React.CSSProperties> = new Set([
+  'display',
+  'flexDirection',
+  'flexWrap',
+  'justifyContent',
+  'alignItems',
+  'gap',
+  'gridTemplateColumns',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+]);
+
+/**
+ * Splits resolved CSS so flex-item sizing, width, and margin live on the outermost wrapper,
+ * while layout and visual styling live on the inner element.
+ */
+export function splitNodeCss(spec: StyleProperties): {
+  outerCss: React.CSSProperties;
+  innerCss: React.CSSProperties;
+} {
+  const full = stylePropsToCss(spec);
+  const outerCss: React.CSSProperties = {};
+  const innerCss: React.CSSProperties = {};
+
+  for (const [key, value] of Object.entries(full)) {
+    const cssKey = key as keyof React.CSSProperties;
+    if (OUTER_CSS_KEYS.has(cssKey)) {
+      (outerCss as Record<string, unknown>)[key] = value;
+    } else {
+      (innerCss as Record<string, unknown>)[key] = value;
+    }
+  }
+
+  if (outerCss.flex && !outerCss.minWidth) {
+    outerCss.minWidth = '0px';
+  }
+
+  return { outerCss, innerCss };
+}
+
+/**
+ * Separates HwRack visual shell styles from inner flex/grid layout and padding styles,
+ * so the top neon trim rail and screws stay anchored when the rack uses flex-row or grid.
+ */
+export function splitRackCss(innerCss: React.CSSProperties): {
+  shellCss: React.CSSProperties;
+  contentCss: React.CSSProperties;
+} {
+  const shellCss: React.CSSProperties = {};
+  const contentCss: React.CSSProperties = {};
+
+  for (const [key, value] of Object.entries(innerCss)) {
+    const cssKey = key as keyof React.CSSProperties;
+    if (RACK_CONTENT_CSS_KEYS.has(cssKey)) {
+      (contentCss as Record<string, unknown>)[key] = value;
+    } else {
+      (shellCss as Record<string, unknown>)[key] = value;
+    }
+  }
+
+  return { shellCss, contentCss };
 }
 
 export function resolveSafeCustomClass(spec: StyleProperties): string {

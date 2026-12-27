@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_STORE_SETTINGS,
+  isSafeHttpUrl,
   validateStoreSettings,
   sanitizeWhatsAppPhone,
   resolveBeatLicenseOptions,
@@ -75,5 +76,65 @@ describe('StoreSettings Domain Entity & White-Label Helpers', () => {
     expect(options.find((o) => o.id === 'wav')?.price).toBe(45);
     expect(options.find((o) => o.id === 'stems')?.price).toBe(95);
     expect(options.find((o) => o.id === 'exclusive')?.price).toBe(250);
+  });
+
+  it('validates http/https URL schemes for socialLinks and rejects unsafe schemes', () => {
+    expect(isSafeHttpUrl('')).toBe(true);
+    expect(isSafeHttpUrl('   ')).toBe(true);
+    expect(isSafeHttpUrl('https://instagram.com/producer')).toBe(true);
+    expect(isSafeHttpUrl('http://youtube.com/@producer')).toBe(true);
+    expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeHttpUrl('data:text/html,<script>alert(1)</script>')).toBe(false);
+    expect(isSafeHttpUrl('not-a-valid-url')).toBe(false);
+
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        socialLinks: {
+          ...DEFAULT_STORE_SETTINGS.socialLinks,
+          instagram: 'javascript:alert(1)',
+        },
+      }).valid
+    ).toBe(false);
+
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        socialLinks: {
+          ...DEFAULT_STORE_SETTINGS.socialLinks,
+          tiktok: 'data:text/html,hi',
+        },
+      }).valid
+    ).toBe(false);
+  });
+
+  it('validates gtmContainerId inside validateStoreSettings', () => {
+    expect(
+      validateStoreSettings({ ...DEFAULT_STORE_SETTINGS, gtmContainerId: '' }).valid
+    ).toBe(true);
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        gtmContainerId: 'GTM-ABC1234',
+      }).valid
+    ).toBe(true);
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        gtmContainerId: 'GTM-12',
+      }).valid
+    ).toBe(false);
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        gtmContainerId: 'UA-12345',
+      }).valid
+    ).toBe(false);
+    expect(
+      validateStoreSettings({
+        ...DEFAULT_STORE_SETTINGS,
+        gtmContainerId: 'GTM-BAD!',
+      }).valid
+    ).toBe(false);
   });
 });

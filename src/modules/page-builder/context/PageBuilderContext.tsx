@@ -28,17 +28,21 @@ const PageBuilderContext = createContext<PageBuilderContextValue | null>(null);
 
 export function PageBuilderProvider({
   children,
+  initialPages,
+  initialSource = 'fallback',
 }: {
   children: React.ReactNode;
+  initialPages?: BuilderPageDocument[];
+  initialSource?: 'supabase' | 'fallback';
 }) {
   const useCases = useMemo(
     () => new PageBuilderUseCases(getPageBuilderRepository()),
     []
   );
-  const [pages, setPages] = useState<BuilderPageDocument[]>(
-    DEFAULT_BUILDER_PAGES
+  const [pages, setPages] = useState<BuilderPageDocument[]>(() =>
+    initialPages && initialPages.length > 0 ? initialPages : DEFAULT_BUILDER_PAGES
   );
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(initialSource !== 'supabase');
 
   const refreshPages = useCallback(async () => {
     try {
@@ -54,6 +58,7 @@ export function PageBuilderProvider({
   }, [useCases]);
 
   useEffect(() => {
+    if (initialSource === 'supabase') return;
     let active = true;
     useCases
       .listPages()
@@ -72,7 +77,7 @@ export function PageBuilderProvider({
     return () => {
       active = false;
     };
-  }, [useCases]);
+  }, [useCases, initialSource]);
 
   const getPage = useCallback(
     (slug: string) => pages.find((p) => p.slug === slug) ?? null,

@@ -47,6 +47,7 @@ import {
   undoHistory,
 } from '../../domain/history-ledger';
 import { usePageBuilder } from '../../context/PageBuilderContext';
+import { revalidatePublishedPagesCache } from '../../infrastructure/revalidate-client';
 import {
   TurnstileField,
   verifyTurnstileOrThrow,
@@ -84,7 +85,17 @@ type PendingAction =
   | { type: 'create_page'; slug: string; title: string };
 
 export function BuilderStudio() {
-  const { pages, useCases, upsertLocalPage, removeLocalPage } = usePageBuilder();
+  const {
+    pages,
+    useCases,
+    refreshPages,
+    upsertLocalPage,
+    removeLocalPage,
+  } = usePageBuilder();
+
+  useEffect(() => {
+    void refreshPages();
+  }, [refreshPages]);
   const [activeSlug, setActiveSlug] = useState<string>('home');
   const [lastNonGlobalSlug, setLastNonGlobalSlug] = useState<string>('home');
   const [workingDoc, setWorkingDoc] = useState<BuilderPageDocument | null>(null);
@@ -688,7 +699,13 @@ export function BuilderStudio() {
         upsertLocalPage(published);
         setWorkingDoc(published);
         setDirty(false);
-        showToast('ok', `Página "${published.title}" publicada en vivo.`);
+        const revalidated = await revalidatePublishedPagesCache();
+        showToast(
+          'ok',
+          revalidated
+            ? `Página "${published.title}" publicada en vivo.`
+            : `Página "${published.title}" publicada. El caché público se actualizará en breve.`
+        );
       } else if (pendingAction.type === 'delete_page' && effectiveDoc) {
         await useCases.deleteCustomPage(effectiveDoc.slug);
         removeLocalPage(effectiveDoc.slug);
@@ -699,7 +716,13 @@ export function BuilderStudio() {
         setWorkingDoc(null);
         setHistoryState(null);
         setDirty(false);
-        showToast('ok', 'Landing page eliminada.');
+        const revalidated = await revalidatePublishedPagesCache();
+        showToast(
+          'ok',
+          revalidated
+            ? 'Landing page eliminada.'
+            : 'Landing page eliminada. El caché público se actualizará en breve.'
+        );
       } else if (pendingAction.type === 'reset_template' && effectiveDoc) {
         const reset = await useCases.resetToDefaultTemplate(effectiveDoc.slug);
         upsertLocalPage(reset);
@@ -707,7 +730,13 @@ export function BuilderStudio() {
         setHistoryState(null);
         setSelectedNodeId(reset.draftTree.id);
         setDirty(false);
-        showToast('ok', 'Plantilla predeterminada restaurada.');
+        const revalidated = await revalidatePublishedPagesCache();
+        showToast(
+          'ok',
+          revalidated
+            ? 'Plantilla predeterminada restaurada.'
+            : 'Plantilla restaurada. El caché público se actualizará en breve.'
+        );
       }
 
       setPendingAction(null);

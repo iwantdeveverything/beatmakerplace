@@ -6,6 +6,7 @@ import type {
 import type { BuilderNode } from '../domain/builder-node.entity';
 import { DEFAULT_BUILDER_PAGES } from '../domain/default-templates';
 import type { PageBuilderRepository } from '../domain/page-builder.repository';
+import { LocalPageBuilderRepository } from './local-page-builder.repository';
 import { supabase } from '../../../lib/supabase';
 
 const TABLE_NAME = 'page_builder_documents';
@@ -57,10 +58,26 @@ function cloneDefault(page: BuilderPageDocument): BuilderPageDocument {
   return JSON.parse(JSON.stringify(page)) as BuilderPageDocument;
 }
 
+function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === 'PGRST205' || error.code === '42P01';
+}
+
 export class SupabasePageBuilderRepository implements PageBuilderRepository {
+  private readonly fallback = new LocalPageBuilderRepository();
+  private warnedMissingTable = false;
+
+  private warnFallbackOnce() {
+    if (this.warnedMissingTable) return;
+    this.warnedMissingTable = true;
+    console.warn(
+      'Table public.page_builder_documents is missing in Supabase; falling back to local storage until migration is applied.'
+    );
+  }
+
   async listPages(): Promise<BuilderPageDocument[]> {
     if (!supabase) {
-      return DEFAULT_BUILDER_PAGES.map(cloneDefault);
+      return this.fallback.listPages();
     }
 
     const { data, error } = await supabase
@@ -69,7 +86,11 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
       .order('updated_at', { ascending: false });
 
     if (error) {
-      console.error('Error fetching page builder documents:', error);
+      if (isMissingTableError(error)) {
+        this.warnFallbackOnce();
+        return this.fallback.listPages();
+      }
+      console.warn('Could not fetch page builder documents:', error.message);
       return DEFAULT_BUILDER_PAGES.map(cloneDefault);
     }
 
@@ -87,8 +108,7 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
 
   async getPageBySlug(slug: string): Promise<BuilderPageDocument | null> {
     if (!supabase) {
-      const def = DEFAULT_BUILDER_PAGES.find((p) => p.slug === slug);
-      return def ? cloneDefault(def) : null;
+      return this.fallback.getPageBySlug(slug);
     }
 
     const { data, error } = await supabase
@@ -98,7 +118,11 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
       .maybeSingle();
 
     if (error) {
-      console.error('Error fetching page builder doc:', error);
+      if (isMissingTableError(error)) {
+        this.warnFallbackOnce();
+        return this.fallback.getPageBySlug(slug);
+      }
+      console.warn('Could not fetch page builder document:', error.message);
       const def = DEFAULT_BUILDER_PAGES.find((p) => p.slug === slug);
       return def ? cloneDefault(def) : null;
     }
@@ -113,7 +137,8 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
 
   async savePage(page: BuilderPageDocument): Promise<void> {
     if (!supabase) {
-      throw new Error('Supabase is not initialized');
+      await this.fallback.savePage(page);
+      return;
     }
 
     const { error } = await supabase
@@ -121,13 +146,19 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
       .upsert(mapDocToRow(page), { onConflict: 'slug' });
 
     if (error) {
+      if (isMissingTableError(error)) {
+        this.warnFallbackOnce();
+        await this.fallback.savePage(page);
+        return;
+      }
       throw new Error(error.message);
     }
   }
 
   async deletePage(slug: string): Promise<void> {
     if (!supabase) {
-      throw new Error('Supabase is not initialized');
+      await this.fallback.deletePage(slug);
+      return;
     }
 
     const { error } = await supabase
@@ -136,6 +167,11 @@ export class SupabasePageBuilderRepository implements PageBuilderRepository {
       .eq('slug', slug);
 
     if (error) {
+      if (isMissingTableError(error)) {
+        this.warnFallbackOnce();
+        await this.fallback.deletePage(slug);
+        return;
+      }
       throw new Error(error.message);
     }
   }

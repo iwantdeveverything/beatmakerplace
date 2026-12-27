@@ -37,7 +37,7 @@ declare global {
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script';
 const TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const CLOUDFLARE_DEV_TEST_SITEKEY = '1x0000000000000000000000000000000AA';
+const CLOUDFLARE_DEV_TEST_SITEKEY = '1x00000000000000000000AA';
 
 let turnstileScriptPromise: Promise<TurnstileApi> | null = null;
 

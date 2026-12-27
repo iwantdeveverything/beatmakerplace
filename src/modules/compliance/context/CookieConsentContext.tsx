@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   CookieConsentPreferences,
@@ -30,11 +31,13 @@ const CookieConsentContext = createContext<CookieConsentContextValue | null>(
   null
 );
 
-function loadStoredConsent(): CookieConsentPreferences {
-  if (typeof window === 'undefined') return DEFAULT_COOKIE_CONSENT;
+const consentListeners = new Set<() => void>();
+let cachedRaw: string | null | undefined;
+let cachedConsent: CookieConsentPreferences = DEFAULT_COOKIE_CONSENT;
+
+function parseConsent(raw: string | null): CookieConsentPreferences {
+  if (!raw) return DEFAULT_COOKIE_CONSENT;
   try {
-    const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-    if (!raw) return DEFAULT_COOKIE_CONSENT;
     const parsed = JSON.parse(raw) as Partial<CookieConsentPreferences>;
     return {
       necessary: true,
@@ -45,6 +48,49 @@ function loadStoredConsent(): CookieConsentPreferences {
     };
   } catch {
     return DEFAULT_COOKIE_CONSENT;
+  }
+}
+
+function getConsentSnapshot(): CookieConsentPreferences {
+  if (typeof window === 'undefined') return DEFAULT_COOKIE_CONSENT;
+  try {
+    const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (raw !== cachedRaw) {
+      cachedRaw = raw;
+      cachedConsent = parseConsent(raw);
+    }
+    return cachedConsent;
+  } catch {
+    return DEFAULT_COOKIE_CONSENT;
+  }
+}
+
+function getServerConsentSnapshot(): CookieConsentPreferences {
+  return DEFAULT_COOKIE_CONSENT;
+}
+
+function subscribeConsent(listener: () => void): () => void {
+  consentListeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === CONSENT_STORAGE_KEY) {
+      cachedRaw = undefined;
+      listener();
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+  return () => {
+    consentListeners.delete(listener);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
+}
+
+function notifyConsentListeners(): void {
+  for (const listener of consentListeners) {
+    listener();
   }
 }
 
@@ -63,21 +109,26 @@ export function CookieConsentProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [consent, setConsent] = useState<CookieConsentPreferences>(() =>
-    loadStoredConsent()
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot
   );
   const [isSettingsModalOpen, setIsSettingsModalOpen] =
     useState<boolean>(false);
 
   const persistConsent = useCallback((next: CookieConsentPreferences) => {
-    setConsent(next);
+    const serialized = JSON.stringify(next);
+    cachedRaw = serialized;
+    cachedConsent = next;
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(CONSENT_STORAGE_KEY, serialized);
       } catch (err) {
         console.error('Failed to persist cookie consent:', err);
       }
     }
+    notifyConsentListeners();
     syncConsentToDataLayer(next);
   }, []);
 

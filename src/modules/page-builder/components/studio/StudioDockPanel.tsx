@@ -267,7 +267,7 @@ export function StudioDockPanel({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
 
         {/* Right resize handle */}
         <div
@@ -275,7 +275,7 @@ export function StudioDockPanel({
           role="separator"
           aria-orientation="vertical"
           aria-label={`Redimensionar ancho de ${title}`}
-          className={`absolute top-8 right-0 bottom-3 w-1.5 cursor-ew-resize transition-colors ${
+          className={`absolute top-8 right-0 bottom-3 w-1 cursor-ew-resize transition-colors ${
             dragging ? 'bg-cyan-400/60' : 'hover:bg-cyan-400/40'
           }`}
         />

@@ -93,7 +93,7 @@ export function HistoryPanel({
     .reverse();
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       {/* Header summary & quick actions */}
       <div className="shrink-0 space-y-2 border-b border-[var(--hw-bezel)] p-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -167,7 +167,7 @@ export function HistoryPanel({
       </div>
 
       {/* Scrollable timeline */}
-      <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2.5">
         {reversedEntries.length === 0 ? (
           <div className="hw-well flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--hw-bezel)] px-4 py-8 text-center">
             <History className="mb-2 h-6 w-6 text-[var(--hw-accent)] opacity-70" />

@@ -81,8 +81,8 @@ export function InspectorPanel({
   const visibleMobile = !vis.hideMobile;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-[var(--hw-bezel)] px-3 py-2.5">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-[var(--hw-bezel)] px-3 py-2.5">
         <span className="hw-label-silk block text-[9px] text-[var(--hw-accent)]">
           Inspector · {meta.label}
         </span>
@@ -262,7 +262,7 @@ export function InspectorPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
+      <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
         <button
           type="button"
           onClick={() => setActiveTab('content')}
@@ -298,7 +298,7 @@ export function InspectorPanel({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5">
         {activeTab === 'content' && (
           <ContentTab
             node={node}

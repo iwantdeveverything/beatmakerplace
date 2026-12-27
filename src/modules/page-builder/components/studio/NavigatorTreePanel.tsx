@@ -215,7 +215,7 @@ function LayerRow({
 
 export function NavigatorTreePanel(props: NavigatorTreePanelProps) {
   return (
-    <div className="h-full overflow-y-auto p-2.5 space-y-1">
+    <div className="h-full min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-2.5">
       <p className="hw-label-silk px-2 pb-2 text-[10px] text-[var(--hw-ink-muted)]">
         Doble clic en un nombre para renombrar
       </p>

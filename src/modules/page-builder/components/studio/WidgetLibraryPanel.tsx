@@ -86,8 +86,8 @@ export function WidgetLibraryPanel({
   }, [query]);
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-[var(--hw-bezel)] p-3">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-[var(--hw-bezel)] p-3">
         <div className="hw-well flex items-center gap-2 rounded-xl border border-[var(--hw-bezel)] px-2.5 py-1.5">
           <Search className="h-3.5 w-3.5 shrink-0 text-[var(--hw-accent)]" />
           <input
@@ -101,7 +101,7 @@ export function WidgetLibraryPanel({
         </div>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-3">
         {CATEGORIES.map((cat) => {
           const items = filtered.filter((w) => w.category === cat.id);
           if (items.length === 0) return null;

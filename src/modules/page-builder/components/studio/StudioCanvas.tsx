@@ -9,20 +9,42 @@ import {
   BuilderNodeRenderer,
   EditorCanvasCallbacks,
 } from '../renderer/BuilderNodeRenderer';
-import { HwLed, HwScreen } from '../../../../components/hardware';
 import type { CanvasZoom } from './panel-layout';
+import {
+  MAX_VIEWPORT_WIDTH,
+  MIN_VIEWPORT_WIDTH,
+  ViewportRuler,
+} from './ViewportRuler';
 
 interface StudioCanvasProps {
   root: BuilderNode;
   viewport: ViewportMode;
+  viewportWidth: number | null;
+  viewportHeight: number | null;
   zoom: CanvasZoom;
+  showBoxOverlay: boolean;
+  onViewportWidthChange: (width: number | null) => void;
+  onViewportHeightChange: (height: number | null) => void;
+  onToggleBoxOverlay: () => void;
   editor: EditorCanvasCallbacks;
 }
 
-export function StudioCanvas({ root, viewport, zoom, editor }: StudioCanvasProps) {
+export function StudioCanvas({
+  root,
+  viewport,
+  viewportWidth,
+  viewportHeight,
+  zoom,
+  showBoxOverlay,
+  onViewportWidthChange,
+  onViewportHeightChange,
+  onToggleBoxOverlay,
+  editor,
+}: StudioCanvasProps) {
   const fonts = collectFontsFromTree(root);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
+  const [resizing, setResizing] = useState(false);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -34,33 +56,132 @@ export function StudioCanvas({ root, viewport, zoom, editor }: StudioCanvasProps
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [viewport, zoom]);
+  }, [viewport, zoom, viewportWidth]);
 
-  const isScaledDesktop =
-    viewport === 'desktop' && (zoom === '75' || zoom === '50');
+  const isFluid = viewportWidth === null;
+  const isScaled =
+    viewportWidth === null &&
+    viewport === 'desktop' &&
+    (zoom === '75' || zoom === '50');
   const scaleFactor = zoom === '75' ? 0.75 : zoom === '50' ? 0.5 : 1;
 
-  const frameStyle: React.CSSProperties =
-    viewport === 'mobile'
-      ? { width: '390px', maxWidth: '100%' }
-      : viewport === 'tablet'
-        ? { width: '768px', maxWidth: '100%' }
-        : isScaledDesktop
-          ? {
-              width: '1440px',
-              transform: `scale(${scaleFactor})`,
-              transformOrigin: 'top center',
-            }
-          : { width: '100%' };
+  const activeWidth =
+    viewportWidth !== null
+      ? viewportWidth
+      : measuredWidth > 0
+        ? measuredWidth
+        : isScaled
+          ? 1440
+          : 1280;
 
-  const badgeLabel =
+  const frameStyle: React.CSSProperties = {
+    ...(isFluid
+      ? isScaled
+        ? {
+            width: '1440px',
+            transform: `scale(${scaleFactor})`,
+            transformOrigin: 'top center',
+          }
+        : { width: '100%' }
+      : {
+          width: `${viewportWidth}px`,
+          maxWidth: '100%',
+          ...(zoom === '75' || zoom === '50'
+            ? {
+                transform: `scale(${scaleFactor})`,
+                transformOrigin: 'top center',
+              }
+            : {}),
+        }),
+    ...(viewportHeight !== null
+      ? { minHeight: `${viewportHeight}px`, height: `${viewportHeight}px` }
+      : {}),
+  };
+
+  const startResize = (
+    e: React.PointerEvent,
+    mode: 'left' | 'right' | 'bottom' | 'corner'
+  ) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const frame = frameRef.current;
+    const rect = frame?.getBoundingClientRect();
+    const startW =
+      viewportWidth !== null
+        ? viewportWidth
+        : rect
+          ? Math.round(rect.width / scaleFactor)
+          : 1280;
+    const startH =
+      viewportHeight !== null
+        ? viewportHeight
+        : rect
+          ? Math.round(rect.height / scaleFactor)
+          : 720;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const prevSelect = document.body.style.userSelect;
+    const prevCursor = document.body.style.cursor;
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor =
+      mode === 'bottom'
+        ? 'ns-resize'
+        : mode === 'corner'
+          ? 'nwse-resize'
+          : 'ew-resize';
+    setResizing(true);
+
+    const handleMove = (ev: PointerEvent) => {
+      const dx = (ev.clientX - startX) / scaleFactor;
+      const dy = (ev.clientY - startY) / scaleFactor;
+
+      if (mode === 'right' || mode === 'corner') {
+        const nextW = Math.round(
+          Math.max(
+            MIN_VIEWPORT_WIDTH,
+            Math.min(MAX_VIEWPORT_WIDTH, startW + dx * 2)
+          )
+        );
+        onViewportWidthChange(nextW);
+      } else if (mode === 'left') {
+        const nextW = Math.round(
+          Math.max(
+            MIN_VIEWPORT_WIDTH,
+            Math.min(MAX_VIEWPORT_WIDTH, startW - dx * 2)
+          )
+        );
+        onViewportWidthChange(nextW);
+      }
+
+      if (mode === 'bottom' || mode === 'corner') {
+        const nextH = Math.round(Math.max(360, startH + dy));
+        onViewportHeightChange(nextH);
+      }
+    };
+
+    const handleUp = () => {
+      document.body.style.userSelect = prevSelect;
+      document.body.style.cursor = prevCursor;
+      setResizing(false);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+  };
+
+  const vpLabel =
     viewport === 'mobile'
-      ? 'MÓVIL · 390px'
+      ? 'MÓVIL'
       : viewport === 'tablet'
-        ? 'TABLET · 768px'
-        : isScaledDesktop
-          ? `DESKTOP · 1440px (${zoom}%)`
-          : `DESKTOP · ${measuredWidth > 0 ? `${measuredWidth}px` : '100%'}`;
+        ? 'TABLET'
+        : 'DESKTOP';
 
   return (
     <div
@@ -69,20 +190,86 @@ export function StudioCanvas({ root, viewport, zoom, editor }: StudioCanvasProps
     >
       <GoogleFontsLoader families={fonts} />
 
-      <div className="mb-2.5 flex justify-center">
-        <HwScreen className="inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest">
-          <HwLed state="ok" size="sm" />
-          <span>{badgeLabel}</span>
-        </HwScreen>
-      </div>
+      <ViewportRuler
+        viewport={viewport}
+        activeWidth={activeWidth}
+        isFluid={isFluid}
+        viewportHeight={viewportHeight}
+        onWidthChange={onViewportWidthChange}
+        onHeightChange={onViewportHeightChange}
+        showBoxOverlay={showBoxOverlay}
+        onToggleBoxOverlay={onToggleBoxOverlay}
+      />
 
-      <div className="flex w-full justify-center">
+      <div className="flex w-full justify-center pb-12">
         <div
           ref={frameRef}
           style={frameStyle}
-          className="min-h-[calc(100vh-140px)] shrink-0 hw-canvas rounded-2xl border border-[var(--hw-bezel)] shadow-[0_24px_70px_rgba(0,0,0,0.8)] transition-[width,max-width,transform] duration-200 overflow-x-clip"
+          className={`relative min-h-[calc(100vh-190px)] shrink-0 hw-canvas rounded-b-2xl border border-[var(--hw-bezel)] shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-x-clip ${
+            resizing ? '' : 'transition-[width,max-width,transform] duration-200'
+          } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
         >
-          <div className="pt-7 px-2 pb-16">
+          {/* Floating live dimensions tooltip while dragging */}
+          {resizing && (
+            <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-cyan-400/70 bg-[#071924]/95 px-3 py-1.5 font-mono text-xs font-black text-[var(--hw-accent)] shadow-2xl">
+              {activeWidth}px × {viewportHeight !== null ? `${viewportHeight}px` : 'Auto'} · {vpLabel}
+            </div>
+          )}
+
+          {/* Left viewport resize grip */}
+          <div
+            onPointerDown={(e) => startResize(e, 'left')}
+            onDoubleClick={() => onViewportWidthChange(null)}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Redimensionar ancho del viewport desde la izquierda"
+            title="Arrastra para redimensionar · Doble clic para 100%"
+            className={`group absolute top-0 bottom-4 left-0 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
+              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
+            }`}
+          >
+            <span className="h-12 w-1 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
+          </div>
+
+          {/* Right viewport resize grip */}
+          <div
+            onPointerDown={(e) => startResize(e, 'right')}
+            onDoubleClick={() => onViewportWidthChange(null)}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Redimensionar ancho del viewport desde la derecha"
+            title="Arrastra para redimensionar · Doble clic para 100%"
+            className={`group absolute top-0 right-0 bottom-4 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
+              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
+            }`}
+          >
+            <span className="h-12 w-1 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
+          </div>
+
+          {/* Bottom viewport height resize grip */}
+          <div
+            onPointerDown={(e) => startResize(e, 'bottom')}
+            onDoubleClick={() => onViewportHeightChange(null)}
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Redimensionar alto del viewport"
+            title="Arrastra para cambiar alto · Doble clic para Auto"
+            className={`group absolute right-4 bottom-0 left-4 z-40 flex h-2.5 cursor-ns-resize touch-none items-center justify-center transition-colors ${
+              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
+            }`}
+          >
+            <span className="h-1 w-14 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
+          </div>
+
+          {/* Bottom-right corner resize grip */}
+          <div
+            onPointerDown={(e) => startResize(e, 'corner')}
+            title="Redimensionar ancho y alto del viewport"
+            aria-label="Redimensionar esquina del viewport"
+            className="absolute right-0 bottom-0 z-50 h-4 w-4 cursor-nwse-resize touch-none rounded-br-2xl bg-[linear-gradient(135deg,transparent_45%,rgba(34,211,238,0.65)_46%,rgba(34,211,238,0.65)_60%,transparent_61%,transparent_75%,rgba(34,211,238,0.85)_76%)]"
+          />
+
+          <div className="pt-7 px-3 pb-16">
             <StorefrontCatalogFilterProvider>
               <BuilderNodeRenderer
                 node={root}

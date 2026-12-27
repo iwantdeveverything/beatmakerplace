@@ -16,6 +16,7 @@ import { HwLed } from '../../../../components/hardware';
 import { ContentTab } from './inspector/ContentTab';
 import { StyleTab } from './inspector/StyleTab';
 import { MotionAdvancedTab } from './inspector/MotionAdvancedTab';
+import type { ActiveBoxLayer } from './inspector/BoxModelInspector';
 
 type InspectorTab = 'content' | 'style' | 'motion';
 
@@ -23,6 +24,9 @@ interface InspectorPanelProps {
   node: BuilderNode | null;
   viewport: ViewportMode;
   editScope: ResponsiveEditScope;
+  showBoxOverlay?: boolean;
+  onToggleBoxOverlay?: () => void;
+  onHoverBoxLayer?: (layer: ActiveBoxLayer) => void;
   onEditScopeChange: (scope: ResponsiveEditScope) => void;
   onUpdateProps: (patch: Record<string, unknown>) => void;
   onResetViewportProps: () => void;
@@ -40,6 +44,9 @@ export function InspectorPanel({
   node,
   viewport,
   editScope,
+  showBoxOverlay,
+  onToggleBoxOverlay,
+  onHoverBoxLayer,
   onEditScopeChange,
   onUpdateProps,
   onResetViewportProps,
@@ -311,6 +318,9 @@ export function InspectorPanel({
             onUpdateStyle={onUpdateStyle}
             onResetViewport={onResetViewport}
             onSyncStylesToAll={() => onSyncViewportToAll('styles')}
+            showBoxOverlay={showBoxOverlay}
+            onToggleBoxOverlay={onToggleBoxOverlay}
+            onHoverBoxLayer={onHoverBoxLayer}
           />
         )}
         {activeTab === 'motion' && (

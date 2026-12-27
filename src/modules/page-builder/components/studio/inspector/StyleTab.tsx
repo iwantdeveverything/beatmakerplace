@@ -15,6 +15,11 @@ import {
   getViewportLabel,
   resolveCascadedStyle,
 } from '../../renderer/style-resolver';
+import {
+  BoxModelInspector,
+  type ActiveBoxLayer,
+} from './BoxModelInspector';
+import { CssMeasureControl } from './CssMeasureControl';
 
 interface StyleTabProps {
   node: BuilderNode;
@@ -23,6 +28,9 @@ interface StyleTabProps {
   onUpdateStyle: (patch: Partial<StyleProperties>) => void;
   onResetViewport: () => void;
   onSyncStylesToAll: () => void;
+  showBoxOverlay?: boolean;
+  onToggleBoxOverlay?: () => void;
+  onHoverBoxLayer?: (layer: ActiveBoxLayer) => void;
 }
 
 const INPUT_CLS =
@@ -68,6 +76,9 @@ export function StyleTab({
   onUpdateStyle,
   onResetViewport,
   onSyncStylesToAll,
+  showBoxOverlay = false,
+  onToggleBoxOverlay,
+  onHoverBoxLayer,
 }: StyleTabProps) {
   const s = resolveCascadedStyle(node.styles, viewport);
   const vpLabel = getViewportLabel(viewport);
@@ -132,16 +143,13 @@ export function StyleTab({
           </select>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={LABEL_CLS}>Tamaño (px/rem)</label>
-            <input
-              type="text"
-              value={s.fontSize || ''}
-              onChange={(e) => onUpdateStyle({ fontSize: e.target.value || undefined })}
-              placeholder="16px"
-              className={INPUT_CLS}
-            />
-          </div>
+          <CssMeasureControl
+            label="Tamaño"
+            value={s.fontSize}
+            defaultUnit="px"
+            placeholder="16px"
+            onChange={(val) => onUpdateStyle({ fontSize: val })}
+          />
           <div>
             <label className={LABEL_CLS}>Peso</label>
             <select
@@ -374,16 +382,14 @@ export function StyleTab({
               <option value="flex-end" className="bg-[var(--hw-chassis-deep)]">Final</option>
             </select>
           </div>
-          <div>
-            <label className={LABEL_CLS}>Gap (px)</label>
-            <input
-              type="text"
-              value={s.gap || ''}
-              onChange={(e) => onUpdateStyle({ gap: e.target.value || undefined })}
-              placeholder="16px"
-              className={INPUT_CLS}
-            />
-          </div>
+          <CssMeasureControl
+            label="Gap"
+            value={s.gap}
+            defaultUnit="px"
+            allowAuto={false}
+            placeholder="16px"
+            onChange={(val) => onUpdateStyle({ gap: val })}
+          />
           <div>
             <label className={LABEL_CLS}>Columnas Grid (1–6)</label>
             <input
@@ -453,71 +459,43 @@ export function StyleTab({
       </details>
 
       {/* Box Model */}
-      <details className="space-y-2.5 border-b border-[var(--hw-bezel)] pb-3">
+      <details open className="space-y-3 border-b border-[var(--hw-bezel)] pb-3">
         <summary className="hw-label-silk cursor-pointer text-[10px] font-bold text-[var(--hw-accent)]">
-          Espaciado & Dimensiones
+          Box Model · Espaciado & Dimensiones
         </summary>
-        <div className="grid grid-cols-3 gap-1.5">
-          <div>
-            <label className={LABEL_CLS}>Ancho</label>
-            <input
-              type="text"
-              value={s.width || ''}
-              onChange={(e) => onUpdateStyle({ width: e.target.value || undefined })}
-              placeholder="100%"
-              className={INPUT_CLS}
-            />
-          </div>
-          <div>
-            <label className={LABEL_CLS}>Máx. Ancho</label>
-            <input
-              type="text"
-              value={s.maxWidth || ''}
-              onChange={(e) => onUpdateStyle({ maxWidth: e.target.value || undefined })}
-              placeholder="1280px"
-              className={INPUT_CLS}
-            />
-          </div>
-          <div>
-            <label className={LABEL_CLS}>Alt. Mín.</label>
-            <input
-              type="text"
-              value={s.minHeight || ''}
-              onChange={(e) => onUpdateStyle({ minHeight: e.target.value || undefined })}
-              placeholder="auto"
-              className={INPUT_CLS}
-            />
-          </div>
-        </div>
-        <div>
-          <span className={LABEL_CLS}>Padding (Arriba / Der / Abajo / Izq)</span>
-          <div className="grid grid-cols-4 gap-1">
-            {(['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const).map((k) => (
-              <input
-                key={k}
-                type="text"
-                value={s[k] || ''}
-                onChange={(e) => onUpdateStyle({ [k]: e.target.value || undefined })}
-                placeholder="0px"
-                className={`${INPUT_CLS} text-center font-mono text-[10px]`}
-              />
-            ))}
-          </div>
-        </div>
-        <div>
-          <span className={LABEL_CLS}>Margin (Arriba / Der / Abajo / Izq)</span>
-          <div className="grid grid-cols-4 gap-1">
-            {(['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const).map((k) => (
-              <input
-                key={k}
-                type="text"
-                value={s[k] || ''}
-                onChange={(e) => onUpdateStyle({ [k]: e.target.value || undefined })}
-                placeholder="0px"
-                className={`${INPUT_CLS} text-center font-mono text-[10px]`}
-              />
-            ))}
-          </div>
+
+        <BoxModelInspector
+          nodeId={node.id}
+          styles={s}
+          onUpdateStyle={onUpdateStyle}
+          showBoxOverlay={showBoxOverlay}
+          onToggleBoxOverlay={onToggleBoxOverlay}
+          onHoverBoxLayer={onHoverBoxLayer}
+        />
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <CssMeasureControl
+            label="Ancho"
+            value={s.width}
+            defaultUnit="%"
+            placeholder="100%"
+            onChange={(val) => onUpdateStyle({ width: val })}
+          />
+          <CssMeasureControl
+            label="Máx. Ancho"
+            value={s.maxWidth}
+            defaultUnit="px"
+            placeholder="1280px"
+            onChange={(val) => onUpdateStyle({ maxWidth: val })}
+          />
+          <CssMeasureControl
+            label="Alt. Mín."
+            value={s.minHeight}
+            defaultUnit="px"
+            placeholder="auto"
+            onChange={(val) => onUpdateStyle({ minHeight: val })}
+            className="col-span-2"
+          />
         </div>
       </details>
 
@@ -527,16 +505,14 @@ export function StyleTab({
           Bordes, Sombras & Efectos
         </summary>
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={LABEL_CLS}>Grosor borde</label>
-            <input
-              type="text"
-              value={s.borderWidth || ''}
-              onChange={(e) => onUpdateStyle({ borderWidth: e.target.value || undefined })}
-              placeholder="1px"
-              className={INPUT_CLS}
-            />
-          </div>
+          <CssMeasureControl
+            label="Grosor borde"
+            value={s.borderWidth}
+            defaultUnit="px"
+            allowAuto={false}
+            placeholder="1px"
+            onChange={(val) => onUpdateStyle({ borderWidth: val })}
+          />
           <div>
             <label className={LABEL_CLS}>Estilo borde</label>
             <select
@@ -565,16 +541,14 @@ export function StyleTab({
               className={INPUT_CLS}
             />
           </div>
-          <div>
-            <label className={LABEL_CLS}>Border Radius</label>
-            <input
-              type="text"
-              value={s.borderRadius || ''}
-              onChange={(e) => onUpdateStyle({ borderRadius: e.target.value || undefined })}
-              placeholder="16px"
-              className={INPUT_CLS}
-            />
-          </div>
+          <CssMeasureControl
+            label="Border Radius"
+            value={s.borderRadius}
+            defaultUnit="px"
+            allowAuto={false}
+            placeholder="16px"
+            onChange={(val) => onUpdateStyle({ borderRadius: val })}
+          />
         </div>
         <div>
           <label className={LABEL_CLS}>Sombra (preset)</label>
@@ -591,16 +565,14 @@ export function StyleTab({
           </select>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={LABEL_CLS}>Blur (glass)</label>
-            <input
-              type="text"
-              value={s.backdropBlur || ''}
-              onChange={(e) => onUpdateStyle({ backdropBlur: e.target.value || undefined })}
-              placeholder="12px"
-              className={INPUT_CLS}
-            />
-          </div>
+          <CssMeasureControl
+            label="Blur (glass)"
+            value={s.backdropBlur}
+            defaultUnit="px"
+            allowAuto={false}
+            placeholder="12px"
+            onChange={(val) => onUpdateStyle({ backdropBlur: val })}
+          />
           <div>
             <label className={LABEL_CLS}>
               Opacidad ({Math.round((s.opacity ?? 1) * 100)}%)

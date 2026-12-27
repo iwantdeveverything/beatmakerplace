@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowDown,
@@ -50,6 +50,8 @@ export interface EditorCanvasCallbacks {
   previewMode: boolean;
   replayNonce: number;
   previewExitNodeId: string | null;
+  showBoxOverlay?: boolean;
+  activeBoxLayer?: 'margin' | 'padding' | 'content' | null;
   onSelect: (nodeId: string) => void;
   onHover: (nodeId: string | null) => void;
   onMoveSibling: (nodeId: string, dir: 'up' | 'down') => void;
@@ -76,11 +78,222 @@ interface BuilderNodeRendererProps {
   editor?: EditorCanvasCallbacks;
 }
 
+function SelectedBoxModelOverlay({
+  targetRef,
+  activeLayer,
+  showAll,
+}: {
+  targetRef: React.RefObject<HTMLDivElement | null>;
+  activeLayer?: 'margin' | 'padding' | 'content' | null;
+  showAll?: boolean;
+}) {
+  const [box, setBox] = useState<{
+    mt: number;
+    mr: number;
+    mb: number;
+    ml: number;
+    pt: number;
+    pr: number;
+    pb: number;
+    pl: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const outer = targetRef.current;
+    if (!outer) return;
+
+    const measure = () => {
+      const outerCs = window.getComputedStyle(outer);
+      const motionWrap = outer.querySelector('.pb-motion-node') as HTMLElement | null;
+      const innerEl = (motionWrap?.firstElementChild ?? outer.firstElementChild) as HTMLElement | null;
+      const innerCs = innerEl ? window.getComputedStyle(innerEl) : outerCs;
+      const rackContent =
+        innerEl?.classList.contains('hw-rack')
+          ? (Array.from(innerEl.children).find(
+              (c) =>
+                !c.classList.contains('hw-trim') &&
+                !c.classList.contains('hw-screw')
+            ) as HTMLElement | undefined)
+          : undefined;
+      const padCs = rackContent ? window.getComputedStyle(rackContent) : innerCs;
+
+      const nextBox = {
+        mt: Math.round(parseFloat(outerCs.marginTop) || 0),
+        mr: Math.round(parseFloat(outerCs.marginRight) || 0),
+        mb: Math.round(parseFloat(outerCs.marginBottom) || 0),
+        ml: Math.round(parseFloat(outerCs.marginLeft) || 0),
+        pt: Math.round(parseFloat(padCs.paddingTop) || 0),
+        pr: Math.round(parseFloat(padCs.paddingRight) || 0),
+        pb: Math.round(parseFloat(padCs.paddingBottom) || 0),
+        pl: Math.round(parseFloat(padCs.paddingLeft) || 0),
+      };
+
+      setBox((prev) => {
+        if (
+          prev &&
+          prev.mt === nextBox.mt &&
+          prev.mr === nextBox.mr &&
+          prev.mb === nextBox.mb &&
+          prev.ml === nextBox.ml &&
+          prev.pt === nextBox.pt &&
+          prev.pr === nextBox.pr &&
+          prev.pb === nextBox.pb &&
+          prev.pl === nextBox.pl
+        ) {
+          return prev;
+        }
+        return nextBox;
+      });
+    };
+
+    measure();
+    const raf = window.requestAnimationFrame(measure);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => window.cancelAnimationFrame(raf);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  });
+
+  if (!box) return null;
+
+  const showMargin = showAll || activeLayer === 'margin';
+  const showPadding = showAll || activeLayer === 'padding';
+  const showContent = showAll || activeLayer === 'content';
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-40" aria-hidden="true">
+      {showMargin && (
+        <>
+          {box.mt > 0 && (
+            <div
+              style={{ height: box.mt, top: -box.mt }}
+              className="absolute right-0 left-0 flex items-center justify-center bg-amber-500/25 border-t border-dashed border-amber-400/70"
+            >
+              {box.mt >= 12 && (
+                <span className="rounded bg-amber-950/90 px-1 font-mono text-[8px] font-bold text-amber-300">
+                  {box.mt}px
+                </span>
+              )}
+            </div>
+          )}
+          {box.mb > 0 && (
+            <div
+              style={{ height: box.mb, bottom: -box.mb }}
+              className="absolute right-0 left-0 flex items-center justify-center bg-amber-500/25 border-b border-dashed border-amber-400/70"
+            >
+              {box.mb >= 12 && (
+                <span className="rounded bg-amber-950/90 px-1 font-mono text-[8px] font-bold text-amber-300">
+                  {box.mb}px
+                </span>
+              )}
+            </div>
+          )}
+          {box.ml > 0 && (
+            <div
+              style={{ width: box.ml, left: -box.ml }}
+              className="absolute top-0 bottom-0 flex items-center justify-center bg-amber-500/25 border-l border-dashed border-amber-400/70"
+            >
+              {box.ml >= 20 && (
+                <span className="rounded bg-amber-950/90 px-1 font-mono text-[8px] font-bold text-amber-300">
+                  {box.ml}
+                </span>
+              )}
+            </div>
+          )}
+          {box.mr > 0 && (
+            <div
+              style={{ width: box.mr, right: -box.mr }}
+              className="absolute top-0 bottom-0 flex items-center justify-center bg-amber-500/25 border-r border-dashed border-amber-400/70"
+            >
+              {box.mr >= 20 && (
+                <span className="rounded bg-amber-950/90 px-1 font-mono text-[8px] font-bold text-amber-300">
+                  {box.mr}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {showPadding && (
+        <>
+          {box.pt > 0 && (
+            <div
+              style={{ height: box.pt }}
+              className="absolute top-0 right-0 left-0 flex items-center justify-center bg-emerald-500/22 border-b border-dashed border-emerald-400/60"
+            >
+              {box.pt >= 12 && (
+                <span className="rounded bg-emerald-950/90 px-1 font-mono text-[8px] font-bold text-emerald-300">
+                  {box.pt}px
+                </span>
+              )}
+            </div>
+          )}
+          {box.pb > 0 && (
+            <div
+              style={{ height: box.pb }}
+              className="absolute right-0 bottom-0 left-0 flex items-center justify-center bg-emerald-500/22 border-t border-dashed border-emerald-400/60"
+            >
+              {box.pb >= 12 && (
+                <span className="rounded bg-emerald-950/90 px-1 font-mono text-[8px] font-bold text-emerald-300">
+                  {box.pb}px
+                </span>
+              )}
+            </div>
+          )}
+          {box.pl > 0 && (
+            <div
+              style={{ width: box.pl }}
+              className="absolute top-0 bottom-0 left-0 flex items-center justify-center bg-emerald-500/22 border-r border-dashed border-emerald-400/60"
+            >
+              {box.pl >= 20 && (
+                <span className="rounded bg-emerald-950/90 px-1 font-mono text-[8px] font-bold text-emerald-300">
+                  {box.pl}
+                </span>
+              )}
+            </div>
+          )}
+          {box.pr > 0 && (
+            <div
+              style={{ width: box.pr }}
+              className="absolute top-0 right-0 bottom-0 flex items-center justify-center bg-emerald-500/22 border-l border-dashed border-emerald-400/60"
+            >
+              {box.pr >= 20 && (
+                <span className="rounded bg-emerald-950/90 px-1 font-mono text-[8px] font-bold text-emerald-300">
+                  {box.pr}
+                </span>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {showContent && (
+        <div
+          style={{
+            top: box.pt,
+            right: box.pr,
+            bottom: box.pb,
+            left: box.pl,
+          }}
+          className="absolute rounded border border-cyan-400/50 bg-cyan-500/8"
+        />
+      )}
+    </div>
+  );
+}
+
 export function BuilderNodeRenderer({
   node,
   viewport,
   editor,
 }: BuilderNodeRendererProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [dropPos, setDropPos] = useState<'before' | 'after' | 'inside' | null>(null);
 
   const isEditorActive = Boolean(editor && !editor.previewMode);
@@ -491,6 +704,7 @@ export function BuilderNodeRenderer({
 
   return (
     <div
+      ref={wrapperRef}
       data-pb-node-id={node.id}
       style={outerCss}
       draggable={!isRoot && !node.locked}
@@ -598,6 +812,13 @@ export function BuilderNodeRenderer({
             </>
           )}
         </div>
+      )}
+      {isSelected && (editor.showBoxOverlay || editor.activeBoxLayer) && (
+        <SelectedBoxModelOverlay
+          targetRef={wrapperRef}
+          activeLayer={editor.activeBoxLayer}
+          showAll={editor.showBoxOverlay}
+        />
       )}
       {inner}
     </div>

@@ -72,6 +72,8 @@ import { NavigatorTreePanel } from './NavigatorTreePanel';
 import { HistoryPanel } from './HistoryPanel';
 import { StudioCanvas } from './StudioCanvas';
 import { InspectorPanel } from './InspectorPanel';
+import type { ActiveBoxLayer } from './inspector/BoxModelInspector';
+import { getViewportFromWidth } from '../renderer/style-resolver';
 
 type LeftTab = 'widgets' | 'layers' | 'history';
 type PendingAction =
@@ -95,6 +97,10 @@ export function BuilderStudio() {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('widgets');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [showBoxOverlay, setShowBoxOverlay] = useState(false);
+  const [activeBoxLayer, setActiveBoxLayer] = useState<ActiveBoxLayer>(null);
   const [editScope, setEditScope] = useState<ResponsiveEditScope>('cascade');
   const [canvasZoom, setCanvasZoom] = useState<CanvasZoom>('auto');
   const [panelsLayout, setPanelsLayout] = useState<StudioPanelsLayout>(() =>
@@ -263,6 +269,22 @@ export function BuilderStudio() {
   const handlePruneDisabledHistory = useCallback(() => {
     updateLedger(pruneDisabledHistoryEntries, false);
   }, [updateLedger]);
+
+  const handleViewportPresetChange = useCallback((nextVp: ViewportMode) => {
+    setViewport(nextVp);
+    if (nextVp === 'desktop') setViewportWidth(null);
+    else if (nextVp === 'tablet') setViewportWidth(768);
+    else setViewportWidth(390);
+  }, []);
+
+  const handleViewportWidthChange = useCallback((nextWidth: number | null) => {
+    setViewportWidth(nextWidth);
+    if (nextWidth === null) {
+      setViewport('desktop');
+    } else {
+      setViewport(getViewportFromWidth(nextWidth));
+    }
+  }, []);
 
   const openHistoryTab = useCallback(() => {
     setPreviewMode(false);
@@ -703,6 +725,8 @@ export function BuilderStudio() {
     previewMode,
     replayNonce,
     previewExitNodeId,
+    showBoxOverlay,
+    activeBoxLayer,
     onSelect: (id: string) => setSelectedNodeId(id),
     onHover: (id: string | null) => setHoveredNodeId(id),
     onMoveSibling: handleMoveSibling,
@@ -837,7 +861,7 @@ export function BuilderStudio() {
         onSelectPage={loadPage}
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
-        onViewportChange={setViewport}
+        onViewportChange={handleViewportPresetChange}
         onEditScopeChange={setEditScope}
         onCanvasZoomChange={setCanvasZoom}
         onToggleLeftPanel={toggleLeftPanel}
@@ -1016,7 +1040,13 @@ export function BuilderStudio() {
         <StudioCanvas
           root={currentTree}
           viewport={viewport}
+          viewportWidth={viewportWidth}
+          viewportHeight={viewportHeight}
           zoom={canvasZoom}
+          showBoxOverlay={showBoxOverlay}
+          onViewportWidthChange={handleViewportWidthChange}
+          onViewportHeightChange={setViewportHeight}
+          onToggleBoxOverlay={() => setShowBoxOverlay((v) => !v)}
           editor={editorCallbacks}
         />
 
@@ -1042,6 +1072,9 @@ export function BuilderStudio() {
               node={selectedNode}
               viewport={viewport}
               editScope={editScope}
+              showBoxOverlay={showBoxOverlay}
+              onToggleBoxOverlay={() => setShowBoxOverlay((v) => !v)}
+              onHoverBoxLayer={setActiveBoxLayer}
               onEditScopeChange={setEditScope}
               onUpdateProps={(patch) => {
                 if (!selectedNode) return;

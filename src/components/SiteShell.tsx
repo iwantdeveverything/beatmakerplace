@@ -2,6 +2,7 @@
 
 import React, { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
+import { useAuth } from '../modules/auth/context/AuthContext';
 import { usePageBuilder } from '../modules/page-builder/context/PageBuilderContext';
 import { getHeaderScrollBehavior } from '../modules/page-builder/domain/default-templates';
 import { StickyHeaderShell } from '../modules/page-builder/components/renderer/StickyHeaderShell';
@@ -14,6 +15,7 @@ import { GlobalLicenseDrawer } from './GlobalLicenseDrawer';
 
 function SiteShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const { getPublishedPage } = usePageBuilder();
 
   if (pathname?.startsWith('/admin/builder')) {
@@ -29,7 +31,7 @@ function SiteShellInner({ children }: { children: React.ReactNode }) {
     return (
       <>
         <div className="flex-1">{children}</div>
-        <GlobalBottomPlayer contextMode="admin" />
+        <GlobalBottomPlayer contextMode={user?.isAdmin ? 'admin' : 'storefront'} />
         <GlobalLicenseDrawer />
       </>
     );

@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePlayer } from '../../player/context/PlayerContext';
 import {
   TurnstileField,
   verifyTurnstileOrThrow,
@@ -29,6 +30,8 @@ export function LoginForm() {
     isCloudAuth,
     clearError,
   } = useAuth();
+  const { currentBeat, isPlayerMinimized } = usePlayer();
+  const hasExpandedBottomPlayer = Boolean(currentBeat) && !isPlayerMinimized;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
@@ -72,7 +75,11 @@ export function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-[82vh] flex-col items-center justify-center px-4 py-12">
+    <div
+      className={`flex min-h-[82vh] flex-col items-center justify-center px-4 ${
+        hasExpandedBottomPlayer ? 'pt-10 pb-40' : 'py-12'
+      }`}
+    >
       <div className="w-full max-w-md">
         <Link
           href="/"

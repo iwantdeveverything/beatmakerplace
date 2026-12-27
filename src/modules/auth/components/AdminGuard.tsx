@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePlayer } from '../../player/context/PlayerContext';
 import { LoginForm } from './LoginForm';
 import { HwButton, HwLed, HwRack, HwScreen } from '../../../components/hardware';
 
@@ -13,6 +14,8 @@ interface AdminGuardProps {
 
 export function AdminGuard({ children }: AdminGuardProps) {
   const { user, loading, logout } = useAuth();
+  const { currentBeat, isPlayerMinimized } = usePlayer();
+  const hasExpandedBottomPlayer = Boolean(currentBeat) && !isPlayerMinimized;
 
   if (loading) {
     return (
@@ -32,7 +35,11 @@ export function AdminGuard({ children }: AdminGuardProps) {
 
   if (!user.isAdmin) {
     return (
-      <div className="flex min-h-[78vh] items-center justify-center px-4 py-12">
+      <div
+        className={`flex min-h-[78vh] items-center justify-center px-4 ${
+          hasExpandedBottomPlayer ? 'pt-12 pb-40' : 'py-12'
+        }`}
+      >
         <HwRack trim screws className="w-full max-w-md space-y-5 p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/45 bg-rose-950/60 text-[var(--hw-rec)]">
             <ShieldAlert className="h-6 w-6" />

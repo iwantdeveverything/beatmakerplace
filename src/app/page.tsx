@@ -9,13 +9,17 @@ import { INITIAL_BEATS } from '../modules/beats/infrastructure/mock-beats.data';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
-import { HeroSection } from '../components/HeroSection';
+import { usePlayer } from '../modules/player/context/PlayerContext';
+import { HeroSection, TempoFilter } from '../components/HeroSection';
 import { BeatCard } from '../components/BeatCard';
-import { LicenseSelectModal } from '../components/LicenseSelectModal';
+import { BeatTrackRow } from '../components/BeatTrackRow';
+import { CustomBeatBriefForm } from '../components/CustomBeatBriefForm';
 import {
   Check,
   Heart,
   HelpCircle,
+  LayoutGrid,
+  ListMusic,
   MessageCircle,
   Music2,
   RefreshCw,
@@ -25,18 +29,22 @@ import {
 } from 'lucide-react';
 import { sanitizeWhatsAppPhone } from '../modules/settings/domain/store-settings.entity';
 
+type ViewMode = 'vinyl' | 'rack';
+
 export default function HomePage() {
   const { settings } = useStoreSettings();
   const { profile, favoriteBeatIds } = useCustomerProfile();
+  const { openLicenseModal } = usePlayer();
   const [beats, setBeats] = useState<Beat[]>(
     isSupabaseConfigured ? [] : INITIAL_BEATS
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('Todos');
+  const [tempoFilter, setTempoFilter] = useState<TempoFilter>('all');
   const [catalogMode, setCatalogMode] = useState<'all' | 'tastes' | 'favorites'>(
     'all'
   );
-  const [licensingBeat, setLicensingBeat] = useState<Beat | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('vinyl');
 
   const catalogUseCases = useMemo(
     () => new BeatCatalogUseCases(getBeatRepository()),
@@ -85,6 +93,10 @@ export default function HomePage() {
         selectedGenre === 'Todos' ||
         beat.genre.toLowerCase() === selectedGenre.toLowerCase();
 
+      if (tempoFilter === 'slow' && beat.bpm >= 100) return false;
+      if (tempoFilter === 'mid' && (beat.bpm < 100 || beat.bpm > 130)) return false;
+      if (tempoFilter === 'fast' && beat.bpm <= 130) return false;
+
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         q === '' ||
@@ -96,7 +108,20 @@ export default function HomePage() {
 
       return matchesGenre && matchesSearch;
     });
-  }, [beats, selectedGenre, searchQuery, catalogMode, favoriteBeatIds, profile]);
+  }, [beats, selectedGenre, tempoFilter, searchQuery, catalogMode, favoriteBeatIds, profile]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery) ||
+    selectedGenre !== 'Todos' ||
+    tempoFilter !== 'all' ||
+    catalogMode !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedGenre('Todos');
+    setTempoFilter('all');
+    setCatalogMode('all');
+  };
 
   const cleanPhone = sanitizeWhatsAppPhone(settings.whatsAppPhone);
 
@@ -109,6 +134,8 @@ export default function HomePage() {
         selectedGenre={selectedGenre}
         onGenreChange={setSelectedGenre}
         availableGenres={availableGenres}
+        tempoFilter={tempoFilter}
+        onTempoChange={setTempoFilter}
       />
 
       {/* Catalog Section */}
@@ -181,16 +208,44 @@ export default function HomePage() {
               <span>{profile ? 'Mi Perfil' : 'Crear Perfil'}</span>
             </Link>
 
-            {(searchQuery ||
-              selectedGenre !== 'Todos' ||
-              catalogMode !== 'all') && (
+            {/* View mode switcher: Vinyl Cards vs Rack List */}
+            <div
+              className="flex items-center gap-1 border-l border-[var(--hw-bezel)] pl-1.5"
+              role="group"
+              aria-label="Modo de vista del catálogo"
+            >
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedGenre('Todos');
-                  setCatalogMode('all');
-                }}
+                onClick={() => setViewMode('vinyl')}
+                aria-pressed={viewMode === 'vinyl'}
+                title="Vista de vinilos"
+                className={`hw-key flex h-8 w-8 items-center justify-center rounded-lg ${
+                  viewMode === 'vinyl'
+                    ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                    : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('rack')}
+                aria-pressed={viewMode === 'rack'}
+                title="Vista rack de pistas"
+                className={`hw-key flex h-8 w-8 items-center justify-center rounded-lg ${
+                  viewMode === 'rack'
+                    ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                    : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                }`}
+              >
+                <ListMusic className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
                 className="hw-key flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -200,21 +255,36 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Beats Grid */}
+        {/* Beats Grid / Rack List */}
         {filteredBeats.length > 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredBeats.map((beat) => (
-              <BeatCard
-                key={beat.id}
-                beat={beat}
-                playlist={filteredBeats}
-                whatsAppPhone={settings.whatsAppPhone}
-                currencySymbol={settings.currencySymbol}
-                brandName={settings.brandName}
-                onSelectLicense={(chosenBeat) => setLicensingBeat(chosenBeat)}
-              />
-            ))}
-          </div>
+          viewMode === 'rack' ? (
+            <div className="mt-6 space-y-2.5">
+              {filteredBeats.map((beat, index) => (
+                <BeatTrackRow
+                  key={beat.id}
+                  beat={beat}
+                  index={index}
+                  playlist={filteredBeats}
+                  currencySymbol={settings.currencySymbol}
+                  onSelectLicense={openLicenseModal}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredBeats.map((beat) => (
+                <BeatCard
+                  key={beat.id}
+                  beat={beat}
+                  playlist={filteredBeats}
+                  whatsAppPhone={settings.whatsAppPhone}
+                  currencySymbol={settings.currencySymbol}
+                  brandName={settings.brandName}
+                  onSelectLicense={openLicenseModal}
+                />
+              ))}
+            </div>
+          )
         ) : (
           <div className="hw-rack mt-10 flex flex-col items-center justify-center rounded-2xl p-12 text-center">
             <div className="hw-well flex h-16 w-16 items-center justify-center rounded-2xl text-[var(--hw-accent)]">
@@ -224,15 +294,11 @@ export default function HomePage() {
               No se encontraron beats
             </h3>
             <p className="mt-1 text-sm text-[var(--hw-ink-muted)]">
-              Probá con otro término de búsqueda o seleccioná otro género musical.
+              Prueba con otro término de búsqueda o selecciona otro género musical.
             </p>
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedGenre('Todos');
-                setCatalogMode('all');
-              }}
+              onClick={resetFilters}
               className="hw-key-accent mt-5 rounded-xl px-4 py-2 text-xs font-extrabold"
             >
               Restablecer filtros
@@ -256,7 +322,7 @@ export default function HomePage() {
               Licencias y Derechos de Uso
             </h2>
             <p className="mt-2 text-sm text-[var(--hw-ink-muted)]">
-              Cada instrumental de {settings.brandName} puede licenciarse según la etapa de tu proyecto. Seleccioná cualquier beat del catálogo para ver su cotización exacta.
+              Cada instrumental de {settings.brandName} puede licenciarse según la etapa de tu proyecto. Selecciona cualquier beat del catálogo para ver su cotización exacta.
             </p>
           </div>
 
@@ -353,7 +419,7 @@ export default function HomePage() {
           <div className="border-t border-[var(--hw-bezel)] pt-14">
             <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--hw-accent)]">
               <HelpCircle className="h-4 w-4" />
-              <span>Resolvé tus dudas antes de grabar</span>
+              <span>Resuelve tus dudas antes de grabar</span>
             </div>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--hw-ink)]">
               Preguntas Frecuentes sobre Licencias y Entregas
@@ -381,12 +447,12 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* License Selection Modal */}
-      <LicenseSelectModal
-        beat={licensingBeat}
-        settings={settings}
-        onClose={() => setLicensingBeat(null)}
-      />
+      {/* Custom Beat Brief Section */}
+      <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-20">
+        <div className="border-t border-[var(--hw-bezel)] pt-14">
+          <CustomBeatBriefForm />
+        </div>
+      </section>
     </main>
   );
 }

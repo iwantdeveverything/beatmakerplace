@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Flame, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Flame, Gauge, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 import { usePlayer } from '../modules/player/context/PlayerContext';
 import {
@@ -12,12 +12,23 @@ import {
   HwVuMeter,
 } from './hardware';
 
+export type TempoFilter = 'all' | 'slow' | 'mid' | 'fast';
+
+const TEMPO_OPTIONS: Array<{ id: TempoFilter; label: string }> = [
+  { id: 'all', label: 'Todos BPM' },
+  { id: 'slow', label: '< 100' },
+  { id: 'mid', label: '100–130' },
+  { id: 'fast', label: '> 130' },
+];
+
 interface HeroSectionProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   selectedGenre: string;
   onGenreChange: (genre: string) => void;
   availableGenres: string[];
+  tempoFilter: TempoFilter;
+  onTempoChange: (tempo: TempoFilter) => void;
 }
 
 interface MeterState {
@@ -44,6 +55,8 @@ export function HeroSection({
   selectedGenre,
   onGenreChange,
   availableGenres,
+  tempoFilter,
+  onTempoChange,
 }: HeroSectionProps) {
   const { settings } = useStoreSettings();
   const { currentBeat, isPlaying, volume, isMuted } = usePlayer();
@@ -135,8 +148,8 @@ export function HeroSection({
               )}
             </div>
 
-            {/* Genre Filter Keycap Bank */}
-            <div className="space-y-2">
+            {/* Genre & Tempo Filter Keycap Bank */}
+            <div className="space-y-2.5">
               <div className="flex items-center gap-1.5 hw-label-silk">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
                 <span>Banco de Géneros</span>
@@ -158,6 +171,32 @@ export function HeroSection({
                     >
                       <HwLed state={isSelected ? 'on' : 'off'} size="sm" />
                       <span>{genre}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="hw-label-silk mr-1 inline-flex items-center gap-1 text-[10px]">
+                  <Gauge className="h-3 w-3 text-[var(--hw-accent-2)]" />
+                  <span>Tempo</span>
+                </span>
+                {TEMPO_OPTIONS.map((opt) => {
+                  const isSelected = tempoFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onTempoChange(opt.id)}
+                      aria-pressed={isSelected}
+                      className={`hw-key inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold ${
+                        isSelected
+                          ? 'is-down border-[rgba(244,63,94,0.68)] text-rose-300'
+                          : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                      }`}
+                    >
+                      <HwLed state={isSelected ? 'rec' : 'off'} size="sm" />
+                      <span>{opt.label}</span>
                     </button>
                   );
                 })}
@@ -226,7 +265,7 @@ export function HeroSection({
                   <span className="block truncate opacity-75">
                     {currentBeat
                       ? `${currentBeat.producer} · ${currentBeat.genre}`
-                      : `Elegí un beat de ${settings.brandName}`}
+                      : `Elige un beat de ${settings.brandName}`}
                   </span>
                 </div>
                 <span className="shrink-0 font-mono font-bold opacity-90">

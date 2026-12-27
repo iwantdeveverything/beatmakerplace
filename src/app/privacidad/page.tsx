@@ -31,7 +31,7 @@ export default function PrivacidadPage() {
             Política de Privacidad y Uso de Cookies
           </h1>
           <p className="text-sm text-[var(--hw-ink-muted)]">
-            En <strong className="text-[var(--hw-ink)]">{settings.brandName}</strong> cuidamos tus datos personales y tu experiencia de navegación. Desde esta página podés revisar y cambiar tus preferencias de cookies en cualquier momento.
+            En <strong className="text-[var(--hw-ink)]">{settings.brandName}</strong> cuidamos tus datos personales y tu experiencia de navegación. Desde esta página puedes revisar y cambiar tus preferencias de cookies en cualquier momento.
           </p>
         </div>
       </HwRack>
@@ -50,7 +50,7 @@ export default function PrivacidadPage() {
               <p className="text-xs text-[var(--hw-ink-muted)]">
                 {consent.decided
                   ? 'Preferencias guardadas en este navegador.'
-                  : 'Actualmente navegás solo con las cookies esenciales activas.'}
+                  : 'Actualmente navegas solo con las cookies esenciales activas.'}
               </p>
             </div>
           </div>
@@ -149,7 +149,7 @@ export default function PrivacidadPage() {
             1. Funcionamiento del Reproductor y Favoritos
           </h3>
           <p className="text-[var(--hw-ink-muted)]">
-            Para que puedas escuchar beats sin interrupciones mientras recorrés el catálogo y guardar tu selección de instrumentales favoritas, almacenamos tus preferencias directamente en tu navegador y en tu perfil de artista si decidís registrarte.
+            Para que puedas escuchar beats sin interrupciones mientras recorres el catálogo y guardar tu selección de instrumentales favoritas, almacenamos tus preferencias directamente en tu navegador y en tu perfil de artista si decides registrarte.
           </p>
         </HwRack>
 
@@ -158,7 +158,7 @@ export default function PrivacidadPage() {
             2. Uso de Datos de Perfil y Comunidad
           </h3>
           <p className="text-[var(--hw-ink-muted)]">
-            Si creás un perfil de artista en {settings.brandName}, tenés control total sobre tu información: podés elegir qué géneros te gustan y decidir con un interruptor si querés compartir tu tarjeta artística y tus redes sociales en la sección de Comunidad o mantener tu perfil privado.
+            Si creas un perfil de artista en {settings.brandName}, tienes control total sobre tu información: puedes elegir qué géneros te gustan y decidir con un interruptor si quieres compartir tu tarjeta artística y tus redes sociales en la sección de Comunidad o mantener tu perfil privado.
           </p>
         </HwRack>
 
@@ -168,6 +168,15 @@ export default function PrivacidadPage() {
           </h3>
           <p className="text-[var(--hw-ink-muted)]">
             Las adquisiciones de licencias se coordinan de forma directa con {settings.producerName} vía WhatsApp para brindarte atención personalizada y entrega inmediata de los archivos de estudio y su contrato correspondiente.
+          </p>
+        </HwRack>
+
+        <HwRack interactive className="p-6 space-y-2">
+          <h3 className="text-sm font-extrabold text-[var(--hw-ink)]">
+            4. Protección Antispam y Seguridad (Cloudflare Turnstile)
+          </h3>
+          <p className="text-[var(--hw-ink-muted)]">
+            Los formularios sensibles (inicio de sesión, registro, edición de perfil, briefs personalizados y panel de administración) están protegidos con verificación del lado del servidor mediante Cloudflare Turnstile para prevenir abusos automatizados sin rastrearte con fines publicitarios.
           </p>
         </HwRack>
       </section>

@@ -38,7 +38,11 @@ import { BeatCatalogUseCases } from '../../modules/beats/application/beats.use-c
 import { INITIAL_BEATS } from '../../modules/beats/infrastructure/mock-beats.data';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { BeatCard } from '../../components/BeatCard';
-import { LicenseSelectModal } from '../../components/LicenseSelectModal';
+import { usePlayer } from '../../modules/player/context/PlayerContext';
+import {
+  TurnstileField,
+  verifyTurnstileOrThrow,
+} from '../../modules/security/components/TurnstileField';
 
 type AuthMode = 'register' | 'login';
 
@@ -60,19 +64,26 @@ export default function CustomerProfilePage() {
     updateProfile,
   } = useCustomerProfile();
   const { settings } = useStoreSettings();
+  const { openLicenseModal } = usePlayer();
 
   // Auth form states
   const [authMode, setAuthMode] = useState<AuthMode>('register');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authTurnstileToken, setAuthTurnstileToken] = useState('');
+  const [authTurnstileResetKey, setAuthTurnstileResetKey] = useState(0);
   const [submittingAuth, setSubmittingAuth] = useState(false);
+
+  // Profile form Turnstile state
+  const [profileTurnstileToken, setProfileTurnstileToken] = useState('');
+  const [profileTurnstileResetKey, setProfileTurnstileResetKey] = useState(0);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Catalog beats for Favorites & Recommendations
   const [beats, setBeats] = useState<Beat[]>(
     isSupabaseConfigured ? [] : INITIAL_BEATS
   );
-  const [licensingBeat, setLicensingBeat] = useState<Beat | null>(null);
 
   // Profile editor draft states
   const [draft, setDraft] = useState<Partial<CustomerProfile> | null>(null);
@@ -137,19 +148,26 @@ export default function CustomerProfilePage() {
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingAuth || authLoading) return;
+    setSaveError(null);
     setSubmittingAuth(true);
+    const action = authMode === 'register' ? 'customer_register' : 'customer_login';
     try {
+      await verifyTurnstileOrThrow(authTurnstileToken, action);
+
       if (authMode === 'register') {
         await registerWithEmail(authEmail, authPassword, authName);
-        showToast('¡Cuenta de artista creada! Ya podés personalizar tus gustos y redes.');
+        showToast('Cuenta de artista creada. Ya puedes personalizar tu perfil y tus redes.');
       } else {
         await loginWithEmail(authEmail, authPassword);
-        showToast('¡Bienvenido de nuevo a tu perfil!');
+        showToast('Bienvenido de nuevo a tu perfil.');
       }
-    } catch {
-      // surfaced via authError
+    } catch (err) {
+      if (err instanceof Error && !authError) {
+        setSaveError(err.message);
+      }
     } finally {
       setSubmittingAuth(false);
+      setAuthTurnstileResetKey((prev) => prev + 1);
     }
   };
 
@@ -197,8 +215,12 @@ export default function CustomerProfilePage() {
 
   const handleSaveProfileForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeProfile) return;
+    if (!activeProfile || savingProfile) return;
+    setSaveError(null);
+    setSavingProfile(true);
     try {
+      await verifyTurnstileOrThrow(profileTurnstileToken, 'profile_save');
+
       await updateProfile({
         displayName: activeProfile.displayName,
         handle: activeProfile.handle,
@@ -208,11 +230,14 @@ export default function CustomerProfilePage() {
         isPublicProfile: activeProfile.isPublicProfile,
       });
       setDraft(null);
-      showToast('¡Tu perfil y redes sociales se guardaron exitosamente!');
+      showToast('Tu perfil y redes sociales se guardaron correctamente.');
     } catch (err) {
       setSaveError(
         err instanceof Error ? err.message : 'Error al guardar tu perfil'
       );
+    } finally {
+      setSavingProfile(false);
+      setProfileTurnstileResetKey((prev) => prev + 1);
     }
   };
 
@@ -230,10 +255,10 @@ export default function CustomerProfilePage() {
         await navigator.clipboard.writeText(shareUrl);
         showToast(`Link de perfil copiado: ${shareUrl}`);
       } else {
-        showToast(`Compartí tu perfil: ${shareUrl}`);
+        showToast(`Comparte tu perfil: ${shareUrl}`);
       }
     } catch {
-      showToast(`Compartí tu perfil: ${shareUrl}`);
+      showToast(`Comparte tu perfil: ${shareUrl}`);
     }
   };
 
@@ -279,41 +304,41 @@ export default function CustomerProfilePage() {
             </span>
 
             <h1 className="text-3xl font-black tracking-tight text-[var(--hw-ink)] sm:text-5xl">
-              Creá tu Perfil de Artista, guardá tus Beats Favoritos y compartí tus Redes
+              Crea tu Perfil de Artista, guarda tus Beats Favoritos y comparte tus Redes
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--hw-ink-muted)] leading-relaxed">
-              Registrate gratis en segundos para armar tu lista de instrumentales favoritas, elegir tus géneros musicales preferidos y publicar tu tarjeta de artista con enlaces a tu Spotify, Instagram, YouTube y TikTok.
+              Regístrate gratis en segundos para armar tu lista de instrumentales favoritas, elegir tus géneros musicales preferidos y publicar tu tarjeta de artista con enlaces a tu Spotify, Instagram, YouTube y TikTok.
             </p>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
               <div className="hw-rack hw-rack-interactive rounded-2xl p-5 space-y-2">
                 <Music className="h-5 w-5 text-[var(--hw-accent)]" />
                 <h2 className="text-sm font-extrabold text-[var(--hw-ink)]">
-                  Elegí tus Gustos
+                  Elige tus Gustos
                 </h2>
                 <p className="text-xs text-[var(--hw-ink-muted)]">
-                  Seleccioná tus géneros y vibes favoritas (Trap, Drill, Boom Bap, R&B, Reggaeton) para filtrar el catálogo a tu medida.
+                  Selecciona tus géneros y vibes favoritas (Trap, Drill, Boom Bap, R&B, Reggaeton) para filtrar el catálogo a tu medida.
                 </p>
               </div>
 
               <div className="hw-rack hw-rack-interactive rounded-2xl p-5 space-y-2">
                 <Heart className="h-5 w-5 text-rose-400" />
                 <h2 className="text-sm font-extrabold text-[var(--hw-ink)]">
-                  Marcá tus Favoritos
+                  Marca tus Favoritos
                 </h2>
                 <p className="text-xs text-[var(--hw-ink-muted)]">
-                  Guardá con un corazón todos los beats que te inspiren para escucharlos en tu sesión de grabación y licenciarlos cuando quieras.
+                  Guarda con un corazón todos los beats que te inspiren para escucharlos en tu sesión de grabación y licenciarlos cuando quieras.
                 </p>
               </div>
 
               <div className="hw-rack hw-rack-interactive rounded-2xl p-5 space-y-2">
                 <Share2 className="h-5 w-5 text-teal-400" />
                 <h2 className="text-sm font-extrabold text-[var(--hw-ink)]">
-                  Compartí tus Redes
+                  Comparte tus Redes
                 </h2>
                 <p className="text-xs text-[var(--hw-ink-muted)]">
-                  Mostrá tu Instagram, Spotify, YouTube y TikTok en la comunidad de {settings.brandName} para conectar con productores y otros artistas.
+                  Muestra tu Instagram, Spotify, YouTube y TikTok en la comunidad de {settings.brandName} para conectar con productores y otros artistas.
                 </p>
               </div>
             </div>
@@ -329,7 +354,7 @@ export default function CustomerProfilePage() {
                     </h3>
                   </div>
                   <span className="text-xs text-zinc-400">
-                    Registrate para guardarlos en tu cuenta permanente
+                    Regístrate para guardarlos en tu cuenta permanente
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -341,7 +366,7 @@ export default function CustomerProfilePage() {
                       whatsAppPhone={settings.whatsAppPhone}
                       currencySymbol={settings.currencySymbol}
                       brandName={settings.brandName}
-                      onSelectLicense={(b) => setLicensingBeat(b)}
+                      onSelectLicense={openLicenseModal}
                     />
                   ))}
                 </div>
@@ -444,6 +469,12 @@ export default function CustomerProfilePage() {
                   />
                 </div>
               </div>
+
+              <TurnstileField
+                action={authMode === 'register' ? 'customer_register' : 'customer_login'}
+                onTokenChange={setAuthTurnstileToken}
+                resetKey={authTurnstileResetKey}
+              />
 
               <button
                 type="submit"
@@ -566,10 +597,10 @@ export default function CustomerProfilePage() {
                   Preferencias Musicales
                 </span>
                 <h2 className="mt-1 text-xl font-bold text-white">
-                  Elegí tus Gustos y Sonidos
+                  Elige tus Gustos y Sonidos
                 </h2>
                 <p className="mt-1 text-xs text-zinc-400">
-                  Seleccioná los géneros y climas que buscás para tus canciones. Se guardan al instante y personalizan tus recomendaciones.
+                  Selecciona los géneros y climas que buscas para tus canciones. Se guardan al instante y personalizan tus recomendaciones.
                 </p>
               </div>
 
@@ -635,10 +666,10 @@ export default function CustomerProfilePage() {
                   Identidad & Redes Sociales
                 </span>
                 <h2 className="mt-1 text-xl font-bold text-white">
-                  Compartí tus Redes y tu Proyecto Musical
+                  Comparte tus Redes y tu Proyecto Musical
                 </h2>
                 <p className="mt-1 text-xs text-zinc-400">
-                  Completá tus redes para que el productor y otros artistas puedan escuchar tus temas y conectar con vos.
+                  Completa tus redes para que el productor y otros artistas puedan escuchar tus temas y conectar contigo.
                 </p>
               </div>
 
@@ -712,7 +743,7 @@ export default function CustomerProfilePage() {
                   onChange={(e) =>
                     setDraft({ ...(draft || {}), bio: e.target.value })
                   }
-                  placeholder="Contá qué estilo hacés, en qué ciudad estás y qué tipo de beats buscás..."
+                  placeholder="Cuenta qué estilo haces, en qué ciudad estás y qué tipo de beats buscas..."
                   className="mt-1.5 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
                 />
               </div>
@@ -810,6 +841,12 @@ export default function CustomerProfilePage() {
                 </div>
               </div>
 
+              <TurnstileField
+                action="profile_save"
+                onTokenChange={setProfileTurnstileToken}
+                resetKey={profileTurnstileResetKey}
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-zinc-800">
                 <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
                   <input
@@ -830,9 +867,10 @@ export default function CustomerProfilePage() {
 
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+                  disabled={savingProfile}
+                  className="hw-key-accent rounded-xl px-5 py-2.5 text-xs font-extrabold disabled:opacity-50"
                 >
-                  Guardar Perfil y Redes
+                  {savingProfile ? 'Guardando...' : 'Guardar Perfil y Redes'}
                 </button>
               </div>
             </form>
@@ -865,7 +903,7 @@ export default function CustomerProfilePage() {
                     whatsAppPhone={settings.whatsAppPhone}
                     currencySymbol={settings.currencySymbol}
                     brandName={settings.brandName}
-                    onSelectLicense={(b) => setLicensingBeat(b)}
+                    onSelectLicense={openLicenseModal}
                   />
                 ))}
               </div>
@@ -876,7 +914,7 @@ export default function CustomerProfilePage() {
                   Todavía no marcaste beats como favoritos
                 </p>
                 <p className="text-xs text-zinc-500">
-                  Tocá el ícono del corazón (♥) en cualquier beat de las recomendaciones de abajo o en el catálogo principal.
+                  Toca el ícono del corazón (♥) en cualquier beat de las recomendaciones de abajo o en el catálogo principal.
                 </p>
               </div>
             )}
@@ -906,7 +944,7 @@ export default function CustomerProfilePage() {
                   whatsAppPhone={settings.whatsAppPhone}
                   currencySymbol={settings.currencySymbol}
                   brandName={settings.brandName}
-                  onSelectLicense={(b) => setLicensingBeat(b)}
+                  onSelectLicense={openLicenseModal}
                 />
               ))}
             </div>
@@ -926,7 +964,7 @@ export default function CustomerProfilePage() {
               Comunidad de Artistas y Clientes en {settings.brandName}
             </h2>
             <p className="text-xs text-[var(--hw-ink-muted)]">
-              Conocé qué géneros escuchan otros artistas de la plataforma y visitá sus redes sociales oficiales.
+              Conoce qué géneros escuchan otros artistas de la plataforma y visita sus redes sociales oficiales.
             </p>
           </div>
         </div>
@@ -1016,12 +1054,6 @@ export default function CustomerProfilePage() {
           ))}
         </div>
       </section>
-
-      <LicenseSelectModal
-        beat={licensingBeat}
-        settings={settings}
-        onClose={() => setLicensingBeat(null)}
-      />
     </main>
   );
 }

@@ -3,9 +3,16 @@ export interface SupabaseEnvConfig {
   publishableKey: string;
 }
 
+export interface TurnstileEnvConfig {
+  siteKey: string;
+  isConfigured: boolean;
+  hostnames: string[];
+}
+
 export interface ResolvedEnvConfig {
   supabase: SupabaseEnvConfig;
   isSupabaseConfigured: boolean;
+  turnstile: TurnstileEnvConfig;
   mode: 'cloud-supabase' | 'local-fallback';
   defaultWhatsApp: string;
   defaultBrandName: string;
@@ -17,11 +24,20 @@ export interface EnvValidationReport {
   configuredKeys: string[];
   placeholderKeys: string[];
   missingKeys: string[];
+  optionalConfiguredKeys: string[];
+  optionalPlaceholderKeys: string[];
+  optionalMissingKeys: string[];
 }
 
 export const REQUIRED_SUPABASE_KEYS = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+] as const;
+
+export const OPTIONAL_TURNSTILE_KEYS = [
+  'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
+  'TURNSTILE_SECRET_KEY',
+  'TURNSTILE_HOSTNAMES',
 ] as const;
 
 const PLACEHOLDER_PATTERNS = [
@@ -30,6 +46,7 @@ const PLACEHOLDER_PATTERNS = [
   /your_project_id/i,
   /your-project\.supabase\.co/i,
   /your_supabase_/i,
+  /your_turnstile_/i,
   /sb_publishable_your_key_here/i,
   /your_api_key/i,
   /^todo/i,
@@ -69,6 +86,14 @@ export function resolveEnvConfig(
     sanitizeEnvValue(rawEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
   const isSupabaseConfigured = Boolean(url && publishableKey);
+  const turnstileSiteKey = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const turnstileSecretKey =
+    sanitizeEnvValue(rawEnv.TURNSTILE_SECRET_KEY) ||
+    sanitizeEnvValue(rawEnv.TURNSTILE_SECRET);
+  const turnstileHostnames = (rawEnv.TURNSTILE_HOSTNAMES ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter((h) => Boolean(h) && !isPlaceholderValue(h));
 
   return {
     supabase: {
@@ -76,6 +101,11 @@ export function resolveEnvConfig(
       publishableKey,
     },
     isSupabaseConfigured,
+    turnstile: {
+      siteKey: turnstileSiteKey,
+      isConfigured: Boolean(turnstileSiteKey && turnstileSecretKey),
+      hostnames: turnstileHostnames,
+    },
     mode: isSupabaseConfigured ? 'cloud-supabase' : 'local-fallback',
     defaultWhatsApp:
       sanitizeEnvValue(rawEnv.NEXT_PUBLIC_DEFAULT_WHATSAPP) || '521234567890',
@@ -93,6 +123,9 @@ export function validateEnvMap(
   const configuredKeys: string[] = [];
   const placeholderKeys: string[] = [];
   const missingKeys: string[] = [];
+  const optionalConfiguredKeys: string[] = [];
+  const optionalPlaceholderKeys: string[] = [];
+  const optionalMissingKeys: string[] = [];
 
   for (const key of REQUIRED_SUPABASE_KEYS) {
     const val = rawEnv[key];
@@ -105,6 +138,17 @@ export function validateEnvMap(
     }
   }
 
+  for (const key of OPTIONAL_TURNSTILE_KEYS) {
+    const val = rawEnv[key];
+    if (!val || val.trim() === '') {
+      optionalMissingKeys.push(key);
+    } else if (isPlaceholderValue(val)) {
+      optionalPlaceholderKeys.push(key);
+    } else {
+      optionalConfiguredKeys.push(key);
+    }
+  }
+
   const resolved = resolveEnvConfig(rawEnv);
 
   return {
@@ -113,6 +157,9 @@ export function validateEnvMap(
     configuredKeys,
     placeholderKeys,
     missingKeys,
+    optionalConfiguredKeys,
+    optionalPlaceholderKeys,
+    optionalMissingKeys,
   };
 }
 

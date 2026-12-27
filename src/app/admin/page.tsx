@@ -22,6 +22,10 @@ import {
 import { YouTubeIcon } from '../../components/icons/YouTubeIcon';
 import { HwLed, HwRack, HwScreen } from '../../components/hardware';
 import {
+  TurnstileField,
+  verifyTurnstileOrThrow,
+} from '../../modules/security/components/TurnstileField';
+import {
   ArrowLeft,
   PlusCircle,
   Play,
@@ -90,8 +94,24 @@ function AdminDashboard() {
   const [loading, setLoading] = useState<boolean>(true);
   const [importingUrl, setImportingUrl] = useState<string>('');
   const [isImporting, setIsImporting] = useState<boolean>(false);
+  const [isSavingBeat, setIsSavingBeat] = useState<boolean>(false);
+  const [isSavingBranding, setIsSavingBranding] = useState<boolean>(false);
+  const [isSavingLicenses, setIsSavingLicenses] = useState<boolean>(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Per-form Turnstile states
+  const [importToken, setImportToken] = useState('');
+  const [importResetKey, setImportResetKey] = useState(0);
+
+  const [beatToken, setBeatToken] = useState('');
+  const [beatResetKey, setBeatResetKey] = useState(0);
+
+  const [brandingToken, setBrandingToken] = useState('');
+  const [brandingResetKey, setBrandingResetKey] = useState(0);
+
+  const [licensesToken, setLicensesToken] = useState('');
+  const [licensesResetKey, setLicensesResetKey] = useState(0);
 
   // Beat Form State (Create + Edit)
   const [editingBeatId, setEditingBeatId] = useState<string | null>(null);
@@ -216,10 +236,11 @@ function AdminDashboard() {
 
   const handleImportYouTube = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!importingUrl.trim()) return;
+    if (!importingUrl.trim() || isImporting) return;
 
     setIsImporting(true);
     try {
+      await verifyTurnstileOrThrow(importToken, 'admin_youtube_import');
       const meta = await fetchYouTubeMetadata(importingUrl.trim());
       if (meta) {
         setYoutubeVideoId(meta.videoId);
@@ -228,15 +249,19 @@ function AdminDashboard() {
         setCoverUrl(meta.thumbnailUrl);
         if (meta.suggestedBpm) setBpm(meta.suggestedBpm);
         if (meta.suggestedKey) setMusicalKey(meta.suggestedKey);
-        showToast('Metadata de YouTube importada automáticamente');
+        showToast('Metadata de YouTube importada automáticamente.');
       } else {
-        showError('No se pudo reconocer una URL válida de YouTube.');
+        showError('No se pudo reconocer un enlace válido de YouTube.');
       }
     } catch (err) {
-      console.error(err);
-      showError('Error al consultar el video de YouTube.');
+      showError(
+        err instanceof Error
+          ? err.message
+          : 'Error al consultar el video de YouTube.'
+      );
     } finally {
       setIsImporting(false);
+      setImportResetKey((prev) => prev + 1);
     }
   };
 
@@ -249,13 +274,16 @@ function AdminDashboard() {
 
   const handleSaveBeat = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingBeat) return;
 
     const tags = tagsInput
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
 
+    setIsSavingBeat(true);
     try {
+      await verifyTurnstileOrThrow(beatToken, 'admin_beat_save');
       await catalogUseCases.upsertBeat({
         id: editingBeatId || undefined,
         title,
@@ -282,40 +310,47 @@ function AdminDashboard() {
       resetBeatForm();
       showToast(
         wasEditing
-          ? '¡Cambios guardados en el beat exitosamente!'
-          : '¡Beat publicado exitosamente en tu catálogo!'
+          ? 'Cambios guardados en el instrumental.'
+          : 'Instrumental publicado en tu catálogo.'
       );
     } catch (err) {
-      console.error('Error saving beat:', err);
       showError(
-        err instanceof Error ? err.message : 'Hubo un error al guardar el beat.'
+        err instanceof Error
+          ? err.message
+          : 'Ocurrió un error al guardar el instrumental.'
       );
+    } finally {
+      setIsSavingBeat(false);
+      setBeatResetKey((prev) => prev + 1);
     }
   };
 
   const handleDeleteBeat = async (id: string, beatTitle: string) => {
-    if (confirm(`¿Estás seguro de que querés eliminar "${beatTitle}"?`)) {
+    if (confirm(`¿Estás seguro de que quieres eliminar "${beatTitle}"?`)) {
       try {
         await catalogUseCases.deleteBeat(id);
         await loadBeats();
         if (editingBeatId === id) {
           resetBeatForm();
         }
-        showToast('Beat eliminado del catálogo.');
+        showToast('Instrumental eliminado del catálogo.');
       } catch (err) {
         console.error(err);
-        showError('Error al eliminar el beat.');
+        showError('Error al eliminar el instrumental.');
       }
     }
   };
 
-  const handleSaveStoreSettings = async (e: React.FormEvent) => {
+  const handleSaveBrandingSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingBranding) return;
+    setIsSavingBranding(true);
     try {
+      await verifyTurnstileOrThrow(brandingToken, 'admin_branding_save');
       const saved = await updateSettings(currentStoreDraft);
       setStoreDraft(saved);
       showToast(
-        '¡Configuración White-Label guardada y sincronizada con la tienda pública!'
+        'Identidad y datos de contacto guardados y sincronizados con la tienda.'
       );
     } catch (err) {
       showError(
@@ -323,6 +358,30 @@ function AdminDashboard() {
           ? err.message
           : 'Error al guardar la configuración de la tienda.'
       );
+    } finally {
+      setIsSavingBranding(false);
+      setBrandingResetKey((prev) => prev + 1);
+    }
+  };
+
+  const handleSaveLicenseSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSavingLicenses) return;
+    setIsSavingLicenses(true);
+    try {
+      await verifyTurnstileOrThrow(licensesToken, 'admin_licenses_save');
+      const saved = await updateSettings(currentStoreDraft);
+      setStoreDraft(saved);
+      showToast('Planes de licencia actualizados correctamente.');
+    } catch (err) {
+      showError(
+        err instanceof Error
+          ? err.message
+          : 'Error al guardar los planes de licencia.'
+      );
+    } finally {
+      setIsSavingLicenses(false);
+      setLicensesResetKey((prev) => prev + 1);
     }
   };
 
@@ -359,7 +418,7 @@ function AdminDashboard() {
             ) : (
               <HwScreen
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold"
-                title="Auditá tu entorno vía pnpm env:doctor"
+                title="Audita tu entorno vía pnpm env:doctor"
               >
                 <HwLed state="on" size="sm" pulse />
                 <HardDrive className="h-3.5 w-3.5" />
@@ -401,7 +460,7 @@ function AdminDashboard() {
               Panel SaaS del Beatmaker
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[var(--hw-ink-muted)]">
-              Administrá tu catálogo de instrumentales, tu identidad White-Label y los contratos de licencias.
+              Administra tu catálogo de instrumentales, tu identidad White-Label y los contratos de licencias.
             </p>
           </div>
 
@@ -480,34 +539,41 @@ function AdminDashboard() {
                     </h2>
                   </div>
                   <p className="mt-2 text-xs text-[var(--hw-ink-muted)]">
-                    Pegá el link de tu beat publicado en YouTube para detectar automáticamente título, portada, BPM y escala musical.
+                    Pega el enlace de tu beat publicado en YouTube para detectar automáticamente título, portada, BPM y escala musical.
                   </p>
 
                   <form
                     onSubmit={handleImportYouTube}
-                    className="mt-4 flex gap-2"
+                    className="mt-4 space-y-3"
                   >
-                    <input
-                      type="url"
-                      value={importingUrl}
-                      onChange={(e) => setImportingUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-white placeholder-zinc-500 outline-none focus:border-amber-500"
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={importingUrl}
+                        onChange={(e) => setImportingUrl(e.target.value)}
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        className="hw-well flex-1 rounded-lg border border-[var(--hw-bezel)] px-3.5 py-2 text-sm text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none focus:border-[var(--hw-accent)]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isImporting || !importingUrl.trim()}
+                        className="hw-key-coral flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50"
+                      >
+                        {isImporting ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        ) : (
+                          <>
+                            <YouTubeIcon className="h-4 w-4" />
+                            <span>Cargar Video</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <TurnstileField
+                      action="admin_youtube_import"
+                      onTokenChange={setImportToken}
+                      resetKey={importResetKey}
                     />
-                    <button
-                      type="submit"
-                      disabled={isImporting || !importingUrl.trim()}
-                      className="hw-key-coral flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50"
-                    >
-                      {isImporting ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      ) : (
-                        <>
-                          <YouTubeIcon className="h-4 w-4" />
-                          <span>Cargar Video</span>
-                        </>
-                      )}
-                    </button>
                   </form>
                 </HwRack>
 
@@ -759,14 +825,23 @@ function AdminDashboard() {
                       </label>
                     </div>
 
+                    <TurnstileField
+                      action="admin_beat_save"
+                      onTokenChange={setBeatToken}
+                      resetKey={beatResetKey}
+                    />
+
                     <div className="pt-3">
                       <button
                         type="submit"
-                        className="w-full rounded-lg bg-amber-500 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 active:scale-95"
+                        disabled={isSavingBeat}
+                        className="hw-key-accent w-full rounded-xl py-2.5 text-xs font-extrabold disabled:opacity-50"
                       >
-                        {editingBeatId
-                          ? 'Guardar Cambios del Beat'
-                          : 'Publicar Beat en la Tienda'}
+                        {isSavingBeat
+                          ? 'Guardando...'
+                          : editingBeatId
+                            ? 'Guardar Cambios del Beat'
+                            : 'Publicar Beat en la Tienda'}
                       </button>
                     </div>
                   </form>
@@ -862,7 +937,7 @@ pnpm env:status`}
                     {beats.length === 1
                       ? 'beat registrado'
                       : 'beats registrados'}{' '}
-                    · Hacé clic en el lápiz para editar precios o metadatos
+                    · Haz clic en el lápiz para editar precios o metadatos
                   </p>
                 </div>
               </div>
@@ -873,7 +948,7 @@ pnpm env:status`}
                 </div>
               ) : beats.length === 0 ? (
                 <div className="py-12 text-center text-sm text-zinc-500">
-                  Todavía no cargaste ningún beat. ¡Importá el primero desde YouTube arriba!
+                  Todavía no cargaste ningún beat. Importa el primero desde YouTube arriba.
                 </div>
               ) : (
                 <div className="mt-4 divide-y divide-zinc-800/80">
@@ -1001,7 +1076,7 @@ pnpm env:status`}
         {/* TAB 2: WHITE-LABEL BRANDING & STORE CONFIG */}
         {activeTab === 'branding' && (
           <form
-            onSubmit={handleSaveStoreSettings}
+            onSubmit={handleSaveBrandingSettings}
             className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md space-y-6"
           >
             <div className="border-b border-zinc-800 pb-4">
@@ -1009,7 +1084,7 @@ pnpm env:status`}
                 Identidad White-Label de tu Tienda
               </h2>
               <p className="text-xs text-zinc-400 mt-1">
-                Personalizá el nombre de tu estudio, textos de portada, moneda y número de WhatsApp para recibir pedidos directos desde cualquier dispositivo.
+                Personaliza el nombre de tu estudio, textos de portada, moneda y número de WhatsApp para recibir pedidos directos desde cualquier dispositivo.
               </p>
             </div>
 
@@ -1180,7 +1255,7 @@ pnpm env:status`}
                   Analítica Google Tag Manager (GTM) & Cookies GDPR
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Configurá tu contenedor GTM (`GTM-XXXXXXX`) y el banner de consentimiento compatible con Google Consent Mode v2.
+                  Configura tu contenedor GTM (`GTM-XXXXXXX`) y el banner de consentimiento compatible con Google Consent Mode v2.
                 </p>
               </div>
 
@@ -1224,12 +1299,21 @@ pnpm env:status`}
               </div>
             </div>
 
+            <TurnstileField
+              action="admin_branding_save"
+              onTokenChange={setBrandingToken}
+              resetKey={brandingResetKey}
+            />
+
             <div className="pt-2">
               <button
                 type="submit"
-                className="rounded-lg bg-amber-500 px-6 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+                disabled={isSavingBranding}
+                className="hw-key-accent rounded-xl px-6 py-2.5 text-xs font-extrabold disabled:opacity-50"
               >
-                Guardar Configuración White-Label
+                {isSavingBranding
+                  ? 'Guardando...'
+                  : 'Guardar Configuración White-Label'}
               </button>
             </div>
           </form>
@@ -1238,7 +1322,7 @@ pnpm env:status`}
         {/* TAB 3: LICENSE TIER TEMPLATES EDITOR */}
         {activeTab === 'licenses' && (
           <form
-            onSubmit={handleSaveStoreSettings}
+            onSubmit={handleSaveLicenseSettings}
             className="space-y-6"
           >
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md">
@@ -1248,14 +1332,17 @@ pnpm env:status`}
                     Plantillas de Licencias y Entregables
                   </h2>
                   <p className="text-xs text-zinc-400 mt-1">
-                    Definí el nombre, precio base, formato de entrega y derechos incluidos en cada nivel de licencia de tu tienda.
+                    Define el nombre, precio base, formato de entrega y derechos incluidos en cada nivel de licencia de tu tienda.
                   </p>
                 </div>
                 <button
                   type="submit"
-                  className="rounded-lg bg-amber-500 px-5 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-amber-400"
+                  disabled={isSavingLicenses}
+                  className="hw-key-accent rounded-xl px-5 py-2.5 text-xs font-extrabold disabled:opacity-50"
                 >
-                  Guardar Plantillas de Licencias
+                  {isSavingLicenses
+                    ? 'Guardando...'
+                    : 'Guardar Plantillas de Licencias'}
                 </button>
               </div>
 
@@ -1373,6 +1460,14 @@ pnpm env:status`}
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="mt-6">
+                <TurnstileField
+                  action="admin_licenses_save"
+                  onTokenChange={setLicensesToken}
+                  resetKey={licensesResetKey}
+                />
               </div>
             </div>
           </form>

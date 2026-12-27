@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
 
     if (!validateEmail(email)) {
-      setError('Por favor, ingresá un correo electrónico válido.');
+      setError('Por favor, ingresa un correo electrónico válido.');
       return;
     }
 
@@ -74,12 +74,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
 
     if (!displayName.trim() || displayName.trim().length < 2) {
-      setError('Por favor, ingresá tu nombre artístico o alias (mínimo 2 caracteres).');
+      setError('Por favor, ingresa tu nombre artístico o alias (mínimo 2 caracteres).');
       return;
     }
 
     if (!validateEmail(email)) {
-      setError('Por favor, ingresá un correo electrónico válido.');
+      setError('Por favor, ingresa un correo electrónico válido.');
       return;
     }
 

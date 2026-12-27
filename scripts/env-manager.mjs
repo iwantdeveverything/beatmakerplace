@@ -16,12 +16,19 @@ const REQUIRED_KEYS = [
   'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
 ];
 
+const OPTIONAL_KEYS = [
+  'NEXT_PUBLIC_TURNSTILE_SITE_KEY',
+  'TURNSTILE_SECRET_KEY',
+  'TURNSTILE_HOSTNAMES',
+];
+
 const PLACEHOLDER_PATTERNS = [
   /^your_/i,
   /^your-/i,
   /your_project_id/i,
   /your-project\.supabase\.co/i,
   /your_supabase_/i,
+  /your_turnstile_/i,
   /sb_publishable_your_key_here/i,
   /your_api_key/i,
   /^todo/i,
@@ -111,6 +118,21 @@ function runDoctor() {
     }
   }
 
+  const optionalConfigured = [];
+  const optionalPlaceholders = [];
+  const optionalMissing = [];
+
+  for (const key of OPTIONAL_KEYS) {
+    const val = envMap[key];
+    if (!val) {
+      optionalMissing.push(key);
+    } else if (isPlaceholder(val)) {
+      optionalPlaceholders.push(key);
+    } else {
+      optionalConfigured.push(key);
+    }
+  }
+
   const readyForCloud =
     configured.includes('NEXT_PUBLIC_SUPABASE_URL') &&
     configured.includes('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
@@ -124,6 +146,9 @@ function runDoctor() {
     configuredCount: configured.length,
     placeholderKeys: placeholders,
     missingKeys: missing,
+    optionalConfiguredKeys: optionalConfigured,
+    optionalPlaceholderKeys: optionalPlaceholders,
+    optionalMissingKeys: optionalMissing,
   };
 
   console.log(JSON.stringify(status, null, 2));

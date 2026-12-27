@@ -28,20 +28,20 @@ export function formatAuthError(error: unknown): string {
     code === 'invalid_grant' ||
     message.includes('invalid login credentials')
   ) {
-    return 'Credenciales incorrectas. Verificá tu correo y contraseña.';
+    return 'Credenciales incorrectas. Verifica tu correo y contraseña.';
   }
 
   if (
     code === 'email_not_confirmed' ||
     message.includes('email not confirmed')
   ) {
-    return 'Confirmá tu correo electrónico antes de iniciar sesión.';
+    return 'Confirma tu correo electrónico antes de iniciar sesión.';
   }
 
   if (code === 'email_confirmation_required') {
     return (
       errObj.message ||
-      'Revisá tu correo electrónico y confirmá el enlace para activar tu cuenta.'
+      'Revisa tu correo electrónico y confirma el enlace para activar tu cuenta.'
     );
   }
 
@@ -57,7 +57,7 @@ export function formatAuthError(error: unknown): string {
     code === 'weak_password' ||
     message.includes('password should be at least')
   ) {
-    return 'La contraseña es demasiado débil. Usá al menos 6 caracteres.';
+    return 'La contraseña es demasiado débil. Usa al menos 6 caracteres.';
   }
 
   if (
@@ -65,7 +65,7 @@ export function formatAuthError(error: unknown): string {
     code === 'over_email_send_rate_limit' ||
     message.includes('rate limit')
   ) {
-    return 'Demasiados intentos. Esperá un momento y volvé a intentar.';
+    return 'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
   }
 
   if (
@@ -73,7 +73,7 @@ export function formatAuthError(error: unknown): string {
     message.includes('provider is not enabled') ||
     message.includes('unsupported provider')
   ) {
-    return 'Este método de autenticación no está habilitado en Supabase Auth.';
+    return 'Este método de acceso no está disponible en este momento.';
   }
 
   if (
@@ -89,8 +89,8 @@ export function formatAuthError(error: unknown): string {
     message.includes('failed to fetch') ||
     message.includes('networkerror')
   ) {
-    return 'Error de red. Verificá tu conexión a internet.';
+    return 'Error de conexión. Verifica tu acceso a internet.';
   }
 
-  return errObj.message || 'Error al autenticar.';
+  return errObj.message || 'Ocurrió un error al iniciar sesión.';
 }

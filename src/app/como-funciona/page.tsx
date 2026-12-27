@@ -15,6 +15,7 @@ import {
 import { useStoreSettings } from '../../modules/settings/context/StoreSettingsContext';
 import { sanitizeWhatsAppPhone } from '../../modules/settings/domain/store-settings.entity';
 import { HwLed, HwRack, HwScreen, HwScrew } from '../../components/hardware';
+import { CustomBeatBriefForm } from '../../components/CustomBeatBriefForm';
 
 export default function ComoFuncionaPage() {
   const { settings } = useStoreSettings();
@@ -23,23 +24,23 @@ export default function ComoFuncionaPage() {
   const artistSteps = [
     {
       step: '01',
-      title: 'Escuchá el catálogo y armá tus favoritos',
+      title: 'Escucha el catálogo y arma tus favoritos',
       description:
-        'Reproducí cualquier instrumental en tiempo real con el reproductor inferior mientras navegás. Filtrá por género (Trap, Boom Bap, Drill, Reggaeton, R&B), BPM o escala musical, y guardá tus favoritos con el corazón (♥) en tu perfil.',
+        'Reproduce cualquier instrumental en tiempo real con el reproductor inferior mientras navegas. Filtra por género (Trap, Boom Bap, Drill, Reggaeton, R&B), BPM o escala musical, y guarda tus favoritos con el corazón (♥) en tu perfil.',
       icon: Headphones,
     },
     {
       step: '02',
-      title: 'Elegí la licencia ideal para tu lanzamiento',
+      title: 'Elige la licencia ideal para tu lanzamiento',
       description:
-        'Tocá el botón "Licenciar" en el beat que quieras grabar para comparar los alcances de cada licencia: Básica MP3, Studio WAV 24-bit, Pro Trackout Stems (pistas separadas) o Derechos Exclusivos.',
+        'Pulsa el botón "Licenciar" en el beat que quieras grabar para comparar los alcances de cada licencia: Básica MP3, Studio WAV 24-bit, Pro Trackout Stems (pistas separadas) o Derechos Exclusivos.',
       icon: FileAudio,
     },
     {
       step: '03',
       title: 'Trato directo y entrega inmediata de archivos',
       description:
-        'Al confirmar tu licencia, se abre una conversación directa con el estudio por WhatsApp con el detalle exacto de tu pedido. Coordinás tu medio de pago preferido y recibís al instante los archivos de alta calidad sin marcas de voz junto con tu licencia.',
+        'Al confirmar tu licencia, se abre una conversación directa con el estudio por WhatsApp con el detalle exacto de tu pedido. Coordinas tu medio de pago preferido y recibes al instante los archivos de alta calidad sin marcas de voz junto con tu licencia.',
       icon: MessageCircle,
     },
   ];
@@ -54,7 +55,7 @@ export default function ComoFuncionaPage() {
     {
       title: 'Producción de Beats Personalizados (Custom Beats)',
       detail:
-        '¿Buscás un sonido único desde cero para tu próximo single o EP? Trabajamos 1 a 1 en base a tus referencias artísticas, tonalidad vocal y concepto.',
+        '¿Buscas un sonido único desde cero para tu próximo single o EP? Trabajamos 1 a 1 en base a tus referencias artísticas, tonalidad vocal y concepto.',
       icon: Mic2,
     },
     {
@@ -95,7 +96,7 @@ export default function ComoFuncionaPage() {
             Cómo licenciar tu próximo instrumental en 3 pasos
           </h2>
           <p className="mt-1 text-sm text-[var(--hw-ink-muted)]">
-            Desde que escuchás el beat hasta que tenés los archivos WAV/Stems en tu sesión de grabación:
+            Desde que escuchas el beat hasta que tienes los archivos WAV/Stems en tu sesión de grabación:
           </p>
         </div>
 
@@ -194,6 +195,11 @@ export default function ComoFuncionaPage() {
           </a>
         </div>
       </HwRack>
+
+      {/* Embedded Custom Beat Brief Form */}
+      <section aria-label="Solicitar instrumental personalizado">
+        <CustomBeatBriefForm />
+      </section>
     </main>
   );
 }

@@ -11,6 +11,7 @@ import { Footer } from '../components/Footer';
 import { GoogleTagManager } from '../components/GoogleTagManager';
 import { CookieConsentBanner } from '../components/CookieConsentBanner';
 import { GlobalBottomPlayer } from '../modules/player/components/GlobalBottomPlayer';
+import { GlobalLicenseDrawer } from '../components/GlobalLicenseDrawer';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -23,9 +24,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'BeatMakerPlace | Tienda Oficial de Beats & Licencias Instrumentales',
+  title: 'BeatMakerPlace | Estudio Oficial de Instrumentales y Licencias',
   description:
-    'Catálogo oficial de instrumentales para artistas y sellos. Escuchá previews en tiempo real y adquirí licencias MP3, WAV Master, Trackout Stems o Exclusivas directo por WhatsApp.',
+    'Catálogo oficial de instrumentales para artistas y sellos. Escucha previews en tiempo real y adquiere licencias MP3, WAV Master, Trackout Stems o Derechos Exclusivos directo por WhatsApp.',
 };
 
 export default function RootLayout({
@@ -50,6 +51,7 @@ export default function RootLayout({
                   <Footer />
                   <CookieConsentBanner />
                   <GlobalBottomPlayer />
+                  <GlobalLicenseDrawer />
                 </PlayerProvider>
               </CustomerProfileProvider>
             </CookieConsentProvider>

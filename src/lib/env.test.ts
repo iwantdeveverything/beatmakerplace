@@ -54,11 +54,35 @@ describe('env autonomous configuration & validation', () => {
     const report = validateEnvMap({
       NEXT_PUBLIC_SUPABASE_URL: 'https://beatmaker.supabase.co',
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_your_key_here',
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'your_turnstile_site_key',
     });
 
     expect(report.readyForCloud).toBe(false);
     expect(report.configuredKeys).toContain('NEXT_PUBLIC_SUPABASE_URL');
     expect(report.placeholderKeys).toContain('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
+    expect(report.optionalPlaceholderKeys).toContain('NEXT_PUBLIC_TURNSTILE_SITE_KEY');
+    expect(report.optionalMissingKeys).toContain('TURNSTILE_SECRET_KEY');
+  });
+
+  it('resolves Turnstile config and ignores placeholder values', () => {
+    const unconfigured = resolveEnvConfig({
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 'your_turnstile_site_key',
+      TURNSTILE_SECRET_KEY: 'changeme',
+    });
+    expect(unconfigured.turnstile.isConfigured).toBe(false);
+    expect(unconfigured.turnstile.siteKey).toBe('');
+
+    const configured = resolveEnvConfig({
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAAAArealSiteKey',
+      TURNSTILE_SECRET_KEY: '0x4AAAAAArealSecretKey',
+      TURNSTILE_HOSTNAMES: 'beatmakerplace.vercel.app, studio.example.com',
+    });
+    expect(configured.turnstile.isConfigured).toBe(true);
+    expect(configured.turnstile.siteKey).toBe('0x4AAAAAArealSiteKey');
+    expect(configured.turnstile.hostnames).toEqual([
+      'beatmakerplace.vercel.app',
+      'studio.example.com',
+    ]);
   });
 
   it('parses and updates .env content idempotently while preserving comments', () => {

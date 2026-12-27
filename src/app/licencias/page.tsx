@@ -90,7 +90,7 @@ export default function LicenciasPage() {
             Guía Completa de Licencias Musicales
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-[var(--hw-ink-muted)]">
-            Conocé en detalle los derechos de distribución, formatos de archivo y alcances comerciales que incluye cada nivel de licencia en{' '}
+            Conoce en detalle los derechos de distribución, formatos de archivo y alcances comerciales que incluye cada nivel de licencia en{' '}
             <strong className="text-[var(--hw-ink)]">{settings.brandName}</strong>.
           </p>
         </div>
@@ -190,7 +190,7 @@ export default function LicenciasPage() {
             Tabla Comparativa de Derechos
           </h2>
           <p className="mt-1 text-xs text-[var(--hw-ink-muted)]">
-            Compará de un vistazo las diferencias técnicas y legales entre licencias no exclusivas (Leasing) y Derechos Exclusivos:
+            Compara de un vistazo las diferencias técnicas y legales entre licencias no exclusivas (Leasing) y Derechos Exclusivos:
           </p>
         </div>
 
@@ -261,7 +261,7 @@ export default function LicenciasPage() {
             ¿Listo para elegir tu instrumental?
           </h3>
           <p className="text-xs text-[var(--hw-ink-muted)]">
-            Volvé al catálogo, reproducí tus beats favoritos y abrí el selector de licencias con un clic.
+            Vuelve al catálogo, reproduce tus beats favoritos y abre el selector de licencias con un clic.
           </p>
         </div>
         <Link

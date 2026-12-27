@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Beat,
   generateWhatsAppLink,
@@ -10,6 +10,7 @@ import {
   resolveBeatLicenseOptions,
   LicenseTierId,
 } from '../modules/settings/domain/store-settings.entity';
+import { usePlayer } from '../modules/player/context/PlayerContext';
 import { pushGtmEvent } from './GoogleTagManager';
 import {
   Check,
@@ -18,6 +19,8 @@ import {
   FileAudio,
   Layers,
   MessageCircle,
+  Pause,
+  Play,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -34,7 +37,20 @@ export function LicenseSelectModal({
   settings,
   onClose,
 }: LicenseSelectModalProps) {
+  const { currentBeat, isPlaying, playBeat, togglePlay } = usePlayer();
   const [selectedTierId, setSelectedTierId] = useState<LicenseTierId>('wav');
+  const [artistNote, setArtistNote] = useState('');
+
+  useEffect(() => {
+    if (!beat) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [beat, onClose]);
 
   if (!beat) return null;
 
@@ -42,7 +58,7 @@ export function LicenseSelectModal({
   const activeOption =
     options.find((o) => o.id === selectedTierId) || options[0];
 
-  const checkoutUrl = generateWhatsAppLink(
+  const baseUrl = generateWhatsAppLink(
     settings.whatsAppPhone,
     beat,
     activeOption.name,
@@ -53,6 +69,21 @@ export function LicenseSelectModal({
       deliverables: activeOption.format,
     }
   );
+
+  const trimmedNote = artistNote.trim();
+  const checkoutUrl = trimmedNote
+    ? `${baseUrl}${encodeURIComponent(`\n\nProyecto / Artista: ${trimmedNote}`)}`
+    : baseUrl;
+
+  const isAuditioning = currentBeat?.id === beat.id && isPlaying;
+
+  const handleAudition = () => {
+    if (currentBeat?.id === beat.id) {
+      togglePlay();
+    } else {
+      playBeat(beat, [beat]);
+    }
+  };
 
   const getTierIcon = (id: LicenseTierId) => {
     switch (id) {
@@ -73,57 +104,86 @@ export function LicenseSelectModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="license-modal-title"
+      onClick={onClose}
     >
-      <HwRack
-        trim
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col relative"
+      <div
+        className="w-full max-w-3xl"
+        onClick={(e) => e.stopPropagation()}
       >
-        <HwScrew angle={26} className="absolute top-3.5 left-3.5 hidden sm:inline-block" />
+        <HwRack
+          trim
+          className="flex max-h-[90vh] w-full flex-col relative"
+        >
+          <HwScrew angle={26} className="absolute top-3.5 left-3.5 hidden sm:inline-block" />
 
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[var(--hw-bezel)] bg-[rgba(8,12,20,0.6)] px-5 py-4 sm:px-7">
-          <div className="flex items-center gap-3 min-w-0 sm:pl-4">
-            {beat.coverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={beat.coverUrl}
-                alt={beat.title}
-                className="h-12 w-16 rounded-lg object-cover border border-white/15 shadow-[0_4px_12px_rgba(0,0,0,0.6)] shrink-0"
-              />
-            )}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--hw-accent)]">
-                <HwLed state="on" size="sm" pulse />
-                <span>Seleccionar Cartucho de Licencia</span>
+          {/* Modal Header */}
+          <div className="flex items-center justify-between border-b border-[var(--hw-bezel)] bg-[rgba(8,12,20,0.6)] px-5 py-4 sm:px-7">
+            <div className="flex items-center gap-3 min-w-0 sm:pl-4">
+              {beat.coverUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={beat.coverUrl}
+                  alt={beat.title}
+                  className="h-12 w-16 rounded-lg object-cover border border-white/15 shadow-[0_4px_12px_rgba(0,0,0,0.6)] shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--hw-accent)]">
+                  <HwLed state={isAuditioning ? 'rec' : 'on'} size="sm" pulse />
+                  <span>Seleccionar Cartucho de Licencia</span>
+                </div>
+                <h2
+                  id="license-modal-title"
+                  className="truncate text-lg font-black tracking-tight text-[var(--hw-ink)]"
+                >
+                  {beat.title}
+                </h2>
+                <p className="text-xs font-mono text-[var(--hw-ink-muted)] truncate">
+                  Prod. {beat.producer} · {beat.bpm} BPM · {beat.musicalKey}
+                </p>
               </div>
-              <h2
-                id="license-modal-title"
-                className="truncate text-lg font-black tracking-tight text-[var(--hw-ink)]"
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleAudition}
+                aria-label={
+                  isAuditioning
+                    ? `Pausar vista previa de ${beat.title}`
+                    : `Escuchar vista previa de ${beat.title}`
+                }
+                className={`${
+                  isAuditioning ? 'hw-key-coral' : 'hw-key'
+                } flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold`}
               >
-                {beat.title}
-              </h2>
-              <p className="text-xs font-mono text-[var(--hw-ink-muted)] truncate">
-                Prod. {beat.producer} · {beat.bpm} BPM · {beat.musicalKey}
-              </p>
+                {isAuditioning ? (
+                  <Pause className="h-3.5 w-3.5 fill-current" />
+                ) : (
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                )}
+                <span className="hidden sm:inline">
+                  {isAuditioning ? 'Pausar' : 'Escuchar'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar selector de licencias"
+                className="hw-key rounded-xl p-2 text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar selector de licencias"
-            className="hw-key rounded-xl p-2 text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] shrink-0"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
         {/* Modal Body */}
         <div className="grid grid-cols-1 gap-5 overflow-y-auto p-5 sm:p-6 md:grid-cols-12">
           {/* Tier Cartridges Column */}
           <div className="space-y-2.5 md:col-span-7">
             <p className="hw-label-silk mb-2">
-              Elegí según el alcance de tu lanzamiento
+              Elige según el alcance de tu lanzamiento
             </p>
             {options.map((tier) => {
               const isSelected = tier.id === activeOption.id;
@@ -216,6 +276,24 @@ export function LicenseSelectModal({
             </div>
 
             <div className="mt-6 space-y-3 border-t border-[var(--hw-bezel)] pt-4">
+              <div>
+                <label
+                  htmlFor="license-artist-note"
+                  className="hw-label-silk mb-1.5 block text-[10px]"
+                >
+                  Tu proyecto o nota (opcional)
+                </label>
+                <input
+                  id="license-artist-note"
+                  type="text"
+                  maxLength={120}
+                  value={artistNote}
+                  onChange={(e) => setArtistNote(e.target.value)}
+                  placeholder="Ej: Single para lanzamiento en Spotify"
+                  className="hw-well w-full rounded-lg border border-[var(--hw-bezel)] px-3 py-2 text-xs text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none transition focus:border-[var(--hw-accent)]"
+                />
+              </div>
+
               <HwScreen className="px-3.5 py-2.5">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
@@ -259,7 +337,8 @@ export function LicenseSelectModal({
             </div>
           </div>
         </div>
-      </HwRack>
+        </HwRack>
+      </div>
     </div>
   );
 }

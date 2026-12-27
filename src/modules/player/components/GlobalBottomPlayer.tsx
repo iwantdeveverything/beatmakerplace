@@ -13,6 +13,8 @@ import {
   VolumeX,
   MessageCircle,
   Music,
+  Repeat,
+  ShoppingBag,
 } from 'lucide-react';
 import { HwKnob, HwLed, HwScreen } from '../../../components/hardware';
 
@@ -39,12 +41,15 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
     duration,
     volume,
     isMuted,
+    isLooping,
     togglePlay,
+    toggleLoop,
     seekTo,
     setVolume,
     toggleMute,
     playNext,
     playPrevious,
+    openLicenseModal,
   } = usePlayer();
 
   if (!currentBeat) return null;
@@ -157,6 +162,21 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
             >
               <SkipForward className="h-4 w-4" />
             </button>
+
+            <button
+              type="button"
+              onClick={toggleLoop}
+              aria-label={isLooping ? 'Desactivar repetición' : 'Repetir instrumental'}
+              aria-pressed={isLooping}
+              title={isLooping ? 'Repetición activa' : 'Repetir'}
+              className={`hw-key flex h-9 w-9 items-center justify-center gap-1 rounded-xl ${
+                isLooping
+                  ? 'is-down border-[rgba(34,211,238,0.72)] text-[var(--hw-accent)] shadow-[0_0_12px_var(--hw-glow-soft)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+              }`}
+            >
+              <Repeat className="h-3.5 w-3.5" />
+            </button>
           </div>
 
           <div className="flex w-full items-center gap-2.5 text-[11px] font-mono text-[var(--hw-ink-muted)]">
@@ -218,17 +238,28 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
             />
           </div>
 
+          <button
+            type="button"
+            onClick={() => openLicenseModal(currentBeat)}
+            aria-label={`Licenciar ${currentBeat.title}`}
+            className="hw-key-accent flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>
+              Licenciar ({settings.currencySymbol}
+              {currentBeat.priceStandard})
+            </span>
+          </button>
+
           <a
             href={whatsAppLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="hw-key-coral flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
+            aria-label="Abrir WhatsApp directo"
+            title="Consulta directa por WhatsApp"
+            className="hw-key-coral flex h-9 w-9 items-center justify-center rounded-xl shrink-0"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>
-              Comprar ({settings.currencySymbol}
-              {currentBeat.priceStandard})
-            </span>
           </a>
         </div>
       </div>

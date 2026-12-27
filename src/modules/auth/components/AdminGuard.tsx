@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, LogOut, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { LoginForm } from './LoginForm';
+import { HwButton, HwLed, HwRack, HwScreen } from '../../../components/hardware';
 
 interface AdminGuardProps {
   children: React.ReactNode;
@@ -15,11 +16,12 @@ export function AdminGuard({ children }: AdminGuardProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-2 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mb-4" />
-        <p className="text-xs text-zinc-500 tracking-wider uppercase font-medium">
-          Verificando credenciales...
-        </p>
+      <div className="flex min-h-[75vh] flex-col items-center justify-center px-4">
+        <div className="mb-4 h-10 w-10 animate-spin rounded-full border-2 border-[var(--hw-bezel)] border-t-[var(--hw-accent)]" />
+        <HwScreen className="inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider">
+          <HwLed state="on" size="sm" pulse />
+          <span>Verificando credenciales...</span>
+        </HwScreen>
       </div>
     );
   }
@@ -30,38 +32,49 @@ export function AdminGuard({ children }: AdminGuardProps) {
 
   if (!user.isAdmin) {
     return (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-zinc-900 p-8 text-center shadow-2xl space-y-5">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10 text-red-400 ring-1 ring-red-500/30">
+      <div className="flex min-h-[78vh] items-center justify-center px-4 py-12">
+        <HwRack trim screws className="w-full max-w-md space-y-5 p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-500/45 bg-rose-950/60 text-[var(--hw-rec)]">
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">Acceso Restringido</h1>
-            <p className="text-xs leading-relaxed text-zinc-400">
-              Tu cuenta (<span className="font-mono text-zinc-200">{user.email}</span>) no tiene permisos de administrador para gestionar el catálogo ni la configuración de la tienda.
+            <HwScreen className="mx-auto inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-rose-300">
+              <HwLed state="rec" size="sm" pulse />
+              <span>Access Denied · RBAC</span>
+            </HwScreen>
+            <h1 className="text-xl font-black text-[var(--hw-ink)]">
+              Acceso restringido
+            </h1>
+            <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
+              Tu cuenta (<span className="font-mono text-[var(--hw-ink)]">{user.email}</span>) no tiene permisos de administrador para gestionar el catálogo ni la configuración de la tienda.
             </p>
-            <p className="text-[11px] text-zinc-500">
-              Solo el productor con rol <code className="text-amber-400">app_metadata.role = &apos;admin&apos;</code> puede acceder a <code className="text-zinc-300">/admin</code>.
+            <p className="text-[11px] text-[var(--hw-ink-muted)]/80">
+              Solo el productor con rol{' '}
+              <code className="text-[var(--hw-accent)]">
+                app_metadata.role = &apos;admin&apos;
+              </code>{' '}
+              puede acceder a <code className="text-[var(--hw-ink)]">/admin</code>.
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <div className="flex flex-col items-center justify-center gap-3 pt-2 sm:flex-row">
             <Link
               href="/"
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-amber-500/50 hover:text-amber-400"
+              className="hw-key inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-[var(--hw-ink)] sm:w-auto"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Volver a la tienda</span>
+              <span>Volver al catálogo</span>
             </Link>
-            <button
+            <HwButton
               type="button"
+              variant="coral"
               onClick={() => logout()}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500 cursor-pointer"
+              className="w-full justify-center px-4 py-2.5 text-xs font-extrabold sm:w-auto"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span>Cerrar sesión</span>
-            </button>
+            </HwButton>
           </div>
-        </div>
+        </HwRack>
       </div>
     );
   }

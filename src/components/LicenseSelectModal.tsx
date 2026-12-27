@@ -95,6 +95,8 @@ export function LicenseSelectModal({
         return <Layers className="h-4 w-4" />;
       case 'exclusive':
         return <Crown className="h-4 w-4" />;
+      default:
+        return <Sparkles className="h-4 w-4" />;
     }
   };
 

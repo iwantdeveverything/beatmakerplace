@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import {
+  sanitizeBuilderUrl,
+  sanitizeCustomClassName,
+  sanitizeSlug,
+} from './builder-node.entity';
+import {
+  buildGoogleFontsUrl,
+  collectFontsFromTree,
+} from './fonts-catalog';
+import {
+  createDefaultNode,
+  duplicateNode,
+  findNodeById,
+  insertNode,
+  moveNode,
+  removeNode,
+  updateNodeMotion,
+  updateNodeProps,
+  updateNodeStyle,
+} from './tree-operations';
+
+describe('Page Builder Domain Security & Sanitizers', () => {
+  it('blocks unsafe URL schemes and SVG data URLs while allowing safe ones', () => {
+    expect(sanitizeBuilderUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeBuilderUrl('JaVaScRiPt:alert(1)')).toBe('');
+    expect(sanitizeBuilderUrl('vbscript:msgbox(1)')).toBe('');
+    expect(sanitizeBuilderUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+    expect(sanitizeBuilderUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe('');
+    expect(sanitizeBuilderUrl('//evil.example/a.png')).toBe('');
+
+    expect(sanitizeBuilderUrl('https://cdn.example.com/cover.webp')).toBe(
+      'https://cdn.example.com/cover.webp'
+    );
+    expect(sanitizeBuilderUrl('/licencias')).toBe('/licencias');
+    expect(sanitizeBuilderUrl('#catalogo')).toBe('#catalogo');
+    expect(sanitizeBuilderUrl('mailto:hi@example.com')).toBe('mailto:hi@example.com');
+    expect(sanitizeBuilderUrl('data:image/png;base64,iVBORw0KGgo=')).toBe(
+      'data:image/png;base64,iVBORw0KGgo='
+    );
+  });
+
+  it('normalizes slugs safely', () => {
+    expect(sanitizeSlug('Promo Verano 2026!')).toBe('promo-verano-2026');
+    expect(sanitizeSlug('  ---beats_en_vivo---  ')).toBe('beats-en-vivo');
+  });
+
+  it('filters invalid characters from customClassName', () => {
+    expect(sanitizeCustomClassName('p-4 hover:opacity-80 " onclick=alert(1)')).toBe(
+      'p-4 hover:opacity-80'
+    );
+  });
+});
+
+describe('Page Builder Fonts Catalog', () => {
+  it('collects non-system Google Fonts and builds CSS2 URL', () => {
+    const root = createDefaultNode('container', () => 'root');
+    const h = createDefaultNode('heading', () => 'h1');
+    h.styles.desktop = { fontFamily: 'Syne' };
+    const p = createDefaultNode('text', () => 'p1');
+    p.styles.desktop = { fontFamily: 'Geist' }; // system font ignored
+    const t = createDefaultNode('text', () => 'p2');
+    t.styles.mobile = { fontFamily: 'Orbitron' };
+
+    let tree = insertNode(root, 'root', h);
+    tree = insertNode(tree, 'root', p);
+    tree = insertNode(tree, 'root', t);
+
+    const fonts = collectFontsFromTree(tree);
+    expect(fonts).toEqual(['Orbitron', 'Syne']);
+    const url = buildGoogleFontsUrl(fonts);
+    expect(url).toContain('family=Orbitron:wght@');
+    expect(url).toContain('family=Syne:wght@');
+    expect(buildGoogleFontsUrl(['Geist'])).toBeNull();
+  });
+});
+
+describe('Page Builder Immutable Tree Operations', () => {
+  it('inserts, updates, duplicates, moves, prevents cycles, and removes nodes', () => {
+    let seq = 0;
+    const idGen = () => `id-${++seq}`;
+    const root = createDefaultNode('section', idGen); // id-1
+    const row = createDefaultNode('row', idGen); // id-2
+    const col = createDefaultNode('column', idGen); // id-3
+    const heading = createDefaultNode('heading', idGen); // id-4
+
+    let tree = insertNode(root, 'id-1', row);
+    tree = insertNode(tree, 'id-2', col);
+    tree = insertNode(tree, 'id-3', heading);
+
+    expect(findNodeById(tree, 'id-4')?.type).toBe('heading');
+
+    // Prevent moving ancestor row into its own descendant col
+    const cycleAttempt = moveNode(tree, 'id-2', 'id-3', 0);
+    expect(cycleAttempt).toBe(tree);
+
+    // Update props, style, motion
+    tree = updateNodeProps(tree, 'id-4', { text: 'Hola Estudio' });
+    tree = updateNodeStyle(tree, 'id-4', 'mobile', { fontSize: '24px' });
+    tree = updateNodeMotion(tree, 'id-4', {
+      entrance: 'slideUp',
+      exit: 'fadeOut',
+      hover: 'glowCyan',
+      loop: 'none',
+      durationMs: 600,
+      delayMs: 100,
+      easing: 'spring',
+      triggerOnce: true,
+      threshold: 0.2,
+    });
+    expect(findNodeById(tree, 'id-4')?.props.text).toBe('Hola Estudio');
+    expect(findNodeById(tree, 'id-4')?.styles.mobile?.fontSize).toBe('24px');
+    expect(findNodeById(tree, 'id-4')?.motion?.entrance).toBe('slideUp');
+
+    // Duplicate heading
+    const dup = duplicateNode(tree, 'id-4', idGen);
+    expect(dup.newNodeId).toBe('id-5');
+    expect(findNodeById(dup.tree, 'id-3')?.children?.length).toBe(2);
+
+    // Remove duplicate
+    const removed = removeNode(dup.tree, 'id-5');
+    expect(findNodeById(removed, 'id-3')?.children?.length).toBe(1);
+  });
+});

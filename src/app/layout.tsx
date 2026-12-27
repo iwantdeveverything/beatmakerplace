@@ -6,12 +6,9 @@ import { StoreSettingsProvider } from '../modules/settings/context/StoreSettings
 import { CookieConsentProvider } from '../modules/compliance/context/CookieConsentContext';
 import { CustomerProfileProvider } from '../modules/customers/context/CustomerProfileContext';
 import { PlayerProvider } from '../modules/player/context/PlayerContext';
-import { Navbar } from '../components/Navbar';
-import { Footer } from '../components/Footer';
+import { PageBuilderProvider } from '../modules/page-builder/context/PageBuilderContext';
 import { GoogleTagManager } from '../components/GoogleTagManager';
-import { CookieConsentBanner } from '../components/CookieConsentBanner';
-import { GlobalBottomPlayer } from '../modules/player/components/GlobalBottomPlayer';
-import { GlobalLicenseDrawer } from '../components/GlobalLicenseDrawer';
+import { SiteShell } from '../components/SiteShell';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -45,13 +42,10 @@ export default function RootLayout({
             <CookieConsentProvider>
               <CustomerProfileProvider>
                 <PlayerProvider>
-                  <GoogleTagManager />
-                  <Navbar />
-                  <div className="flex-1">{children}</div>
-                  <Footer />
-                  <CookieConsentBanner />
-                  <GlobalBottomPlayer />
-                  <GlobalLicenseDrawer />
+                  <PageBuilderProvider>
+                    <GoogleTagManager />
+                    <SiteShell>{children}</SiteShell>
+                  </PageBuilderProvider>
                 </PlayerProvider>
               </CustomerProfileProvider>
             </CookieConsentProvider>

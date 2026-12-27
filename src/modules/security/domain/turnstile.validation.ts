@@ -8,6 +8,7 @@ export const TURNSTILE_ACTIONS = [
   'admin_beat_save',
   'admin_branding_save',
   'admin_licenses_save',
+  'admin_page_builder_save',
 ] as const;
 
 export type TurnstileAction = (typeof TURNSTILE_ACTIONS)[number];

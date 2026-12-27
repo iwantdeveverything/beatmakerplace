@@ -1,6 +1,15 @@
 import { Beat } from '../../beats/domain/beat.entity';
 
-export type LicenseTierId = 'mp3' | 'wav' | 'stems' | 'exclusive';
+export const BUILTIN_LICENSE_TIER_IDS = [
+  'mp3',
+  'wav',
+  'stems',
+  'exclusive',
+] as const;
+
+export type BuiltinLicenseTierId = (typeof BUILTIN_LICENSE_TIER_IDS)[number];
+
+export type LicenseTierId = string;
 
 export interface LicenseTierTemplate {
   id: LicenseTierId;

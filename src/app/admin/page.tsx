@@ -44,6 +44,7 @@ import {
   ShieldCheck,
   Terminal,
   X,
+  LayoutTemplate,
 } from 'lucide-react';
 
 const COMMON_KEYS = [
@@ -395,6 +396,35 @@ function AdminDashboard() {
     setStoreDraft({ ...currentStoreDraft, licenseTiers: nextTiers });
   };
 
+  const handleAddLicenseTier = () => {
+    const newId = `custom-${Date.now().toString(36)}`;
+    const nextTier: LicenseTierTemplate = {
+      id: newId,
+      name: 'Nueva Licencia',
+      tagline: 'Describe el alcance de esta licencia',
+      defaultPrice: 79.99,
+      format: 'WAV 24-bit',
+      streamLimit: 'Hasta 250,000 reproducciones',
+      features: ['Archivo WAV 24-bit sin marcas', 'Uso comercial en plataformas'],
+      isPopular: false,
+    };
+    setStoreDraft({
+      ...currentStoreDraft,
+      licenseTiers: [...currentStoreDraft.licenseTiers, nextTier],
+    });
+  };
+
+  const handleRemoveLicenseTier = (index: number) => {
+    if (currentStoreDraft.licenseTiers.length <= 1) {
+      showError('Debe existir al menos un nivel de licencia configurado.');
+      return;
+    }
+    const nextTiers = currentStoreDraft.licenseTiers.filter(
+      (_, idx) => idx !== index
+    );
+    setStoreDraft({ ...currentStoreDraft, licenseTiers: nextTiers });
+  };
+
   return (
     <div className="min-h-screen text-[var(--hw-ink)] pb-36">
       {/* Top Studio Control Header */}
@@ -506,6 +536,14 @@ function AdminDashboard() {
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Licencias</span>
             </button>
+
+            <Link
+              href="/admin/builder"
+              className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-extrabold"
+            >
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              <span>Editor Visual WYSIWYG</span>
+            </Link>
           </div>
         </HwRack>
 
@@ -1335,15 +1373,25 @@ pnpm env:status`}
                     Define el nombre, precio base, formato de entrega y derechos incluidos en cada nivel de licencia de tu tienda.
                   </p>
                 </div>
-                <button
-                  type="submit"
-                  disabled={isSavingLicenses}
-                  className="hw-key-accent rounded-xl px-5 py-2.5 text-xs font-extrabold disabled:opacity-50"
-                >
-                  {isSavingLicenses
-                    ? 'Guardando...'
-                    : 'Guardar Plantillas de Licencias'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddLicenseTier}
+                    className="hw-key inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-[var(--hw-accent)]"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span>Agregar Licencia</span>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingLicenses}
+                    className="hw-key-accent rounded-xl px-5 py-2.5 text-xs font-extrabold disabled:opacity-50"
+                  >
+                    {isSavingLicenses
+                      ? 'Guardando...'
+                      : 'Guardar Plantillas de Licencias'}
+                  </button>
+                </div>
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -1352,23 +1400,36 @@ pnpm env:status`}
                     key={tier.id}
                     className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 space-y-4"
                   >
-                    <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+                    <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
                       <span className="font-mono text-xs uppercase text-amber-400 font-semibold">
                         Tier: {tier.id}
                       </span>
-                      <label className="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(tier.isPopular)}
-                          onChange={(e) =>
-                            handleLicenseTierChange(idx, {
-                              isPopular: e.target.checked,
-                            })
-                          }
-                          className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-amber-500"
-                        />
-                        <span>Marcar como Recomendada</span>
-                      </label>
+                      <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(tier.isPopular)}
+                            onChange={(e) =>
+                              handleLicenseTierChange(idx, {
+                                isPopular: e.target.checked,
+                              })
+                            }
+                            className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-amber-500"
+                          />
+                          <span>Marcar como Recomendada</span>
+                        </label>
+                        {currentStoreDraft.licenseTiers.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLicenseTier(idx)}
+                            aria-label={`Eliminar licencia ${tier.name}`}
+                            title="Eliminar licencia"
+                            className="rounded p-1 text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

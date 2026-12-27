@@ -1,0 +1,118 @@
+import type React from 'react';
+import {
+  BuilderNode,
+  ResponsiveStyleSpec,
+  StyleProperties,
+  ViewportMode,
+  sanitizeBuilderUrl,
+  sanitizeCustomClassName,
+} from '../../domain/builder-node.entity';
+import { resolveFontCssStack } from '../../domain/fonts-catalog';
+
+export function resolveCascadedStyle(
+  styles: ResponsiveStyleSpec | undefined,
+  viewport: ViewportMode
+): StyleProperties {
+  if (!styles) return {};
+  const desktop = styles.desktop ?? {};
+  if (viewport === 'desktop') return desktop;
+  const tablet = styles.tablet ?? {};
+  if (viewport === 'tablet') return { ...desktop, ...tablet };
+  const mobile = styles.mobile ?? {};
+  return { ...desktop, ...tablet, ...mobile };
+}
+
+export function isNodeHiddenOnViewport(
+  node: BuilderNode,
+  viewport: ViewportMode
+): boolean {
+  if (node.hidden) return true;
+  if (!node.visibility) return false;
+  if (viewport === 'desktop') return Boolean(node.visibility.hideDesktop);
+  if (viewport === 'tablet') return Boolean(node.visibility.hideTablet);
+  return Boolean(node.visibility.hideMobile);
+}
+
+export function stylePropsToCss(
+  spec: StyleProperties
+): React.CSSProperties {
+  const css: React.CSSProperties = {};
+
+  if (spec.display) css.display = spec.display;
+  if (spec.flexDirection) css.flexDirection = spec.flexDirection;
+  if (spec.flexWrap) css.flexWrap = spec.flexWrap;
+  if (spec.justifyContent) css.justifyContent = spec.justifyContent;
+  if (spec.alignItems) css.alignItems = spec.alignItems;
+  if (spec.gap) css.gap = spec.gap;
+  if (spec.gridCols && spec.gridCols > 0) {
+    css.display = 'grid';
+    css.gridTemplateColumns = `repeat(${Math.min(6, Math.max(1, Math.round(spec.gridCols)))}, minmax(0, 1fr))`;
+  }
+
+  if (spec.width) css.width = spec.width;
+  if (spec.maxWidth) css.maxWidth = spec.maxWidth;
+  if (spec.minHeight) css.minHeight = spec.minHeight;
+
+  if (spec.paddingTop) css.paddingTop = spec.paddingTop;
+  if (spec.paddingRight) css.paddingRight = spec.paddingRight;
+  if (spec.paddingBottom) css.paddingBottom = spec.paddingBottom;
+  if (spec.paddingLeft) css.paddingLeft = spec.paddingLeft;
+
+  if (spec.marginTop) css.marginTop = spec.marginTop;
+  if (spec.marginRight) css.marginRight = spec.marginRight;
+  if (spec.marginBottom) css.marginBottom = spec.marginBottom;
+  if (spec.marginLeft) css.marginLeft = spec.marginLeft;
+
+  if (spec.backgroundColor) css.backgroundColor = spec.backgroundColor;
+  if (
+    spec.backgroundGradient &&
+    /^(linear|radial|conic)-gradient\(/i.test(spec.backgroundGradient.trim()) &&
+    !/url\s*\(/i.test(spec.backgroundGradient)
+  ) {
+    css.backgroundImage = spec.backgroundGradient.trim();
+  } else if (spec.backgroundImage) {
+    const safeBg = sanitizeBuilderUrl(spec.backgroundImage);
+    if (safeBg) {
+      css.backgroundImage = `url("${safeBg.replace(/"/g, '\\"')}")`;
+      css.backgroundSize = 'cover';
+      css.backgroundPosition = 'center';
+    }
+  }
+
+  if (spec.color) css.color = spec.color;
+  const resolvedFont = resolveFontCssStack(spec.fontFamily);
+  if (resolvedFont) css.fontFamily = resolvedFont;
+  if (spec.fontSize) css.fontSize = spec.fontSize;
+  if (spec.fontWeight) css.fontWeight = spec.fontWeight;
+  if (spec.lineHeight) css.lineHeight = spec.lineHeight;
+  if (spec.letterSpacing) css.letterSpacing = spec.letterSpacing;
+  if (spec.textAlign) css.textAlign = spec.textAlign;
+  if (spec.textTransform) css.textTransform = spec.textTransform;
+
+  if (spec.borderWidth) css.borderWidth = spec.borderWidth;
+  if (spec.borderStyle) css.borderStyle = spec.borderStyle;
+  if (spec.borderColor) css.borderColor = spec.borderColor;
+  if (spec.borderRadius) css.borderRadius = spec.borderRadius;
+  if (spec.boxShadow) css.boxShadow = spec.boxShadow;
+  if (spec.backdropBlur) {
+    css.backdropFilter = `blur(${spec.backdropBlur})`;
+    css.WebkitBackdropFilter = `blur(${spec.backdropBlur})`;
+  }
+  if (typeof spec.opacity === 'number') {
+    css.opacity = Math.max(0, Math.min(1, spec.opacity));
+  }
+  if (typeof spec.zIndex === 'number') css.zIndex = spec.zIndex;
+  if (spec.overflow) css.overflow = spec.overflow;
+
+  return css;
+}
+
+export function resolveSafeCustomClass(spec: StyleProperties): string {
+  return sanitizeCustomClassName(spec.customClassName);
+}
+
+export function getViewportFromWidth(width: number): ViewportMode {
+  if (width < 640) return 'mobile';
+  if (width < 1024) return 'tablet';
+  return 'desktop';
+}

@@ -1,0 +1,279 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FilePlus2,
+  Monitor,
+  Play,
+  Redo2,
+  Rocket,
+  RotateCcw,
+  Save,
+  Smartphone,
+  Tablet,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
+import {
+  BuilderPageDocument,
+  getPageLiveHref,
+} from '../../domain/builder-page.entity';
+import type { ViewportMode } from '../../domain/builder-node.entity';
+import { HwLed } from '../../../../components/hardware';
+
+interface StudioTopBarProps {
+  pages: BuilderPageDocument[];
+  activePage: BuilderPageDocument;
+  dirty: boolean;
+  viewport: ViewportMode;
+  previewMode: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onSelectPage: (slug: string) => void;
+  onNewPage: () => void;
+  onDeletePage: () => void;
+  onViewportChange: (v: ViewportMode) => void;
+  onTogglePreview: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  onReplayAnimations: () => void;
+  onResetTemplate: () => void;
+  onSaveDraft: () => void;
+  onPublish: () => void;
+}
+
+export function StudioTopBar({
+  pages,
+  activePage,
+  dirty,
+  viewport,
+  previewMode,
+  canUndo,
+  canRedo,
+  onSelectPage,
+  onNewPage,
+  onDeletePage,
+  onViewportChange,
+  onTogglePreview,
+  onUndo,
+  onRedo,
+  onReplayAnimations,
+  onResetTemplate,
+  onSaveDraft,
+  onPublish,
+}: StudioTopBarProps) {
+  const systemPages = pages.filter((p) => p.kind === 'system');
+  const globalParts = pages.filter((p) => p.kind === 'global-part');
+  const customPages = pages.filter((p) => p.kind === 'custom');
+  const liveHref = getPageLiveHref(activePage);
+
+  return (
+    <header className="relative z-40 shrink-0 border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#1a2230_0%,#0f1520_100%)] shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+      <div className="hw-trim h-0.5 w-full" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        {/* Left: Back + Page Selector */}
+        <div className="flex min-w-0 items-center gap-2">
+          <Link
+            href="/admin"
+            title="Volver al Panel Admin"
+            className="hw-key flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Admin</span>
+          </Link>
+
+          <div className="hw-well flex items-center gap-2 rounded-lg border border-[var(--hw-bezel)] px-2 py-1">
+            <HwLed
+              state={
+                dirty ? 'on' : activePage.status === 'published' ? 'ok' : 'rec'
+              }
+              size="sm"
+              pulse={dirty}
+            />
+            <select
+              aria-label="Seleccionar página a editar"
+              value={activePage.slug}
+              onChange={(e) => onSelectPage(e.target.value)}
+              className="bg-transparent text-xs font-extrabold text-[var(--hw-ink)] outline-none max-w-[200px]"
+            >
+              <optgroup label="Páginas de la Tienda" className="bg-[#0b0f17]">
+                {systemPages.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.title} ({p.slug === 'home' ? '/' : `/${p.slug}`})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Partes Globales" className="bg-[#0b0f17]">
+                {globalParts.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.title}
+                  </option>
+                ))}
+              </optgroup>
+              {customPages.length > 0 && (
+                <optgroup label="Landing Pages (/p/...)" className="bg-[#0b0f17]">
+                  {customPages.map((p) => (
+                    <option key={p.slug} value={p.slug}>
+                      {p.title} (/p/{p.slug})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={onNewPage}
+            title="Crear nueva landing page"
+            className="hw-key flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-accent)]"
+          >
+            <FilePlus2 className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Nueva</span>
+          </button>
+
+          {activePage.kind === 'custom' && (
+            <button
+              type="button"
+              onClick={onDeletePage}
+              title="Eliminar esta landing page"
+              className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-rose-400 hover:bg-rose-500/15"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Center: Viewport Switcher & Undo/Redo */}
+        <div className="flex items-center gap-1.5">
+          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5">
+            {(
+              [
+                { id: 'desktop', icon: Monitor, title: 'Desktop' },
+                { id: 'tablet', icon: Tablet, title: 'Tablet (768px)' },
+                { id: 'mobile', icon: Smartphone, title: 'Móvil (390px)' },
+              ] as const
+            ).map((vp) => {
+              const Icon = vp.icon;
+              const active = viewport === vp.id;
+              return (
+                <button
+                  key={vp.id}
+                  type="button"
+                  title={vp.title}
+                  aria-pressed={active}
+                  onClick={() => onViewportChange(vp.id)}
+                  className={`hw-key flex h-7 w-7 items-center justify-center rounded-md ${
+                    active
+                      ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                      : 'text-[var(--hw-ink-muted)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={!canUndo}
+            onClick={onUndo}
+            title="Deshacer (Ctrl+Z)"
+            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] disabled:opacity-35"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={!canRedo}
+            onClick={onRedo}
+            title="Rehacer (Ctrl+Shift+Z)"
+            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] disabled:opacity-35"
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onReplayAnimations}
+            title="Reproducir todas las animaciones"
+            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-accent)]"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onTogglePreview}
+            title={previewMode ? 'Salir de vista previa' : 'Vista previa limpia'}
+            className={`hw-key flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
+              previewMode
+                ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                : 'text-[var(--hw-ink-muted)]'
+            }`}
+          >
+            {previewMode ? (
+              <EyeOff className="h-3.5 w-3.5" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden xl:inline">
+              {previewMode ? 'Editar' : 'Preview'}
+            </span>
+          </button>
+
+          {activePage.kind !== 'custom' && (
+            <button
+              type="button"
+              onClick={onResetTemplate}
+              title="Restablecer plantilla original"
+              className="hw-key hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] hover:text-amber-300 md:flex"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Right: Live Link, Save Draft, Publish */}
+        <div className="flex items-center gap-1.5">
+          {activePage.status === 'published' && (
+            <a
+              href={liveHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Abrir página publicada"
+              className="hw-key hidden h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-ok)] sm:inline-flex"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Ver</span>
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={onSaveDraft}
+            className="hw-key flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[var(--hw-ink)]"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Borrador</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onPublish}
+            className="hw-key-accent flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-extrabold"
+          >
+            <Rocket className="h-3.5 w-3.5" />
+            <span>Publicar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

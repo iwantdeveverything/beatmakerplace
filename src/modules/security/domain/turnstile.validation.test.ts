@@ -10,6 +10,7 @@ describe('Turnstile Domain Validation', () => {
     expect(isAllowedTurnstileAction('admin_login')).toBe(true);
     expect(isAllowedTurnstileAction('custom_beat_brief')).toBe(true);
     expect(isAllowedTurnstileAction('profile_save')).toBe(true);
+    expect(isAllowedTurnstileAction('admin_page_builder_save')).toBe(true);
     expect(isAllowedTurnstileAction('unknown_action')).toBe(false);
     expect(isAllowedTurnstileAction('')).toBe(false);
     expect(isAllowedTurnstileAction(null)).toBe(false);

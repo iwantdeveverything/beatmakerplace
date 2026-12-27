@@ -1050,7 +1050,7 @@ export function ContentTab({
           </div>
 
           {/* Position / Sticky mode */}
-          <div>
+          <div className="space-y-2">
             <span className={LABEL_CLS}>Comportamiento al hacer scroll</span>
             <div className="grid grid-cols-3 gap-1">
               {(
@@ -1078,6 +1078,19 @@ export function ContentTab({
                 );
               })}
             </div>
+            {(p.positionMode || 'sticky') !== 'static' && (
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-2 text-[11px] font-semibold text-[var(--hw-ink)]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(p.hideOnScroll)}
+                  onChange={(e) =>
+                    onUpdateProps({ hideOnScroll: e.target.checked })
+                  }
+                  className="accent-cyan-400"
+                />
+                <span>Ocultar al bajar scroll (reaparece al subir)</span>
+              </label>
+            )}
           </div>
 
           {/* Layout & Nav style */}

@@ -29,6 +29,7 @@ import {
   DEFAULT_HEADER_TEMPLATE,
   DEFAULT_HOME_TEMPLATE,
   getHeaderPositionMode,
+  getHeaderScrollBehavior,
 } from './default-templates';
 import { upgradeLegacyHeroNodes } from './hero-preset';
 import {
@@ -321,5 +322,27 @@ describe('Modular Editable Hero & Flex Wrapper Style Splitting', () => {
     );
     expect(getHeaderPositionMode(withMobileStatic, 'desktop')).toBe('overlay');
     expect(getHeaderPositionMode(withMobileStatic, 'mobile')).toBe('static');
+
+    const withAutoHide = updateNodeProps(
+      DEFAULT_HEADER_TEMPLATE.draftTree,
+      DEFAULT_HEADER_TEMPLATE.draftTree.id,
+      { variant: 'floating', heightPx: 70, positionMode: 'sticky', hideOnScroll: true },
+      'desktop',
+      'cascade'
+    );
+    expect(getHeaderScrollBehavior(withAutoHide, 'desktop')).toEqual({
+      positionMode: 'sticky',
+      hideOnScroll: true,
+      heightPx: 84,
+    });
+
+    const staticAutoHide = updateNodeProps(
+      withAutoHide,
+      withAutoHide.id,
+      { positionMode: 'static' },
+      'desktop',
+      'cascade'
+    );
+    expect(getHeaderScrollBehavior(staticAutoHide, 'desktop').hideOnScroll).toBe(false);
   });
 });

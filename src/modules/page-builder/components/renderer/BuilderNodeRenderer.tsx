@@ -755,7 +755,11 @@ export function BuilderNodeRenderer({
       {isSelected && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute -top-7 left-0 z-50 flex items-center gap-0.5 rounded-t-lg border border-cyan-400/70 bg-[#071924] px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shadow-lg"
+          className={`absolute z-50 flex items-center gap-0.5 border border-cyan-400/70 bg-[#071924] px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shadow-lg ${
+            node.type === 'bm-navbar'
+              ? 'top-full left-2 mt-1 rounded-lg'
+              : '-top-7 left-0 rounded-t-lg'
+          }`}
         >
           <span className="mr-1.5 whitespace-nowrap">{node.name || meta.label}</span>
           {visibilityBadge && (

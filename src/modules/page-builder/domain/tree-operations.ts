@@ -441,6 +441,7 @@ export function createDefaultNode(
         props: {
           variant: 'classic',
           positionMode: 'sticky',
+          hideOnScroll: false,
           layout: 'spread',
           navStyle: 'keycaps',
           heightPx: 64,

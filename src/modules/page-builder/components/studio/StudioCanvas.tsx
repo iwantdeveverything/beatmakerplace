@@ -4,9 +4,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PanelBottom, PanelTop } from 'lucide-react';
 import type { BuilderNode, ViewportMode } from '../../domain/builder-node.entity';
 import type { BuilderPageKind } from '../../domain/builder-page.entity';
-import { getHeaderPositionMode } from '../../domain/default-templates';
+import { getHeaderScrollBehavior } from '../../domain/default-templates';
 import { collectFontsFromTree } from '../../domain/fonts-catalog';
 import { GoogleFontsLoader } from '../renderer/GoogleFontsLoader';
+import { StickyHeaderShell } from '../renderer/StickyHeaderShell';
 import { StorefrontCatalogFilterProvider } from '../renderer/StorefrontCatalogFilterContext';
 import {
   BuilderNodeRenderer,
@@ -57,6 +58,7 @@ export function StudioCanvas({
   editor,
 }: StudioCanvasProps) {
   const fonts = collectFontsFromTree(root);
+  const outerScrollRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
   const [resizing, setResizing] = useState(false);
@@ -201,16 +203,12 @@ export function StudioCanvas({
   const isEditingHeader = activePageSlug === 'header';
   const showGlobalChrome = activePageKind !== 'global-part';
   const activeHeaderTree = isEditingHeader ? root : headerTree;
-  const headerPosition = getHeaderPositionMode(activeHeaderTree, viewport);
-  const headerStickyClass =
-    headerPosition === 'overlay'
-      ? 'sticky top-0 z-30 -mb-16 w-full'
-      : headerPosition === 'static'
-        ? 'relative z-30 w-full'
-        : 'sticky top-0 z-30 w-full';
+  const headerBehavior = getHeaderScrollBehavior(activeHeaderTree, viewport);
+  const activeScrollRef = viewportHeight !== null ? frameRef : outerScrollRef;
 
   return (
     <div
+      ref={outerScrollRef}
       onClick={() => editor.onSelect(root.id)}
       className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top,#131b29_0%,#06090f_70%)] p-3 sm:p-5"
     >
@@ -295,16 +293,21 @@ export function StudioCanvas({
             className="absolute right-0 bottom-0 z-50 h-4 w-4 cursor-nwse-resize touch-none rounded-br-2xl bg-[linear-gradient(135deg,transparent_45%,rgba(34,211,238,0.65)_46%,rgba(34,211,238,0.65)_60%,transparent_61%,transparent_75%,rgba(34,211,238,0.85)_76%)]"
           />
 
-          <div className="pb-16">
+          <div className={showGlobalChrome && footerTree ? '' : 'pb-12'}>
             <StorefrontCatalogFilterProvider>
-              {/* Global Header preview on normal pages */}
+              {/* Global Header preview on normal pages (flush, matching live SiteShell 1:1) */}
               {showGlobalChrome && headerTree && (
-                <div
+                <StickyHeaderShell
+                  positionMode={headerBehavior.positionMode}
+                  hideOnScroll={headerBehavior.hideOnScroll}
+                  heightPx={headerBehavior.heightPx}
+                  scrollContainerRef={activeScrollRef}
+                  zIndexClass="z-30"
                   onClick={(e) => {
                     e.stopPropagation();
                     onEditGlobalPart?.('header');
                   }}
-                  className={`group/hdr ${headerStickyClass} cursor-pointer`}
+                  className="group/hdr cursor-pointer"
                   title="Haz clic para editar el Header / Navbar Global"
                 >
                   <div className="pointer-events-none">
@@ -316,27 +319,33 @@ export function StudioCanvas({
                       Editar Header Global
                     </span>
                   </div>
-                </div>
+                </StickyHeaderShell>
               )}
 
               {/* Editable Page / Global Part */}
               {isEditingHeader ? (
                 <>
-                  <div className={`${headerStickyClass} pt-7`}>
+                  <StickyHeaderShell
+                    positionMode={headerBehavior.positionMode}
+                    hideOnScroll={headerBehavior.hideOnScroll}
+                    heightPx={headerBehavior.heightPx}
+                    scrollContainerRef={activeScrollRef}
+                    zIndexClass="z-30"
+                  >
                     <BuilderNodeRenderer
                       node={root}
                       viewport={viewport}
                       editor={editor}
                     />
-                  </div>
+                  </StickyHeaderShell>
                   {homePreviewTree && (
                     <div
                       aria-hidden="true"
                       className="pointer-events-none relative select-none opacity-80"
                     >
-                      <div className="mx-auto mt-3 mb-1 flex justify-center">
-                        <span className="rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)]">
-                          Vista previa del sitio debajo (haz scroll para probar Sticky / Frosted / Flotante)
+                      <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2">
+                        <span className="whitespace-nowrap rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)] shadow">
+                          Vista previa (haz scroll para probar Sticky / Auto-ocultar / Frosted)
                         </span>
                       </div>
                       <BuilderNodeRenderer
@@ -347,7 +356,7 @@ export function StudioCanvas({
                   )}
                 </>
               ) : (
-                <div className="pt-7 px-3">
+                <div className={showGlobalChrome ? 'w-full' : 'pt-7 w-full'}>
                   <BuilderNodeRenderer
                     node={root}
                     viewport={viewport}
@@ -356,14 +365,14 @@ export function StudioCanvas({
                 </div>
               )}
 
-              {/* Global Footer preview on normal pages */}
+              {/* Global Footer preview on normal pages (flush, matching live SiteShell 1:1) */}
               {showGlobalChrome && footerTree && (
                 <div
                   onClick={(e) => {
                     e.stopPropagation();
                     onEditGlobalPart?.('footer');
                   }}
-                  className="group/ftr relative mt-8 cursor-pointer"
+                  className="group/ftr relative cursor-pointer"
                   title="Haz clic para editar el Footer Global"
                 >
                   <div className="pointer-events-none">

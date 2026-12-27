@@ -5,11 +5,22 @@ import { resolveNodeProps } from './responsive';
 
 export type HeaderPositionMode = 'sticky' | 'static' | 'overlay';
 
-export function getHeaderPositionMode(
+export interface HeaderScrollBehavior {
+  positionMode: HeaderPositionMode;
+  hideOnScroll: boolean;
+  heightPx: number;
+}
+
+export function getHeaderScrollBehavior(
   tree: BuilderNode | null | undefined,
   viewport: ViewportMode = 'desktop'
-): HeaderPositionMode {
-  if (!tree) return 'sticky';
+): HeaderScrollBehavior {
+  const defaultBehavior: HeaderScrollBehavior = {
+    positionMode: 'sticky',
+    hideOnScroll: false,
+    heightPx: 64,
+  };
+  if (!tree) return defaultBehavior;
   const findNavbar = (node: BuilderNode): BuilderNode | null => {
     if (node.type === 'bm-navbar') return node;
     if (!node.children) return null;
@@ -20,12 +31,33 @@ export function getHeaderPositionMode(
     return null;
   };
   const navbar = findNavbar(tree);
-  if (!navbar) return 'sticky';
+  if (!navbar) return defaultBehavior;
   const p = resolveNodeProps(navbar, viewport);
-  if (p.positionMode === 'static' || p.positionMode === 'overlay') {
-    return p.positionMode;
-  }
-  return 'sticky';
+  const positionMode: HeaderPositionMode =
+    p.positionMode === 'static' || p.positionMode === 'overlay'
+      ? p.positionMode
+      : 'sticky';
+  const baseHeight =
+    typeof p.heightPx === 'number' && Number.isFinite(p.heightPx)
+      ? Math.max(48, Math.min(96, Math.round(p.heightPx)))
+      : p.layout === 'compact'
+        ? 54
+        : 64;
+  const floatingOffset =
+    p.variant === 'floating' || p.variant === 'cyber' ? 14 : 0;
+
+  return {
+    positionMode,
+    hideOnScroll: Boolean(p.hideOnScroll) && positionMode !== 'static',
+    heightPx: baseHeight + floatingOffset,
+  };
+}
+
+export function getHeaderPositionMode(
+  tree: BuilderNode | null | undefined,
+  viewport: ViewportMode = 'desktop'
+): HeaderPositionMode {
+  return getHeaderScrollBehavior(tree, viewport).positionMode;
 }
 
 const TEMPLATE_TIMESTAMP = '2026-12-27T00:00:00.000Z';
@@ -551,6 +583,7 @@ export const DEFAULT_HEADER_TEMPLATE: BuilderPageDocument = {
     props: {
       variant: 'classic',
       positionMode: 'sticky',
+      hideOnScroll: false,
       layout: 'spread',
       navStyle: 'keycaps',
       heightPx: 64,

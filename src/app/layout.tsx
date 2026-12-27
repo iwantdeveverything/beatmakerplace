@@ -7,6 +7,7 @@ import { CookieConsentProvider } from '../modules/compliance/context/CookieConse
 import { CustomerProfileProvider } from '../modules/customers/context/CustomerProfileContext';
 import { PlayerProvider } from '../modules/player/context/PlayerContext';
 import { PageBuilderProvider } from '../modules/page-builder/context/PageBuilderContext';
+import { loadCachedPublishedPages } from '../modules/page-builder/infrastructure/page-builder-server.loader';
 import { GoogleTagManager } from '../components/GoogleTagManager';
 import { SiteShell } from '../components/SiteShell';
 
@@ -26,11 +27,13 @@ export const metadata: Metadata = {
     'Catálogo oficial de instrumentales para artistas y sellos. Escucha previews en tiempo real y adquiere licencias MP3, WAV Master, Trackout Stems o Derechos Exclusivos directo por WhatsApp.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const preloadedPages = await loadCachedPublishedPages();
+
   return (
     <html
       lang="es"
@@ -42,7 +45,10 @@ export default function RootLayout({
             <CookieConsentProvider>
               <CustomerProfileProvider>
                 <PlayerProvider>
-                  <PageBuilderProvider>
+                  <PageBuilderProvider
+                    initialPages={preloadedPages.pages}
+                    initialSource={preloadedPages.source}
+                  >
                     <GoogleTagManager />
                     <SiteShell>{children}</SiteShell>
                   </PageBuilderProvider>

@@ -21,7 +21,56 @@ const ACTION_RULES: Partial<Record<TurnstileAction, RateLimitRule>> = {
   customer_register: { maxRequests: 8, windowMs: 10 * 60 * 1000 },
 };
 
-const requestLog = new Map<string, number[]>();
+interface RateLimitEntry {
+  timestamps: number[];
+  windowMs: number;
+}
+
+const requestLog = new Map<string, RateLimitEntry>();
+
+export function checkEndpointRateLimit(
+  ip: string,
+  bucketKey: string,
+  maxRequests: number,
+  windowMs: number,
+  now: number = Date.now()
+): RateLimitResult {
+  const safeIp = ip.trim() || 'unknown';
+  const key = `${safeIp}:${bucketKey}`;
+  const cutoff = now - windowMs;
+
+  const existing = requestLog.get(key)?.timestamps ?? [];
+  const activeTimestamps = existing.filter((ts) => ts > cutoff);
+
+  if (activeTimestamps.length >= maxRequests) {
+    const oldest = activeTimestamps[0];
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + windowMs - now) / 1000)
+    );
+    requestLog.set(key, { timestamps: activeTimestamps, windowMs });
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  activeTimestamps.push(now);
+  requestLog.set(key, { timestamps: activeTimestamps, windowMs });
+
+  // Opportunistic cleanup to keep memory bounded in long-lived runtimes.
+  // Prune each bucket against its own windowMs to prevent cross-bucket eviction.
+  if (requestLog.size > 2000) {
+    for (const [entryKey, entry] of requestLog.entries()) {
+      const entryCutoff = now - entry.windowMs;
+      const pruned = entry.timestamps.filter((ts) => ts > entryCutoff);
+      if (pruned.length === 0) {
+        requestLog.delete(entryKey);
+      } else {
+        requestLog.set(entryKey, { timestamps: pruned, windowMs: entry.windowMs });
+      }
+    }
+  }
+
+  return { allowed: true, retryAfterSeconds: 0 };
+}
 
 export function checkTurnstileRateLimit(
   ip: string,
@@ -29,39 +78,13 @@ export function checkTurnstileRateLimit(
   now: number = Date.now()
 ): RateLimitResult {
   const rule = ACTION_RULES[action] ?? DEFAULT_RULE;
-  const safeIp = ip.trim() || 'unknown';
-  const key = `${safeIp}:${action}`;
-  const cutoff = now - rule.windowMs;
-
-  const existing = requestLog.get(key) ?? [];
-  const activeTimestamps = existing.filter((ts) => ts > cutoff);
-
-  if (activeTimestamps.length >= rule.maxRequests) {
-    const oldest = activeTimestamps[0];
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((oldest + rule.windowMs - now) / 1000)
-    );
-    requestLog.set(key, activeTimestamps);
-    return { allowed: false, retryAfterSeconds };
-  }
-
-  activeTimestamps.push(now);
-  requestLog.set(key, activeTimestamps);
-
-  // Opportunistic cleanup to keep memory bounded in long-lived runtimes
-  if (requestLog.size > 2000) {
-    for (const [entryKey, timestamps] of requestLog.entries()) {
-      const pruned = timestamps.filter((ts) => ts > cutoff);
-      if (pruned.length === 0) {
-        requestLog.delete(entryKey);
-      } else {
-        requestLog.set(entryKey, pruned);
-      }
-    }
-  }
-
-  return { allowed: true, retryAfterSeconds: 0 };
+  return checkEndpointRateLimit(
+    ip,
+    action,
+    rule.maxRequests,
+    rule.windowMs,
+    now
+  );
 }
 
 export function resetRateLimiterForTests(): void {

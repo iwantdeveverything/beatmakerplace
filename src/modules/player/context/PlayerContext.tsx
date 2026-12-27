@@ -106,6 +106,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const playerRef = useRef<YTPlayerInstance | null>(null);
+  const ytContainerRef = useRef<HTMLDivElement | null>(null);
   const progressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const playNextRef = useRef<() => void>(() => {});
   const isLoopingRef = useRef<boolean>(false);
@@ -156,10 +157,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize YT.Player once API is ready
   useEffect(() => {
-    if (!isApiReady || playerRef.current || !window.YT) return;
+    if (!isApiReady || playerRef.current || !window.YT || !ytContainerRef.current) return;
 
     try {
-      playerRef.current = new window.YT.Player('yt-player-headless', {
+      ytContainerRef.current.innerHTML = '';
+      const mountNode = document.createElement('div');
+      mountNode.id = 'yt-player-headless';
+      ytContainerRef.current.appendChild(mountNode);
+
+      playerRef.current = new window.YT.Player(mountNode, {
         height: '1',
         width: '1',
         playerVars: {
@@ -406,9 +412,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {/* Headless invisible container for YouTube iframe audio streaming */}
+      {/* Headless wrapper owned by React; YouTube replaces an imperative inner div */}
       <div
-        id="yt-player-headless"
+        ref={ytContainerRef}
         className="pointer-events-none fixed -left-[9999px] -top-[9999px] h-1 w-1 opacity-0"
         aria-hidden="true"
       />

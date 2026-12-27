@@ -15,11 +15,20 @@ import {
   Music,
   Repeat,
   ShoppingBag,
+  ChevronDown,
+  ChevronUp,
+  X,
 } from 'lucide-react';
 import { HwKnob, HwLed, HwScreen } from '../../../components/hardware';
+import {
+  getMinimizedPlayerPositionClass,
+  getPlayerBarPositionClass,
+  type PlayerContextMode,
+} from '../domain/player-visibility.helpers';
 
 interface GlobalBottomPlayerProps {
   whatsAppPhone?: string;
+  contextMode?: Exclude<PlayerContextMode, 'editor'>;
 }
 
 function formatTime(seconds: number): string {
@@ -29,7 +38,10 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
+export function GlobalBottomPlayer({
+  whatsAppPhone,
+  contextMode = 'storefront',
+}: GlobalBottomPlayerProps) {
   const { settings } = useStoreSettings();
   const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
 
@@ -42,6 +54,7 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
     volume,
     isMuted,
     isLooping,
+    isPlayerMinimized,
     togglePlay,
     toggleLoop,
     seekTo,
@@ -49,10 +62,88 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
     toggleMute,
     playNext,
     playPrevious,
+    setPlayerMinimized,
+    closePlayer,
     openLicenseModal,
   } = usePlayer();
 
   if (!currentBeat) return null;
+
+  if (isPlayerMinimized) {
+    return (
+      <div className={getMinimizedPlayerPositionClass(contextMode)}>
+        <aside
+          aria-label="Reproductor minimizado"
+          className="flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-[var(--hw-bezel-strong)] bg-[linear-gradient(180deg,rgba(26,34,48,0.95)_0%,rgba(12,17,26,0.97)_100%)] p-1.5 pr-2 text-[var(--hw-ink)] shadow-[0_12px_32px_rgba(0,0,0,0.72),0_0_20px_-6px_var(--hw-glow-soft)] backdrop-blur-xl"
+        >
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? 'Pausar beat' : 'Reproducir beat'}
+            className="hw-key-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+          >
+            {isBuffering ? (
+              <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#041820] border-t-transparent" />
+            ) : isPlaying ? (
+              <Pause className="h-4 w-4 fill-current" />
+            ) : (
+              <Play className="ml-0.5 h-4 w-4 fill-current" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPlayerMinimized(false)}
+            className="flex min-w-0 items-center gap-2 text-left"
+            title="Expandir reproductor"
+          >
+            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-cyan-400/35 bg-[#071924]">
+              {currentBeat.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={currentBeat.coverUrl}
+                  alt={currentBeat.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-cyan-300/60">
+                  <Music className="h-3.5 w-3.5" />
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 max-w-[140px]">
+              <p className="truncate text-xs font-extrabold leading-tight">
+                {currentBeat.title}
+              </p>
+              <p className="truncate font-mono text-[10px] text-[var(--hw-ink-muted)]">
+                {currentBeat.bpm} BPM
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPlayerMinimized(false)}
+            aria-label="Mostrar reproductor"
+            title="Mostrar reproductor"
+            className="hw-key flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
+          >
+            <ChevronUp className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={closePlayer}
+            aria-label="Cerrar reproductor"
+            title="Cerrar reproductor"
+            className="hw-key flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--hw-ink-muted)] hover:text-rose-400"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </aside>
+      </div>
+    );
+  }
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const whatsAppLink = generateWhatsAppLink(
@@ -75,7 +166,7 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
   return (
     <aside
       aria-label="Reproductor de audio global"
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[var(--hw-bezel-strong)] bg-[linear-gradient(180deg,rgba(26,34,48,0.97)_0%,rgba(12,17,26,0.98)_100%)] text-[var(--hw-ink)] shadow-[0_-14px_36px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(186,230,253,0.18)] backdrop-blur-xl"
+      className={`${getPlayerBarPositionClass(contextMode)} border-t border-[var(--hw-bezel-strong)] bg-[linear-gradient(180deg,rgba(26,34,48,0.97)_0%,rgba(12,17,26,0.98)_100%)] text-[var(--hw-ink)] shadow-[0_-14px_36px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(186,230,253,0.18)] backdrop-blur-xl`}
     >
       {/* Top Synth Accent Trim */}
       <div className="hw-trim h-1 w-full" aria-hidden="true" />
@@ -261,6 +352,27 @@ export function GlobalBottomPlayer({ whatsAppPhone }: GlobalBottomPlayerProps) {
           >
             <MessageCircle className="h-4 w-4" />
           </a>
+
+          <div className="flex items-center gap-1.5 border-l border-[var(--hw-bezel)] pl-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPlayerMinimized(true)}
+              aria-label="Ocultar reproductor"
+              title="Ocultar reproductor"
+              className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
+            >
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={closePlayer}
+              aria-label="Cerrar reproductor"
+              title="Cerrar reproductor"
+              className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] hover:text-rose-400"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </aside>

@@ -68,6 +68,7 @@ interface PlayerContextType {
   isMuted: boolean;
   playlist: Beat[];
   licensingBeat: Beat | null;
+  isPlayerMinimized: boolean;
   playBeat: (beat: Beat, playlist?: Beat[]) => void;
   togglePlay: () => void;
   toggleLoop: () => void;
@@ -76,6 +77,9 @@ interface PlayerContextType {
   toggleMute: () => void;
   playNext: () => void;
   playPrevious: () => void;
+  setPlayerMinimized: (minimized: boolean) => void;
+  togglePlayerMinimized: () => void;
+  closePlayer: () => void;
   openLicenseModal: (beat: Beat) => void;
   closeLicenseModal: () => void;
 }
@@ -101,6 +105,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [playlist, setPlaylist] = useState<Beat[]>([]);
   const [licensingBeat, setLicensingBeat] = useState<Beat | null>(null);
+  const [isPlayerMinimized, setIsPlayerMinimized] = useState<boolean>(false);
   const [isApiReady, setIsApiReady] = useState<boolean>(
     () => typeof window !== 'undefined' && Boolean(window.YT && window.YT.Player)
   );
@@ -240,7 +245,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, [isPlaying, duration]);
 
   const playBeat = useCallback((beat: Beat, newPlaylist?: Beat[]) => {
+    const hadActiveBeat = Boolean(currentBeatRef.current);
     setCurrentBeat(beat);
+    if (!hadActiveBeat) {
+      setIsPlayerMinimized(false);
+    }
     if (newPlaylist && newPlaylist.length > 0) {
       setPlaylist(newPlaylist);
     }
@@ -338,6 +347,38 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [playlist, playBeat]);
 
+  const setPlayerMinimized = useCallback((minimized: boolean) => {
+    setIsPlayerMinimized(minimized);
+  }, []);
+
+  const togglePlayerMinimized = useCallback(() => {
+    setIsPlayerMinimized((prev) => !prev);
+  }, []);
+
+  const closePlayer = useCallback(() => {
+    if (playerRef.current) {
+      try {
+        if (typeof playerRef.current.stopVideo === 'function') {
+          playerRef.current.stopVideo();
+        } else if (typeof playerRef.current.pauseVideo === 'function') {
+          playerRef.current.pauseVideo();
+        }
+      } catch {
+        try {
+          playerRef.current.pauseVideo?.();
+        } catch {
+          // Ignore YouTube iframe stop errors during teardown
+        }
+      }
+    }
+    setCurrentBeat(null);
+    setIsPlaying(false);
+    setIsBuffering(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setIsPlayerMinimized(false);
+  }, []);
+
   const openLicenseModal = useCallback((beat: Beat) => {
     setLicensingBeat(beat);
   }, []);
@@ -399,6 +440,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         isMuted,
         playlist,
         licensingBeat,
+        isPlayerMinimized,
         playBeat,
         togglePlay,
         toggleLoop,
@@ -407,6 +449,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         toggleMute,
         playNext,
         playPrevious,
+        setPlayerMinimized,
+        togglePlayerMinimized,
+        closePlayer,
         openLicenseModal,
         closeLicenseModal,
       }}

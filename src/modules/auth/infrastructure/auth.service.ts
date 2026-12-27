@@ -30,7 +30,7 @@ function mapSupabaseUser(user: SupabaseUser): AuthUser {
 
 function assertDevFallbackAllowed(): void {
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('Autenticación en la nube no configurada en producción.');
+    throw new Error('El servicio de acceso no está disponible temporalmente.');
   }
 }
 
@@ -159,7 +159,7 @@ export class AuthService {
       if (error) throw error;
       if (!data.session) {
         const confirmErr = new Error(
-          'Te enviamos un correo para confirmar tu cuenta. Verificá tu bandeja de entrada antes de iniciar sesión.'
+          'Te enviamos un correo para confirmar tu cuenta. Revisa tu bandeja de entrada antes de iniciar sesión.'
         ) as Error & { code?: string };
         confirmErr.code = 'email_confirmation_required';
         throw confirmErr;

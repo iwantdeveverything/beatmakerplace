@@ -47,8 +47,22 @@ export function BeatCard({
   brandName = 'BeatMakerPlace',
   onSelectLicense,
 }: BeatCardProps) {
-  const { currentBeat, isPlaying, playBeat, togglePlay } = usePlayer();
+  const { currentBeat, isPlaying, playBeat, togglePlay, openLicenseModal } =
+    usePlayer();
   const { isFavoriteBeat, toggleFavoriteBeat } = useCustomerProfile();
+
+  const handleOpenLicense = () => {
+    pushGtmEvent('license_modal_open', {
+      beat_id: beat.id,
+      beat_title: beat.title,
+      price_standard: beat.priceStandard,
+    });
+    if (onSelectLicense) {
+      onSelectLicense(beat);
+    } else {
+      openLicenseModal(beat);
+    }
+  };
 
   const isThisBeatActive = currentBeat?.id === beat.id;
   const isThisBeatPlaying = isThisBeatActive && isPlaying;
@@ -274,23 +288,14 @@ export function BeatCard({
         </button>
 
         <div className="flex items-center gap-1.5">
-          {onSelectLicense ? (
-            <button
-              type="button"
-              onClick={() => {
-                pushGtmEvent('license_modal_open', {
-                  beat_id: beat.id,
-                  beat_title: beat.title,
-                  price_standard: beat.priceStandard,
-                });
-                onSelectLicense(beat);
-              }}
-              className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Licenciar</span>
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={handleOpenLicense}
+            className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>Licenciar</span>
+          </button>
 
           <a
             href={whatsAppLink}
@@ -301,7 +306,6 @@ export function BeatCard({
             className="hw-key flex items-center gap-1 rounded-lg border-teal-500/45 px-2.5 py-1.5 text-xs font-bold text-teal-300 hover:text-teal-200"
           >
             <MessageCircle className="h-3.5 w-3.5" />
-            {!onSelectLicense && <span>Comprar</span>}
           </a>
         </div>
       </div>

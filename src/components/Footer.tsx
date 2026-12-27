@@ -152,7 +152,7 @@ export function Footer() {
                 Contacto Directo
               </h3>
               <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
-                ¿Necesitás un beat personalizado, mezcla o tenés dudas sobre una licencia exclusiva?
+                ¿Necesitas un beat personalizado, mezcla o tienes dudas sobre una licencia exclusiva?
               </p>
               <a
                 href={directWaUrl}

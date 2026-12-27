@@ -60,7 +60,7 @@ export function CookieConsentBanner() {
                     </h3>
                   </div>
                   <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
-                    En <strong className="text-[var(--hw-ink)]">{settings.brandName}</strong> utilizamos cookies técnicas esenciales para el reproductor de audio y, con tu permiso, cookies analíticas vía Google Tag Manager para medir qué instrumentales gustan más. Revisá los detalles en nuestra{' '}
+                    En <strong className="text-[var(--hw-ink)]">{settings.brandName}</strong> utilizamos cookies técnicas esenciales para el reproductor de audio y, con tu permiso, cookies analíticas vía Google Tag Manager para medir qué instrumentales gustan más. Revisa los detalles en nuestra{' '}
                     <Link
                       href="/privacidad"
                       className="text-[var(--hw-accent)] underline hover:brightness-125"

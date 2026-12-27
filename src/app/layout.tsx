@@ -6,11 +6,9 @@ import { StoreSettingsProvider } from '../modules/settings/context/StoreSettings
 import { CookieConsentProvider } from '../modules/compliance/context/CookieConsentContext';
 import { CustomerProfileProvider } from '../modules/customers/context/CustomerProfileContext';
 import { PlayerProvider } from '../modules/player/context/PlayerContext';
-import { Navbar } from '../components/Navbar';
-import { Footer } from '../components/Footer';
+import { PageBuilderProvider } from '../modules/page-builder/context/PageBuilderContext';
 import { GoogleTagManager } from '../components/GoogleTagManager';
-import { CookieConsentBanner } from '../components/CookieConsentBanner';
-import { GlobalBottomPlayer } from '../modules/player/components/GlobalBottomPlayer';
+import { SiteShell } from '../components/SiteShell';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -23,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'BeatMakerPlace | Tienda Oficial de Beats & Licencias Instrumentales',
+  title: 'BeatMakerPlace | Estudio Oficial de Instrumentales y Licencias',
   description:
-    'Catálogo oficial de instrumentales para artistas y sellos. Escuchá previews en tiempo real y adquirí licencias MP3, WAV Master, Trackout Stems o Exclusivas directo por WhatsApp.',
+    'Catálogo oficial de instrumentales para artistas y sellos. Escucha previews en tiempo real y adquiere licencias MP3, WAV Master, Trackout Stems o Derechos Exclusivos directo por WhatsApp.',
 };
 
 export default function RootLayout({
@@ -44,12 +42,10 @@ export default function RootLayout({
             <CookieConsentProvider>
               <CustomerProfileProvider>
                 <PlayerProvider>
-                  <GoogleTagManager />
-                  <Navbar />
-                  <div className="flex-1">{children}</div>
-                  <Footer />
-                  <CookieConsentBanner />
-                  <GlobalBottomPlayer />
+                  <PageBuilderProvider>
+                    <GoogleTagManager />
+                    <SiteShell>{children}</SiteShell>
+                  </PageBuilderProvider>
                 </PlayerProvider>
               </CustomerProfileProvider>
             </CookieConsentProvider>

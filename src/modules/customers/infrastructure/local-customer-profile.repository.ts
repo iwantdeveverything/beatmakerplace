@@ -9,7 +9,7 @@ const SEEDED_COMMUNITY_PROFILES: CustomerProfile[] = [
     displayName: 'Nova Killa',
     handle: '@novakilla',
     email: 'nova@artist.demo',
-    bio: 'Artista de Trap y Drill en Buenos Aires. Buscando 808s oscuros y melodías cinematográficas para mi próximo EP.',
+    bio: 'Artista de Trap y Drill. Buscando 808 profundos y melodías cinematográficas para mi próximo EP.',
     role: 'artist',
     favoriteGenres: ['Trap', 'Drill'],
     favoriteMoods: ['Dark 808', 'Hard / Club'],

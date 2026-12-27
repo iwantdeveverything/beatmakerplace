@@ -1,6 +1,15 @@
 import { Beat } from '../../beats/domain/beat.entity';
 
-export type LicenseTierId = 'mp3' | 'wav' | 'stems' | 'exclusive';
+export const BUILTIN_LICENSE_TIER_IDS = [
+  'mp3',
+  'wav',
+  'stems',
+  'exclusive',
+] as const;
+
+export type BuiltinLicenseTierId = (typeof BUILTIN_LICENSE_TIER_IDS)[number];
+
+export type LicenseTierId = string;
 
 export interface LicenseTierTemplate {
   id: LicenseTierId;
@@ -122,17 +131,17 @@ export const DEFAULT_FAQ_ITEMS: FaqItem[] = [
   {
     question: '¿Cómo recibo los archivos después de elegir mi licencia?',
     answer:
-      'Al hacer clic en licenciar, se abre un chat directo por WhatsApp con el productor con los datos exactos del beat y la licencia elegida. Coordinás el pago directo (transferencia, MercadoPago, PayPal o cripto) y recibís el link con los archivos WAV/Stems y el contrato al instante.',
+      'Al seleccionar tu licencia se abre un chat directo por WhatsApp con el productor con los datos exactos del instrumental y el plan elegido. Acuerdas tu método de pago directo (transferencia, tarjeta, PayPal o cripto) y recibes el enlace con tus archivos WAV o Stems junto con tu contrato.',
   },
   {
     question: '¿Qué diferencia hay entre WAV Master y Trackout Stems?',
     answer:
-      'La licencia WAV Master incluye la pista instrumental estéreo lista para grabar voces encima. La licencia Trackout Stems incluye cada sonido por separado (808, kick, snare, melodías) para que tu ingeniero mezcle el tema a medida.',
+      'La licencia WAV Master incluye la pista instrumental estéreo en alta calidad lista para grabar voces encima. La licencia Trackout Stems entrega cada pista por separado (808, batería, bajo y melodías) para que tu ingeniero mezcle el tema a medida.',
   },
   {
-    question: '¿Qué pasa si compro los Derechos Exclusivos?',
+    question: '¿Qué sucede si adquiero los Derechos Exclusivos?',
     answer:
-      'El instrumental se marca como vendido y se retira de la venta para nuevos clientes, entregándote los Stems completos y el acuerdo de exclusividad.',
+      'El instrumental se marca como vendido y se retira de la tienda pública de inmediato. Recibes todos los stems completos, el master WAV y el contrato de cesión exclusiva.',
   },
 ];
 
@@ -140,11 +149,11 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   id: 'store',
   brandName: 'BeatMakerPlace',
   producerName: 'BeatMaker',
-  tagline: 'Official Producer Store',
-  heroBadgeText: 'Catálogo oficial · Licencias directas sin comisiones ocultas',
-  heroTitle: 'Encontrá el sonido perfecto para tu próximo lanzamiento',
+  tagline: 'Estudio Oficial de Instrumentales',
+  heroBadgeText: 'Catálogo oficial de estudio · Entrega directa sin comisiones',
+  heroTitle: 'Encuentra el sonido definitivo para tu próximo lanzamiento',
   heroSubtitle:
-    'Escuchá el catálogo en tiempo real, compará licencias MP3, WAV, Trackout Stems o Exclusivas y cerrá tu instrumental directo por WhatsApp con el productor.',
+    'Escucha cada instrumental en tiempo real, compara licencias MP3, WAV, Trackout Stems o Exclusivas y cierra tu compra directamente con el productor por WhatsApp.',
   whatsAppPhone: '521234567890',
   currencySymbol: '$',
   currencyCode: 'USD',
@@ -156,7 +165,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   faqItems: DEFAULT_FAQ_ITEMS,
   gtmContainerId: '',
   cookieBannerEnabled: true,
-  updatedAt: '2026-11-08T00:00:00Z',
+  updatedAt: '2026-12-25T00:00:00Z',
 };
 
 export function sanitizeWhatsAppPhone(phone: string): string {
@@ -167,7 +176,7 @@ export function validateStoreSettings(
   settings: Partial<StoreSettings>
 ): { valid: boolean; error?: string } {
   if (!settings.brandName || settings.brandName.trim().length === 0) {
-    return { valid: false, error: 'El nombre de la marca/tienda es obligatorio.' };
+    return { valid: false, error: 'El nombre de la marca o tienda es obligatorio.' };
   }
   if (settings.brandName.trim().length > 100) {
     return { valid: false, error: 'El nombre de la marca no puede exceder 100 caracteres.' };
@@ -179,7 +188,7 @@ export function validateStoreSettings(
   if (cleanPhone.length < 6 || cleanPhone.length > 25) {
     return {
       valid: false,
-      error: 'Ingresá un número de WhatsApp válido con código de país (mínimo 6 dígitos).',
+      error: 'Ingresa un número de WhatsApp válido con código de país (mínimo 6 dígitos).',
     };
   }
   if (!settings.heroTitle || settings.heroTitle.trim().length === 0) {

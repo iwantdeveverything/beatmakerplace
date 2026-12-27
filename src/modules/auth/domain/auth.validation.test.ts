@@ -40,30 +40,30 @@ describe('Auth Validation & Error Helpers', () => {
   });
 
   describe('formatAuthError', () => {
-    it('translates common Supabase Auth error codes and messages into Spanish', () => {
+    it('translates common auth error codes and messages into neutral Spanish', () => {
       expect(formatAuthError({ code: 'invalid_credentials' })).toBe(
-        'Credenciales incorrectas. Verificá tu correo y contraseña.'
+        'Credenciales incorrectas. Verifica tu correo y contraseña.'
       );
       expect(formatAuthError({ message: 'Invalid login credentials' })).toBe(
-        'Credenciales incorrectas. Verificá tu correo y contraseña.'
+        'Credenciales incorrectas. Verifica tu correo y contraseña.'
       );
       expect(formatAuthError({ code: 'email_not_confirmed' })).toBe(
-        'Confirmá tu correo electrónico antes de iniciar sesión.'
+        'Confirma tu correo electrónico antes de iniciar sesión.'
       );
       expect(formatAuthError({ code: 'user_already_exists' })).toBe(
         'Ya existe una cuenta registrada con ese correo electrónico.'
       );
       expect(formatAuthError({ code: 'over_request_rate_limit' })).toBe(
-        'Demasiados intentos. Esperá un momento y volvé a intentar.'
+        'Demasiados intentos. Espera un momento y vuelve a intentarlo.'
       );
       expect(formatAuthError({ code: 'provider_disabled' })).toBe(
-        'Este método de autenticación no está habilitado en Supabase Auth.'
+        'Este método de acceso no está disponible en este momento.'
       );
       expect(formatAuthError({ code: 'weak_password' })).toBe(
-        'La contraseña es demasiado débil. Usá al menos 6 caracteres.'
+        'La contraseña es demasiado débil. Usa al menos 6 caracteres.'
       );
       expect(formatAuthError({ message: 'Failed to fetch' })).toBe(
-        'Error de red. Verificá tu conexión a internet.'
+        'Error de conexión. Verifica tu acceso a internet.'
       );
     });
 

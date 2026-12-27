@@ -308,6 +308,8 @@ export function InspectorPanel({
             onResetViewportProps={onResetViewportProps}
             onUpdateStyle={onUpdateStyle}
             onRename={onRename}
+            onReplayEntrance={onReplayEntrance}
+            onPreviewExit={onPreviewExit}
           />
         )}
         {activeTab === 'style' && (

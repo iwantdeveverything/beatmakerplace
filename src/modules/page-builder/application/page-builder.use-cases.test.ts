@@ -65,11 +65,18 @@ describe('PageBuilderUseCases', () => {
 
     await expect(useCases.deleteCustomPage('home')).rejects.toThrow();
     await expect(useCases.deleteCustomPage('header')).rejects.toThrow();
+    await expect(useCases.deleteCustomPage('player')).rejects.toThrow();
 
     const home = await useCases.getPageBySlug('home');
     expect(home).not.toBeNull();
     const reset = await useCases.resetToDefaultTemplate('home');
     expect(reset.slug).toBe('home');
     expect(reset.status).toBe('published');
+
+    const resetPlayer = await useCases.resetToDefaultTemplate('player');
+    expect(resetPlayer.slug).toBe('player');
+    expect(resetPlayer.kind).toBe('global-part');
+    expect(resetPlayer.draftTree.type).toBe('bm-player');
+    expect(resetPlayer.status).toBe('published');
   });
 });

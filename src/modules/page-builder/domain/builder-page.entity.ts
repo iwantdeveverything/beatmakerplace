@@ -17,7 +17,7 @@ export interface BuilderPageDocument {
 }
 
 export const SYSTEM_PAGE_SLUGS = ['home', 'licencias', 'como-funciona'] as const;
-export const GLOBAL_PART_SLUGS = ['header', 'footer'] as const;
+export const GLOBAL_PART_SLUGS = ['header', 'footer', 'player'] as const;
 
 export function getPageLiveHref(doc: Pick<BuilderPageDocument, 'slug' | 'kind'>): string {
   if (doc.kind === 'global-part') return '/';

@@ -25,7 +25,8 @@ export type BeatMakerNodeType =
   | 'bm-licenses'
   | 'bm-faq'
   | 'bm-brief-form'
-  | 'bm-footer';
+  | 'bm-footer'
+  | 'bm-player';
 
 export type BuilderNodeType =
   | LayoutNodeType

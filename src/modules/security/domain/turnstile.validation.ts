@@ -6,6 +6,7 @@ export const TURNSTILE_ACTIONS = [
   'custom_beat_brief',
   'admin_youtube_import',
   'admin_beat_save',
+  'admin_beat_delete',
   'admin_branding_save',
   'admin_licenses_save',
   'admin_page_builder_save',

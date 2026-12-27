@@ -4,13 +4,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  History,
   Layers,
   LayoutGrid,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import {
-  BuilderNode,
   BuilderNodeType,
   ViewportMode,
   isContainerNodeType,
@@ -18,23 +18,28 @@ import {
 } from '../../domain/builder-node.entity';
 import type { BuilderPageDocument } from '../../domain/builder-page.entity';
 import {
+  cloneNodeWithNewIds,
   createDefaultNode,
-  duplicateNode,
   findNodeById,
   findParentNode,
-  insertNode,
-  moveNode,
-  moveSibling,
-  removeNode,
-  renameNode,
-  resetNodeViewportStyle,
-  toggleNodeHidden,
-  toggleNodeLocked,
-  updateNodeMotion,
-  updateNodeProps,
-  updateNodeStyle,
-  updateNodeVisibility,
+  getWidgetMeta,
 } from '../../domain/tree-operations';
+import {
+  HistoryCategory,
+  HistoryLedger,
+  HistoryOperation,
+  cherryPickHistoryEntry,
+  createHistoryLedger,
+  describeStylePatch,
+  jumpToHistoryIndex,
+  materializeHistory,
+  pruneDisabledHistoryEntries,
+  pushHistoryOperation,
+  redoHistory,
+  removeHistoryEntry,
+  toggleHistoryEntry,
+  undoHistory,
+} from '../../domain/history-ledger';
 import { usePageBuilder } from '../../context/PageBuilderContext';
 import {
   TurnstileField,
@@ -58,10 +63,11 @@ import {
 } from './panel-layout';
 import { WidgetLibraryPanel } from './WidgetLibraryPanel';
 import { NavigatorTreePanel } from './NavigatorTreePanel';
+import { HistoryPanel } from './HistoryPanel';
 import { StudioCanvas } from './StudioCanvas';
 import { InspectorPanel } from './InspectorPanel';
 
-type LeftTab = 'widgets' | 'layers';
+type LeftTab = 'widgets' | 'layers' | 'history';
 type PendingAction =
   | { type: 'save_draft' }
   | { type: 'publish' }
@@ -69,14 +75,14 @@ type PendingAction =
   | { type: 'reset_template' }
   | { type: 'create_page'; slug: string; title: string };
 
-const MAX_HISTORY = 50;
-
 export function BuilderStudio() {
   const { pages, useCases, upsertLocalPage, removeLocalPage } = usePageBuilder();
   const [activeSlug, setActiveSlug] = useState<string>('home');
   const [workingDoc, setWorkingDoc] = useState<BuilderPageDocument | null>(null);
-  const [historyPast, setHistoryPast] = useState<BuilderNode[]>([]);
-  const [historyFuture, setHistoryFuture] = useState<BuilderNode[]>([]);
+  const [historyState, setHistoryState] = useState<{
+    slug: string;
+    ledger: HistoryLedger;
+  } | null>(null);
   const [dirty, setDirty] = useState(false);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -120,8 +126,7 @@ export function BuilderStudio() {
       if (!target) return;
       setActiveSlug(target.slug);
       setWorkingDoc(JSON.parse(JSON.stringify(target)) as BuilderPageDocument);
-      setHistoryPast([]);
-      setHistoryFuture([]);
+      setHistoryState(null);
       setSelectedNodeId(target.draftTree.id);
       setDirty(false);
       setPreviewExitNodeId(null);
@@ -129,55 +134,138 @@ export function BuilderStudio() {
     [pages]
   );
 
-  // Sync initial selection when activeDoc becomes available
+  // Derive active command-sourced history ledger & materialized tree
   const effectiveDoc = activeDoc;
-  const currentTree = effectiveDoc?.draftTree ?? null;
+  const activeLedger = useMemo(() => {
+    if (!effectiveDoc) return null;
+    if (historyState && historyState.slug === effectiveDoc.slug) {
+      return historyState.ledger;
+    }
+    return createHistoryLedger(effectiveDoc.draftTree);
+  }, [effectiveDoc, historyState]);
+
+  const materialized = useMemo(
+    () => (activeLedger ? materializeHistory(activeLedger) : null),
+    [activeLedger]
+  );
+
+  const currentTree = materialized?.tree ?? effectiveDoc?.draftTree ?? null;
   const selectedNode =
     currentTree && selectedNodeId
       ? findNodeById(currentTree, selectedNodeId)
       : null;
 
-  const commitTree = useCallback(
-    (updater: (prev: BuilderNode) => BuilderNode, recordHistory = true) => {
-      setWorkingDoc((prev) => {
-        const base =
-          prev && prev.slug === activeSlug
-            ? prev
-            : pages.find((p) => p.slug === activeSlug) ?? pages[0];
-        if (!base) return prev;
-        const nextTree = updater(base.draftTree);
-        if (nextTree === base.draftTree) return base;
-        if (recordHistory) {
-          setHistoryPast((past) => [
-            ...past.slice(-(MAX_HISTORY - 1)),
-            base.draftTree,
-          ]);
-          setHistoryFuture([]);
-        }
-        setDirty(true);
-        return { ...base, draftTree: nextTree };
-      });
+  const getNodeLabel = useCallback(
+    (id: string) => {
+      if (!currentTree) return 'Elemento';
+      const found = findNodeById(currentTree, id);
+      if (!found) return 'Elemento';
+      return found.name || getWidgetMeta(found.type).label;
     },
-    [activeSlug, pages]
+    [currentTree]
+  );
+
+  const recordOperation = useCallback(
+    (
+      op: HistoryOperation,
+      meta: {
+        label: string;
+        detail?: string;
+        nodeId: string;
+        nodeName: string;
+        category: HistoryCategory;
+        coalesceKey?: string;
+      }
+    ) => {
+      if (!effectiveDoc) return;
+      const slug = effectiveDoc.slug;
+      const fallbackBase = effectiveDoc.draftTree;
+      const timestamp = Date.now();
+      setHistoryState((prev) => {
+        const base =
+          prev && prev.slug === slug
+            ? prev.ledger
+            : createHistoryLedger(fallbackBase);
+        const nextLedger = pushHistoryOperation(base, {
+          op,
+          ...meta,
+          timestamp,
+        });
+        return { slug, ledger: nextLedger };
+      });
+      setDirty(true);
+    },
+    [effectiveDoc]
+  );
+
+  const updateLedger = useCallback(
+    (updater: (ledger: HistoryLedger) => HistoryLedger, markDirty = true) => {
+      if (!effectiveDoc) return;
+      const slug = effectiveDoc.slug;
+      const fallbackBase = effectiveDoc.draftTree;
+      setHistoryState((prev) => {
+        const base =
+          prev && prev.slug === slug
+            ? prev.ledger
+            : createHistoryLedger(fallbackBase);
+        const next = updater(base);
+        if (next === base) return prev;
+        return { slug, ledger: next };
+      });
+      if (markDirty) setDirty(true);
+    },
+    [effectiveDoc]
   );
 
   const handleUndo = useCallback(() => {
-    if (historyPast.length === 0 || !effectiveDoc) return;
-    const previous = historyPast[historyPast.length - 1];
-    setHistoryPast((past) => past.slice(0, -1));
-    setHistoryFuture((future) => [effectiveDoc.draftTree, ...future.slice(0, MAX_HISTORY - 1)]);
-    setWorkingDoc({ ...effectiveDoc, draftTree: previous });
-    setDirty(true);
-  }, [historyPast, effectiveDoc]);
+    updateLedger(undoHistory);
+  }, [updateLedger]);
 
   const handleRedo = useCallback(() => {
-    if (historyFuture.length === 0 || !effectiveDoc) return;
-    const [next, ...rest] = historyFuture;
-    setHistoryFuture(rest);
-    setHistoryPast((past) => [...past.slice(-(MAX_HISTORY - 1)), effectiveDoc.draftTree]);
-    setWorkingDoc({ ...effectiveDoc, draftTree: next });
-    setDirty(true);
-  }, [historyFuture, effectiveDoc]);
+    updateLedger(redoHistory);
+  }, [updateLedger]);
+
+  const handleJumpToHistory = useCallback(
+    (index: number) => {
+      updateLedger((ledger) => jumpToHistoryIndex(ledger, index));
+    },
+    [updateLedger]
+  );
+
+  const handleToggleHistoryEntry = useCallback(
+    (entryId: string) => {
+      updateLedger((ledger) => toggleHistoryEntry(ledger, entryId));
+    },
+    [updateLedger]
+  );
+
+  const handleCherryPickHistoryEntry = useCallback(
+    (entryId: string) => {
+      updateLedger((ledger) => cherryPickHistoryEntry(ledger, entryId));
+    },
+    [updateLedger]
+  );
+
+  const handleRemoveHistoryEntry = useCallback(
+    (entryId: string) => {
+      updateLedger((ledger) => removeHistoryEntry(ledger, entryId));
+    },
+    [updateLedger]
+  );
+
+  const handlePruneDisabledHistory = useCallback(() => {
+    updateLedger(pruneDisabledHistoryEntries, false);
+  }, [updateLedger]);
+
+  const openHistoryTab = useCallback(() => {
+    setPreviewMode(false);
+    setLeftTab('history');
+    setPanelsLayout((prev) =>
+      prev.left.mode === 'hidden'
+        ? { ...prev, left: { ...prev.left, mode: prev.left.previousMode } }
+        : prev
+    );
+  }, []);
 
   // Hydrate saved panel layout after mount (zero SSR hydration mismatch)
   useEffect(() => {
@@ -361,6 +449,9 @@ export function BuilderStudio() {
         e.preventDefault();
         if (e.shiftKey) handleRedo();
         else handleUndo();
+      } else if (e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        openHistoryTab();
       } else if (e.key === '[') {
         e.preventDefault();
         toggleLeftPanel();
@@ -417,7 +508,7 @@ export function BuilderStudio() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo, toggleLeftPanel, toggleRightPanel]);
+  }, [handleUndo, handleRedo, toggleLeftPanel, toggleRightPanel, openHistoryTab]);
 
   const handleInsertWidget = useCallback(
     (type: BuilderNodeType, targetContainerId?: string) => {
@@ -439,10 +530,78 @@ export function BuilderStudio() {
         }
       }
 
-      commitTree((tree) => insertNode(tree, parentId, newNode, insertIndex));
+      const meta = getWidgetMeta(type);
+      recordOperation(
+        { type: 'insert_node', parentId, node: newNode, index: insertIndex },
+        {
+          label: `Añadir ${meta.label}`,
+          detail: `en ${getNodeLabel(parentId)}`,
+          nodeId: newNode.id,
+          nodeName: newNode.name || meta.label,
+          category: 'structure',
+        }
+      );
       setSelectedNodeId(newNode.id);
     },
-    [currentTree, selectedNodeId, commitTree]
+    [currentTree, selectedNodeId, getNodeLabel, recordOperation]
+  );
+
+  const handleMoveSibling = useCallback(
+    (id: string, dir: 'up' | 'down') => {
+      if (!currentTree || id === currentTree.id) return;
+      recordOperation(
+        { type: 'move_sibling', nodeId: id, direction: dir },
+        {
+          label: dir === 'up' ? 'Mover arriba' : 'Mover abajo',
+          nodeId: id,
+          nodeName: getNodeLabel(id),
+          category: 'structure',
+        }
+      );
+    },
+    [currentTree, getNodeLabel, recordOperation]
+  );
+
+  const handleDuplicateNode = useCallback(
+    (id: string) => {
+      if (!currentTree || id === currentTree.id) return;
+      const source = findNodeById(currentTree, id);
+      if (!source) return;
+      const cloned = cloneNodeWithNewIds(source);
+      const sourceLabel = source.name || getWidgetMeta(source.type).label;
+      cloned.name = `${sourceLabel} (Copia)`;
+      recordOperation(
+        { type: 'duplicate_node', sourceId: id, clonedNode: cloned },
+        {
+          label: `Duplicar ${sourceLabel}`,
+          nodeId: cloned.id,
+          nodeName: cloned.name,
+          category: 'structure',
+        }
+      );
+      setSelectedNodeId(cloned.id);
+    },
+    [currentTree, recordOperation]
+  );
+
+  const handleDeleteNode = useCallback(
+    (id: string) => {
+      if (!currentTree || id === currentTree.id) return;
+      const target = findNodeById(currentTree, id);
+      if (!target || target.locked) return;
+      const targetLabel = target.name || getWidgetMeta(target.type).label;
+      recordOperation(
+        { type: 'remove_node', nodeId: id },
+        {
+          label: `Eliminar ${targetLabel}`,
+          nodeId: id,
+          nodeName: targetLabel,
+          category: 'structure',
+        }
+      );
+      if (selectedNodeId === id) setSelectedNodeId(currentTree.id);
+    },
+    [currentTree, selectedNodeId, recordOperation]
   );
 
   const handleCreateCustomPage = (e: React.FormEvent) => {
@@ -473,20 +632,25 @@ export function BuilderStudio() {
         setActiveSlug(created.slug);
         setWorkingDoc(created);
         setSelectedNodeId(created.draftTree.id);
-        setHistoryPast([]);
-        setHistoryFuture([]);
+        setHistoryState(null);
         setDirty(false);
         setNewPageTitle('');
         setNewPageSlug('');
         showToast('ok', `Página /p/${created.slug} creada en borrador.`);
       } else if (pendingAction.type === 'save_draft' && effectiveDoc) {
-        const saved = await useCases.saveDraft(effectiveDoc);
+        const docToSave = currentTree
+          ? { ...effectiveDoc, draftTree: currentTree }
+          : effectiveDoc;
+        const saved = await useCases.saveDraft(docToSave);
         upsertLocalPage(saved);
         setWorkingDoc(saved);
         setDirty(false);
         showToast('ok', 'Borrador guardado correctamente.');
       } else if (pendingAction.type === 'publish' && effectiveDoc) {
-        const published = await useCases.publishPage(effectiveDoc);
+        const docToPublish = currentTree
+          ? { ...effectiveDoc, draftTree: currentTree }
+          : effectiveDoc;
+        const published = await useCases.publishPage(docToPublish);
         upsertLocalPage(published);
         setWorkingDoc(published);
         setDirty(false);
@@ -496,14 +660,14 @@ export function BuilderStudio() {
         removeLocalPage(effectiveDoc.slug);
         setActiveSlug('home');
         setWorkingDoc(null);
+        setHistoryState(null);
         setDirty(false);
         showToast('ok', 'Landing page eliminada.');
       } else if (pendingAction.type === 'reset_template' && effectiveDoc) {
         const reset = await useCases.resetToDefaultTemplate(effectiveDoc.slug);
         upsertLocalPage(reset);
         setWorkingDoc(reset);
-        setHistoryPast([]);
-        setHistoryFuture([]);
+        setHistoryState(null);
         setSelectedNodeId(reset.draftTree.id);
         setDirty(false);
         showToast('ok', 'Plantilla predeterminada restaurada.');
@@ -534,25 +698,25 @@ export function BuilderStudio() {
     previewExitNodeId,
     onSelect: (id: string) => setSelectedNodeId(id),
     onHover: (id: string | null) => setHoveredNodeId(id),
-    onMoveSibling: (id: string, dir: 'up' | 'down') =>
-      commitTree((tree) => moveSibling(tree, id, dir)),
-    onDuplicate: (id: string) => {
-      commitTree((tree) => {
-        const res = duplicateNode(tree, id);
-        if (res.newNodeId) setSelectedNodeId(res.newNodeId);
-        return res.tree;
-      });
-    },
-    onDelete: (id: string) => {
-      commitTree((tree) => removeNode(tree, id));
-      if (selectedNodeId === id) setSelectedNodeId(currentTree.id);
-    },
+    onMoveSibling: handleMoveSibling,
+    onDuplicate: handleDuplicateNode,
+    onDelete: handleDeleteNode,
     onSelectParent: (id: string) => {
       const parentInfo = findParentNode(currentTree, id);
       if (parentInfo) setSelectedNodeId(parentInfo.parent.id);
     },
     onInlineTextChange: (id: string, nextText: string) =>
-      commitTree((tree) => updateNodeProps(tree, id, { text: nextText })),
+      recordOperation(
+        { type: 'update_props', nodeId: id, patch: { text: nextText } },
+        {
+          label: 'Editar texto',
+          detail: nextText.slice(0, 28) || 'vacío',
+          nodeId: id,
+          nodeName: getNodeLabel(id),
+          category: 'content',
+          coalesceKey: `props:${id}:text`,
+        }
+      ),
     onDropWidget: (
       targetContainerId: string,
       payload:
@@ -563,8 +727,20 @@ export function BuilderStudio() {
       if (payload.kind === 'new') {
         handleInsertWidget(payload.type, targetContainerId);
       } else {
-        commitTree((tree) =>
-          moveNode(tree, payload.nodeId, targetContainerId, index)
+        recordOperation(
+          {
+            type: 'move_node',
+            nodeId: payload.nodeId,
+            newParentId: targetContainerId,
+            newIndex: index,
+          },
+          {
+            label: 'Mover elemento',
+            detail: `a ${getNodeLabel(targetContainerId)}`,
+            nodeId: payload.nodeId,
+            nodeName: getNodeLabel(payload.nodeId),
+            category: 'structure',
+          }
         );
       }
     },
@@ -581,13 +757,38 @@ export function BuilderStudio() {
         position === 'before' ? parentInfo.index : parentInfo.index + 1;
       if (payload.kind === 'new') {
         const newNode = createDefaultNode(payload.type);
-        commitTree((tree) =>
-          insertNode(tree, parentInfo.parent.id, newNode, insertIndex)
+        const meta = getWidgetMeta(payload.type);
+        recordOperation(
+          {
+            type: 'insert_node',
+            parentId: parentInfo.parent.id,
+            node: newNode,
+            index: insertIndex,
+          },
+          {
+            label: `Añadir ${meta.label}`,
+            detail: `en ${getNodeLabel(parentInfo.parent.id)}`,
+            nodeId: newNode.id,
+            nodeName: newNode.name || meta.label,
+            category: 'structure',
+          }
         );
         setSelectedNodeId(newNode.id);
       } else {
-        commitTree((tree) =>
-          moveNode(tree, payload.nodeId, parentInfo.parent.id, insertIndex)
+        recordOperation(
+          {
+            type: 'move_node',
+            nodeId: payload.nodeId,
+            newParentId: parentInfo.parent.id,
+            newIndex: insertIndex,
+          },
+          {
+            label: 'Reordenar elemento',
+            detail: position === 'before' ? 'antes de destino' : 'después de destino',
+            nodeId: payload.nodeId,
+            nodeName: getNodeLabel(payload.nodeId),
+            category: 'structure',
+          }
         );
       }
     },
@@ -613,8 +814,12 @@ export function BuilderStudio() {
         leftMode={panelsLayout.left.mode}
         rightMode={panelsLayout.right.mode}
         previewMode={previewMode}
-        canUndo={historyPast.length > 0}
-        canRedo={historyFuture.length > 0}
+        canUndo={Boolean(activeLedger && activeLedger.cursor >= 0)}
+        canRedo={Boolean(
+          activeLedger && activeLedger.cursor < activeLedger.entries.length - 1
+        )}
+        historyCount={activeLedger?.entries.length ?? 0}
+        historyOpen={leftTab === 'history' && panelsLayout.left.mode !== 'hidden'}
         onSelectPage={loadPage}
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
@@ -626,6 +831,7 @@ export function BuilderStudio() {
         onTogglePreview={() => setPreviewMode((v) => !v)}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onOpenHistory={openHistoryTab}
         onReplayAnimations={() => {
           setPreviewExitNodeId(null);
           setReplayNonce((n) => n + 1);
@@ -672,28 +878,47 @@ export function BuilderStudio() {
               setPanelDockedWidth('left', PANEL_BOUNDS.left.default)
             }
           >
-            <div className="grid shrink-0 grid-cols-2 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
+            <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
               <button
                 type="button"
                 onClick={() => setLeftTab('widgets')}
-                className={`hw-key flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold ${
+                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
                   leftTab === 'widgets'
                     ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
                     : 'text-[var(--hw-ink-muted)]'
                 }`}
               >
-                <LayoutGrid className="h-3.5 w-3.5" /> Widgets
+                <LayoutGrid className="h-3 w-3 shrink-0" />
+                <span className="truncate">Widgets</span>
               </button>
               <button
                 type="button"
                 onClick={() => setLeftTab('layers')}
-                className={`hw-key flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-bold ${
+                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
                   leftTab === 'layers'
                     ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
                     : 'text-[var(--hw-ink-muted)]'
                 }`}
               >
-                <Layers className="h-3.5 w-3.5" /> Capas
+                <Layers className="h-3 w-3 shrink-0" />
+                <span className="truncate">Capas</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('history')}
+                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
+                  leftTab === 'history'
+                    ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
+                    : 'text-[var(--hw-ink-muted)]'
+                }`}
+              >
+                <History className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  Historial
+                  {activeLedger && activeLedger.entries.length > 0
+                    ? ` (${activeLedger.entries.length})`
+                    : ''}
+                </span>
               </button>
             </div>
 
@@ -702,35 +927,71 @@ export function BuilderStudio() {
                 <WidgetLibraryPanel
                   onInsertWidget={(type) => handleInsertWidget(type)}
                 />
-              ) : (
+              ) : leftTab === 'layers' ? (
                 <NavigatorTreePanel
                   root={currentTree}
                   selectedNodeId={selectedNodeId}
                   onSelect={(id) => setSelectedNodeId(id)}
-                  onMoveSibling={(id, dir) =>
-                    commitTree((tree) => moveSibling(tree, id, dir))
-                  }
-                  onDuplicate={(id) => {
-                    commitTree((tree) => {
-                      const res = duplicateNode(tree, id);
-                      if (res.newNodeId) setSelectedNodeId(res.newNodeId);
-                      return res.tree;
-                    });
+                  onMoveSibling={handleMoveSibling}
+                  onDuplicate={handleDuplicateNode}
+                  onDelete={handleDeleteNode}
+                  onToggleHidden={(id) => {
+                    const target = findNodeById(currentTree, id);
+                    recordOperation(
+                      { type: 'toggle_hidden', nodeId: id },
+                      {
+                        label: target?.hidden ? 'Mostrar capa' : 'Ocultar capa',
+                        nodeId: id,
+                        nodeName: getNodeLabel(id),
+                        category: 'structure',
+                      }
+                    );
                   }}
-                  onDelete={(id) => {
-                    commitTree((tree) => removeNode(tree, id));
-                    if (selectedNodeId === id) setSelectedNodeId(currentTree.id);
+                  onToggleLocked={(id) => {
+                    const target = findNodeById(currentTree, id);
+                    recordOperation(
+                      { type: 'toggle_locked', nodeId: id },
+                      {
+                        label: target?.locked ? 'Desbloquear capa' : 'Bloquear capa',
+                        nodeId: id,
+                        nodeName: getNodeLabel(id),
+                        category: 'structure',
+                      }
+                    );
                   }}
-                  onToggleHidden={(id) =>
-                    commitTree((tree) => toggleNodeHidden(tree, id))
-                  }
-                  onToggleLocked={(id) =>
-                    commitTree((tree) => toggleNodeLocked(tree, id))
-                  }
                   onRename={(id, name) =>
-                    commitTree((tree) => renameNode(tree, id, name))
+                    recordOperation(
+                      { type: 'rename_node', nodeId: id, name },
+                      {
+                        label: 'Renombrar capa',
+                        detail: name,
+                        nodeId: id,
+                        nodeName: name || getNodeLabel(id),
+                        category: 'structure',
+                        coalesceKey: `rename:${id}`,
+                      }
+                    )
                   }
                 />
+              ) : (
+                activeLedger && (
+                  <HistoryPanel
+                    ledger={activeLedger}
+                    noopIds={materialized?.noopIds ?? new Set()}
+                    onUndo={handleUndo}
+                    onRedo={handleRedo}
+                    onJumpTo={handleJumpToHistory}
+                    onToggleEntry={handleToggleHistoryEntry}
+                    onCherryPickEntry={handleCherryPickHistoryEntry}
+                    onRemoveEntry={handleRemoveHistoryEntry}
+                    onPruneDisabled={handlePruneDisabledHistory}
+                    onSelectNode={(id) => {
+                      if (findNodeById(currentTree, id)) {
+                        setSelectedNodeId(id);
+                      }
+                    }}
+                  />
+                )
               )}
             </div>
           </StudioDockPanel>
@@ -767,35 +1028,112 @@ export function BuilderStudio() {
               viewport={viewport}
               onUpdateProps={(patch) => {
                 if (!selectedNode) return;
-                commitTree((tree) => updateNodeProps(tree, selectedNode.id, patch));
+                const keys = Object.keys(patch).sort().join(',');
+                const label =
+                  keys === 'text'
+                    ? 'Editar texto'
+                    : keys === 'label'
+                      ? 'Editar etiqueta'
+                      : keys === 'title'
+                        ? 'Editar título'
+                        : keys === 'subtitle'
+                          ? 'Editar subtítulo'
+                          : `Editar contenido (${keys})`;
+                recordOperation(
+                  { type: 'update_props', nodeId: selectedNode.id, patch },
+                  {
+                    label,
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: 'content',
+                    coalesceKey: `props:${selectedNode.id}:${keys}`,
+                  }
+                );
               }}
               onUpdateStyle={(patch) => {
                 if (!selectedNode) return;
-                commitTree((tree) =>
-                  updateNodeStyle(tree, selectedNode.id, viewport, patch)
+                const desc = describeStylePatch(patch, viewport);
+                recordOperation(
+                  {
+                    type: 'update_style',
+                    nodeId: selectedNode.id,
+                    viewport,
+                    patch,
+                  },
+                  {
+                    label: desc.label,
+                    detail: desc.detail,
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: desc.category,
+                    coalesceKey: `style:${selectedNode.id}:${viewport}:${desc.coalesceKeySuffix}`,
+                  }
                 );
               }}
               onResetViewport={() => {
                 if (!selectedNode) return;
-                commitTree((tree) =>
-                  resetNodeViewportStyle(tree, selectedNode.id, viewport)
+                recordOperation(
+                  {
+                    type: 'reset_viewport_style',
+                    nodeId: selectedNode.id,
+                    viewport,
+                  },
+                  {
+                    label: 'Restablecer estilos',
+                    detail: viewport,
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: 'style',
+                  }
                 );
               }}
               onUpdateMotion={(motion) => {
                 if (!selectedNode) return;
-                commitTree((tree) =>
-                  updateNodeMotion(tree, selectedNode.id, motion)
+                recordOperation(
+                  { type: 'update_motion', nodeId: selectedNode.id, motion },
+                  {
+                    label: 'Configurar animación',
+                    detail:
+                      motion && motion.entrance !== 'none'
+                        ? motion.entrance
+                        : 'Motion',
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: 'motion',
+                    coalesceKey: `motion:${selectedNode.id}`,
+                  }
                 );
               }}
               onUpdateVisibility={(vis) => {
                 if (!selectedNode) return;
-                commitTree((tree) =>
-                  updateNodeVisibility(tree, selectedNode.id, vis)
+                recordOperation(
+                  {
+                    type: 'update_visibility',
+                    nodeId: selectedNode.id,
+                    visibility: vis,
+                  },
+                  {
+                    label: 'Visibilidad responsive',
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: 'layout',
+                    coalesceKey: `visibility:${selectedNode.id}`,
+                  }
                 );
               }}
               onRename={(name) => {
                 if (!selectedNode) return;
-                commitTree((tree) => renameNode(tree, selectedNode.id, name));
+                recordOperation(
+                  { type: 'rename_node', nodeId: selectedNode.id, name },
+                  {
+                    label: 'Renombrar capa',
+                    detail: name,
+                    nodeId: selectedNode.id,
+                    nodeName: name || selectedNode.name,
+                    category: 'structure',
+                    coalesceKey: `rename:${selectedNode.id}`,
+                  }
+                );
               }}
               onReplayEntrance={() => {
                 setPreviewExitNodeId(null);

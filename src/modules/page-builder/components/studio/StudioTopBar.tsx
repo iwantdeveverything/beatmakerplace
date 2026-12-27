@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FilePlus2,
+  History,
   Monitor,
   PanelLeft,
   PanelRight,
@@ -41,6 +42,8 @@ interface StudioTopBarProps {
   previewMode: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  historyCount: number;
+  historyOpen: boolean;
   onSelectPage: (slug: string) => void;
   onNewPage: () => void;
   onDeletePage: () => void;
@@ -52,6 +55,7 @@ interface StudioTopBarProps {
   onTogglePreview: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenHistory: () => void;
   onReplayAnimations: () => void;
   onResetTemplate: () => void;
   onSaveDraft: () => void;
@@ -69,6 +73,8 @@ export function StudioTopBar({
   previewMode,
   canUndo,
   canRedo,
+  historyCount,
+  historyOpen,
   onSelectPage,
   onNewPage,
   onDeletePage,
@@ -80,6 +86,7 @@ export function StudioTopBar({
   onTogglePreview,
   onUndo,
   onRedo,
+  onOpenHistory,
   onReplayAnimations,
   onResetTemplate,
   onSaveDraft,
@@ -305,6 +312,25 @@ export function StudioTopBar({
             className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] disabled:opacity-35"
           >
             <Redo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            aria-pressed={historyOpen}
+            title="Abrir Historial de modificaciones (Ctrl+H)"
+            aria-label="Abrir Historial de modificaciones"
+            className={`hw-key flex h-8 items-center gap-1 rounded-lg px-2 text-[var(--hw-ink-muted)] ${
+              historyOpen
+                ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                : 'hover:text-[var(--hw-accent)]'
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            {historyCount > 0 && (
+              <span className="rounded bg-cyan-500/20 px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-[var(--hw-accent)]">
+                {historyCount}
+              </span>
+            )}
           </button>
 
           <button

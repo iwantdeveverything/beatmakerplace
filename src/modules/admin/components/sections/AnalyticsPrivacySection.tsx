@@ -3,6 +3,7 @@
 import React from 'react';
 import { BarChart3, ShieldCheck } from 'lucide-react';
 import type { StoreSettings } from '../../../settings/domain/store-settings.entity';
+import { validateGtmContainerId } from '../../../compliance/domain/cookie-consent.entity';
 import {
   AdminBadge,
   AdminCard,
@@ -12,8 +13,6 @@ import {
   AdminSwitch,
   AdminUnsavedBar,
 } from '../ui/AdminPrimitives';
-
-const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
 
 export interface AnalyticsPrivacySectionProps {
   draft: StoreSettings;
@@ -36,7 +35,7 @@ export function AnalyticsPrivacySection({
 }: AnalyticsPrivacySectionProps) {
   const gtmValue = (draft.gtmContainerId || '').trim().toUpperCase();
   const hasGtmValue = gtmValue.length > 0;
-  const isGtmValid = !hasGtmValue || GTM_ID_PATTERN.test(gtmValue);
+  const isGtmValid = validateGtmContainerId(gtmValue);
 
   return (
     <div className="space-y-6 pb-20">

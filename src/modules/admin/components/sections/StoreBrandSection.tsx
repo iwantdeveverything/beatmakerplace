@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  isSafeHttpUrl,
   sanitizeWhatsAppPhone,
   type FaqItem,
   type StoreSettings,
@@ -400,7 +401,15 @@ export function StoreBrandSection({
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <AdminField label="Instagram" htmlFor="social-instagram">
+            <AdminField
+              label="Instagram"
+              htmlFor="social-instagram"
+              error={
+                !isSafeHttpUrl(draft.socialLinks?.instagram)
+                  ? 'Ingresa una URL válida con http:// o https://.'
+                  : undefined
+              }
+            >
               <AdminInput
                 id="social-instagram"
                 type="url"
@@ -410,7 +419,15 @@ export function StoreBrandSection({
               />
             </AdminField>
 
-            <AdminField label="YouTube" htmlFor="social-youtube">
+            <AdminField
+              label="YouTube"
+              htmlFor="social-youtube"
+              error={
+                !isSafeHttpUrl(draft.socialLinks?.youtube)
+                  ? 'Ingresa una URL válida con http:// o https://.'
+                  : undefined
+              }
+            >
               <AdminInput
                 id="social-youtube"
                 type="url"
@@ -420,7 +437,15 @@ export function StoreBrandSection({
               />
             </AdminField>
 
-            <AdminField label="Spotify" htmlFor="social-spotify">
+            <AdminField
+              label="Spotify"
+              htmlFor="social-spotify"
+              error={
+                !isSafeHttpUrl(draft.socialLinks?.spotify)
+                  ? 'Ingresa una URL válida con http:// o https://.'
+                  : undefined
+              }
+            >
               <AdminInput
                 id="social-spotify"
                 type="url"
@@ -430,7 +455,15 @@ export function StoreBrandSection({
               />
             </AdminField>
 
-            <AdminField label="TikTok" htmlFor="social-tiktok">
+            <AdminField
+              label="TikTok"
+              htmlFor="social-tiktok"
+              error={
+                !isSafeHttpUrl(draft.socialLinks?.tiktok)
+                  ? 'Ingresa una URL válida con http:// o https://.'
+                  : undefined
+              }
+            >
               <AdminInput
                 id="social-tiktok"
                 type="url"

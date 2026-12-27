@@ -1,4 +1,5 @@
 import { Beat } from '../../beats/domain/beat.entity';
+import { validateGtmContainerId } from '../../compliance/domain/cookie-consent.entity';
 
 export const BUILTIN_LICENSE_TIER_IDS = [
   'mp3',
@@ -172,6 +173,22 @@ export function sanitizeWhatsAppPhone(phone: string): string {
   return (phone || '').replace(/\D/g, '');
 }
 
+/**
+ * Accepts empty/whitespace values or valid absolute URLs using http: or https: only.
+ */
+export function isSafeHttpUrl(value: string | undefined | null): boolean {
+  if (!value || value.trim().length === 0) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function validateStoreSettings(
   settings: Partial<StoreSettings>
 ): { valid: boolean; error?: string } {
@@ -199,6 +216,26 @@ export function validateStoreSettings(
   }
   if (!settings.currencySymbol || settings.currencySymbol.trim().length === 0) {
     return { valid: false, error: 'El símbolo de moneda es obligatorio.' };
+  }
+  if (settings.socialLinks) {
+    const socialValues = [
+      settings.socialLinks.instagram,
+      settings.socialLinks.youtube,
+      settings.socialLinks.spotify,
+      settings.socialLinks.tiktok,
+    ];
+    if (socialValues.some((url) => !isSafeHttpUrl(url))) {
+      return {
+        valid: false,
+        error: 'Los enlaces de redes sociales deben ser URLs válidas con http:// o https://.',
+      };
+    }
+  }
+  if (!validateGtmContainerId(settings.gtmContainerId)) {
+    return {
+      valid: false,
+      error: 'El ID de Google Tag Manager debe tener el formato GTM-XXXXXXX (4 a 12 caracteres alfanuméricos).',
+    };
   }
   if (!Array.isArray(settings.licenseTiers) || settings.licenseTiers.length === 0) {
     return { valid: false, error: 'Debe existir al menos un nivel de licencia configurado.' };

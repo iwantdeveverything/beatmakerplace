@@ -134,7 +134,7 @@ export function StudioDockPanel({
           // Pointer clicks/drags are handled on pointerup; e.detail === 0 handles keyboard Enter/Space.
           if (e.detail === 0) onRestore();
         }}
-        style={{ left: state.bubblePos.x, top: state.bubblePos.y }}
+        style={{ position: 'fixed', left: state.bubblePos.x, top: state.bubblePos.y }}
         title={`${title} · Clic para restaurar · Arrastra para mover`}
         aria-label={`Restaurar panel ${title}`}
         className="hw-key fixed z-40 flex h-12 w-12 cursor-grab touch-none items-center justify-center rounded-full border-[rgba(34,211,238,0.55)] shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_20px_-4px_rgba(34,211,238,0.45)] active:cursor-grabbing"

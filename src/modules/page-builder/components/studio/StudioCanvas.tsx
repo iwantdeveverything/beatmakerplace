@@ -219,7 +219,7 @@ export function StudioCanvas({
     <div
       ref={outerScrollRef}
       onClick={() => editor.onSelect(root.id)}
-      className="flex-1 overflow-auto bg-[radial-gradient(circle_at_top,#131b29_0%,#06090f_70%)] p-3 sm:p-5"
+      className="min-w-0 flex-1 overflow-auto bg-[radial-gradient(circle_at_top,#131b29_0%,#06090f_70%)] p-3 sm:p-5"
     >
       <GoogleFontsLoader families={fonts} />
 

@@ -91,7 +91,6 @@ body {
     0 3px 8px rgba(0, 0, 0, 0.48),
     inset 0 1px 0 var(--hw-edge-hi),
     inset 0 -1px 0 rgba(0, 0, 0, 0.55);
-  position: relative;
   transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 0.24s ease,
     border-color 0.24s ease;
@@ -137,7 +136,6 @@ body {
     0 1px 0 var(--hw-edge-hi);
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   text-shadow: 0 0 8px rgba(103, 232, 249, 0.55);
-  position: relative;
   overflow: hidden;
 }
 
@@ -181,7 +179,12 @@ body {
   flex-shrink: 0;
 }
 
-.hw-screw:not(.absolute) {
+.hw-rack:not(.fixed):not(.absolute):not(.sticky),
+.hw-screen:not(.fixed):not(.absolute):not(.sticky),
+.hw-screw:not(.fixed):not(.absolute):not(.sticky),
+.hw-key:not(.fixed):not(.absolute):not(.sticky),
+.hw-key-accent:not(.fixed):not(.absolute):not(.sticky),
+.hw-key-coral:not(.fixed):not(.absolute):not(.sticky) {
   position: relative;
 }
 
@@ -258,7 +261,6 @@ body {
     filter 0.16s ease;
   cursor: pointer;
   user-select: none;
-  position: relative;
 }
 
 .hw-key:hover:not(:disabled) {
@@ -300,7 +302,6 @@ body {
     filter 0.16s ease;
   cursor: pointer;
   overflow: hidden;
-  position: relative;
 }
 
 .hw-key-accent::after,
@@ -356,7 +357,6 @@ body {
     filter 0.16s ease;
   cursor: pointer;
   overflow: hidden;
-  position: relative;
 }
 
 .hw-key-coral:hover:not(:disabled) {

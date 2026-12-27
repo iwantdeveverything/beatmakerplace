@@ -1,6 +1,12 @@
 export type PanelSide = 'left' | 'right';
 export type PanelMode = 'docked' | 'floating' | 'hidden';
+export type RestorablePanelMode = 'docked' | 'floating';
 export type CanvasZoom = 'auto' | '100' | '75' | '50';
+
+export interface BubblePos {
+  x: number;
+  y: number;
+}
 
 export interface FloatingRect {
   x: number;
@@ -11,8 +17,10 @@ export interface FloatingRect {
 
 export interface StudioPanelState {
   mode: PanelMode;
+  previousMode: RestorablePanelMode;
   dockedWidth: number;
   floatRect: FloatingRect;
+  bubblePos: BubblePos;
 }
 
 export interface StudioPanelsLayout {
@@ -26,6 +34,7 @@ export const PANEL_BOUNDS = {
   left: { min: 220, max: 520, default: 280 },
   right: { min: 260, max: 600, default: 340 },
   float: { minWidth: 240, maxWidth: 640, minHeight: 280, topBarHeight: 56 },
+  bubble: { size: 48, marginX: 8, minY: 56, marginBottom: 8 },
 } as const;
 
 export function clampDockedWidth(side: PanelSide, width: number): number {
@@ -69,6 +78,29 @@ export function clampFloatingRect(
   return { x, y, width, height };
 }
 
+export function clampBubblePos(
+  pos: BubblePos,
+  viewportW: number,
+  viewportH: number
+): BubblePos {
+  const safeW = Number.isFinite(viewportW) && viewportW > 0 ? viewportW : 1280;
+  const safeH = Number.isFinite(viewportH) && viewportH > 0 ? viewportH : 800;
+
+  const minX = PANEL_BOUNDS.bubble.marginX;
+  const maxX = Math.max(minX, safeW - (PANEL_BOUNDS.bubble.size + PANEL_BOUNDS.bubble.marginX));
+  const minY = PANEL_BOUNDS.bubble.minY;
+  const maxY = Math.max(minY, safeH - (PANEL_BOUNDS.bubble.size + PANEL_BOUNDS.bubble.marginBottom));
+
+  const x = Math.round(
+    Math.max(minX, Math.min(maxX, Number.isFinite(pos.x) ? pos.x : minX))
+  );
+  const y = Math.round(
+    Math.max(minY, Math.min(maxY, Number.isFinite(pos.y) ? pos.y : maxY))
+  );
+
+  return { x, y };
+}
+
 export function createDefaultPanelsLayout(
   viewportW = 1440,
   viewportH = 900
@@ -78,15 +110,18 @@ export function createDefaultPanelsLayout(
   return {
     left: {
       mode: 'docked',
+      previousMode: 'docked',
       dockedWidth: PANEL_BOUNDS.left.default,
       floatRect: clampFloatingRect(
         { x: 16, y: 72, width: PANEL_BOUNDS.left.default, height: defaultHeight },
         viewportW,
         viewportH
       ),
+      bubblePos: clampBubblePos({ x: 16, y: viewportH - 80 }, viewportW, viewportH),
     },
     right: {
       mode: 'docked',
+      previousMode: 'docked',
       dockedWidth: rightFloatW,
       floatRect: clampFloatingRect(
         {
@@ -98,12 +133,21 @@ export function createDefaultPanelsLayout(
         viewportW,
         viewportH
       ),
+      bubblePos: clampBubblePos(
+        { x: viewportW - 64, y: viewportH - 80 },
+        viewportW,
+        viewportH
+      ),
     },
   };
 }
 
 function isPanelMode(val: unknown): val is PanelMode {
   return val === 'docked' || val === 'floating' || val === 'hidden';
+}
+
+function isRestorablePanelMode(val: unknown): val is RestorablePanelMode {
+  return val === 'docked' || val === 'floating';
 }
 
 function normalizePanelState(
@@ -116,6 +160,11 @@ function normalizePanelState(
   if (!raw || typeof raw !== 'object') return fallback;
   const candidate = raw as Partial<StudioPanelState>;
   const mode = isPanelMode(candidate.mode) ? candidate.mode : fallback.mode;
+  const previousMode: RestorablePanelMode = isRestorablePanelMode(candidate.previousMode)
+    ? candidate.previousMode
+    : mode === 'floating'
+      ? 'floating'
+      : fallback.previousMode;
   const dockedWidth =
     typeof candidate.dockedWidth === 'number'
       ? clampDockedWidth(side, candidate.dockedWidth)
@@ -145,8 +194,25 @@ function normalizePanelState(
           viewportH
         )
       : fallback.floatRect;
+  const bubblePos =
+    candidate.bubblePos && typeof candidate.bubblePos === 'object'
+      ? clampBubblePos(
+          {
+            x:
+              typeof candidate.bubblePos.x === 'number'
+                ? candidate.bubblePos.x
+                : fallback.bubblePos.x,
+            y:
+              typeof candidate.bubblePos.y === 'number'
+                ? candidate.bubblePos.y
+                : fallback.bubblePos.y,
+          },
+          viewportW,
+          viewportH
+        )
+      : fallback.bubblePos;
 
-  return { mode, dockedWidth, floatRect };
+  return { mode, previousMode, dockedWidth, floatRect, bubblePos };
 }
 
 export function parseStoredPanelsLayout(

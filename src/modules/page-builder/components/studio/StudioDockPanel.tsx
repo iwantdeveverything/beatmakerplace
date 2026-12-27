@@ -3,18 +3,22 @@
 import React, { useRef, useState } from 'react';
 import {
   GripHorizontal,
+  LayoutGrid,
+  Minus,
   PanelLeftClose,
-  PanelLeftOpen,
   PanelRightClose,
-  PanelRightOpen,
   PictureInPicture2,
   Pin,
+  Sliders,
 } from 'lucide-react';
+import { HwLed } from '../../../../components/hardware';
 import {
+  BubblePos,
   FloatingRect,
   PanelMode,
   PanelSide,
   StudioPanelState,
+  clampBubblePos,
   clampDockedWidth,
   clampFloatingRect,
 } from './panel-layout';
@@ -26,8 +30,11 @@ interface StudioDockPanelProps {
   zIndex: number;
   onFocus: () => void;
   onModeChange: (mode: PanelMode) => void;
+  onMinimize: () => void;
+  onRestore: () => void;
   onDockedWidthChange: (width: number) => void;
   onFloatRectChange: (rect: FloatingRect) => void;
+  onBubblePosChange: (pos: BubblePos) => void;
   onResetWidth: () => void;
   children: React.ReactNode;
 }
@@ -39,8 +46,11 @@ export function StudioDockPanel({
   zIndex,
   onFocus,
   onModeChange,
+  onMinimize,
+  onRestore,
   onDockedWidthChange,
   onFloatRectChange,
+  onBubblePosChange,
   onResetWidth,
   children,
 }: StudioDockPanelProps) {
@@ -49,7 +59,8 @@ export function StudioDockPanel({
 
   const startPointerSession = (
     e: React.PointerEvent,
-    onMove: (dx: number, dy: number) => void
+    onMove: (dx: number, dy: number) => void,
+    onEnd?: (movedDist: number, cancelled: boolean) => void
   ) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -58,43 +69,84 @@ export function StudioDockPanel({
 
     const startX = e.clientX;
     const startY = e.clientY;
+    let lastDx = 0;
+    let lastDy = 0;
+    let finished = false;
     const prevUserSelect = document.body.style.userSelect;
     document.body.style.userSelect = 'none';
     setDragging(true);
 
     const handleMove = (ev: PointerEvent) => {
-      onMove(ev.clientX - startX, ev.clientY - startY);
+      lastDx = ev.clientX - startX;
+      lastDy = ev.clientY - startY;
+      onMove(lastDx, lastDy);
     };
 
-    const stop = () => {
+    const stop = (cancelled: boolean) => {
+      if (finished) return;
+      finished = true;
       document.body.style.userSelect = prevUserSelect;
       setDragging(false);
       window.removeEventListener('pointermove', handleMove);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
       cleanupRef.current = null;
+      onEnd?.(Math.hypot(lastDx, lastDy), cancelled);
     };
 
+    const handleUp = () => stop(false);
+    const handleCancel = () => stop(true);
+
     window.addEventListener('pointermove', handleMove);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
-    cleanupRef.current = stop;
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    cleanupRef.current = () => stop(true);
   };
 
   if (state.mode === 'hidden') {
-    const OpenIcon = side === 'left' ? PanelLeftOpen : PanelRightOpen;
+    const BubbleIcon = side === 'left' ? LayoutGrid : Sliders;
+    const handleBubblePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+      const base = state.bubblePos;
+      startPointerSession(
+        e,
+        (dx, dy) => {
+          onBubblePosChange(
+            clampBubblePos(
+              { x: base.x + dx, y: base.y + dy },
+              window.innerWidth,
+              window.innerHeight
+            )
+          );
+        },
+        (movedDist, cancelled) => {
+          if (!cancelled && movedDist < 5) {
+            onRestore();
+          }
+        }
+      );
+    };
+
     return (
       <button
         type="button"
-        onClick={() => onModeChange('docked')}
-        title={`Mostrar ${title}`}
-        aria-label={`Mostrar panel ${title}`}
-        className={`hw-key fixed top-20 z-30 flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] font-bold text-[var(--hw-accent)] shadow-2xl ${
-          side === 'left' ? 'left-2' : 'right-2'
-        }`}
+        onPointerDown={handleBubblePointerDown}
+        onClick={(e) => {
+          // Pointer clicks/drags are handled on pointerup; e.detail === 0 handles keyboard Enter/Space.
+          if (e.detail === 0) onRestore();
+        }}
+        style={{ left: state.bubblePos.x, top: state.bubblePos.y }}
+        title={`${title} · Clic para restaurar · Arrastra para mover`}
+        aria-label={`Restaurar panel ${title}`}
+        className="hw-key fixed z-40 flex h-12 w-12 cursor-grab touch-none items-center justify-center rounded-full border-[rgba(34,211,238,0.55)] shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_20px_-4px_rgba(34,211,238,0.45)] active:cursor-grabbing"
       >
-        <OpenIcon className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">{title}</span>
+        <BubbleIcon className="h-5 w-5 text-[var(--hw-accent)]" />
+        <span className="pointer-events-none absolute top-1.5 right-1.5">
+          <HwLed
+            state={state.previousMode === 'floating' ? 'ok' : 'on'}
+            size="sm"
+            pulse
+          />
+        </span>
       </button>
     );
   }
@@ -170,6 +222,8 @@ export function StudioDockPanel({
         <div className="hw-trim h-0.5 w-full shrink-0" aria-hidden="true" />
         <div
           onPointerDown={handleDragTitle}
+          onDoubleClick={onMinimize}
+          title="Arrastra para mover · Doble clic para minimizar a bolita"
           className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#1a2230_0%,#111621_100%)] px-2.5 py-1.5 active:cursor-grabbing"
         >
           <div className="flex min-w-0 items-center gap-1.5">
@@ -180,8 +234,18 @@ export function StudioDockPanel({
           </div>
           <div
             onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
             className="flex items-center gap-1"
           >
+            <button
+              type="button"
+              onClick={onMinimize}
+              title="Minimizar a bolita"
+              aria-label={`Minimizar panel ${title}`}
+              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
+            >
+              <Minus className="h-3 w-3" />
+            </button>
             <button
               type="button"
               onClick={() => onModeChange('docked')}
@@ -193,7 +257,7 @@ export function StudioDockPanel({
             </button>
             <button
               type="button"
-              onClick={() => onModeChange('hidden')}
+              onClick={onMinimize}
               title="Ocultar panel"
               aria-label={`Ocultar panel ${title}`}
               className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
@@ -271,7 +335,7 @@ export function StudioDockPanel({
           </button>
           <button
             type="button"
-            onClick={() => onModeChange('hidden')}
+            onClick={onMinimize}
             title="Ocultar panel"
             aria-label={`Ocultar panel ${title}`}
             className="hw-key flex h-5 w-5 items-center justify-center rounded text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"

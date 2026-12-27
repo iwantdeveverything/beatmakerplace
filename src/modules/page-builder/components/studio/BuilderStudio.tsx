@@ -44,12 +44,14 @@ import { HwButton, HwRack } from '../../../../components/hardware';
 import { StudioTopBar } from './StudioTopBar';
 import { StudioDockPanel } from './StudioDockPanel';
 import {
+  BubblePos,
   CanvasZoom,
   FloatingRect,
   PANEL_BOUNDS,
   PanelMode,
   STUDIO_PANELS_STORAGE_KEY,
   StudioPanelsLayout,
+  clampBubblePos,
   clampFloatingRect,
   createDefaultPanelsLayout,
   parseStoredPanelsLayout,
@@ -209,7 +211,7 @@ export function BuilderStudio() {
     }
   }, [panelsLayout, panelsHydrated]);
 
-  // Keep floating panels inside viewport on window resize
+  // Keep floating panels and minimized bubbles inside viewport on window resize
   useEffect(() => {
     const handleResize = () => {
       setPanelsLayout((prev) => ({
@@ -220,11 +222,21 @@ export function BuilderStudio() {
             window.innerWidth,
             window.innerHeight
           ),
+          bubblePos: clampBubblePos(
+            prev.left.bubblePos,
+            window.innerWidth,
+            window.innerHeight
+          ),
         },
         right: {
           ...prev.right,
           floatRect: clampFloatingRect(
             prev.right.floatRect,
+            window.innerWidth,
+            window.innerHeight
+          ),
+          bubblePos: clampBubblePos(
+            prev.right.bubblePos,
             window.innerWidth,
             window.innerHeight
           ),
@@ -238,9 +250,54 @@ export function BuilderStudio() {
   const setPanelMode = useCallback((side: 'left' | 'right', mode: PanelMode) => {
     setPanelsLayout((prev) => ({
       ...prev,
-      [side]: { ...prev[side], mode },
+      [side]: {
+        ...prev[side],
+        mode,
+        previousMode: mode === 'floating' || mode === 'docked' ? mode : prev[side].previousMode,
+      },
     }));
     if (mode === 'floating') setTopFloatingPanel(side);
+  }, []);
+
+  const minimizePanel = useCallback((side: 'left' | 'right') => {
+    setPanelsLayout((prev) => {
+      const current = prev[side];
+      if (current.mode === 'hidden') return prev;
+      const previousMode: 'docked' | 'floating' =
+        current.mode === 'floating' ? 'floating' : 'docked';
+      const bubblePos =
+        current.mode === 'floating'
+          ? clampBubblePos(
+              { x: current.floatRect.x, y: current.floatRect.y },
+              window.innerWidth,
+              window.innerHeight
+            )
+          : current.bubblePos;
+      return {
+        ...prev,
+        [side]: { ...current, mode: 'hidden', previousMode, bubblePos },
+      };
+    });
+  }, []);
+
+  const restorePanel = useCallback(
+    (side: 'left' | 'right') => {
+      if (panelsLayout[side].previousMode === 'floating') {
+        setTopFloatingPanel(side);
+      }
+      setPanelsLayout((prev) => ({
+        ...prev,
+        [side]: { ...prev[side], mode: prev[side].previousMode },
+      }));
+    },
+    [panelsLayout]
+  );
+
+  const setPanelBubblePos = useCallback((side: 'left' | 'right', bubblePos: BubblePos) => {
+    setPanelsLayout((prev) => ({
+      ...prev,
+      [side]: { ...prev[side], bubblePos },
+    }));
   }, []);
 
   const setPanelDockedWidth = useCallback((side: 'left' | 'right', dockedWidth: number) => {
@@ -258,34 +315,30 @@ export function BuilderStudio() {
   }, []);
 
   const toggleLeftPanel = useCallback(() => {
-    setPanelsLayout((prev) => ({
-      ...prev,
-      left: {
-        ...prev.left,
-        mode: prev.left.mode === 'hidden' ? 'docked' : 'hidden',
-      },
-    }));
-  }, []);
+    if (panelsLayout.left.mode === 'hidden') {
+      restorePanel('left');
+    } else {
+      minimizePanel('left');
+    }
+  }, [panelsLayout.left.mode, restorePanel, minimizePanel]);
 
   const toggleRightPanel = useCallback(() => {
-    setPanelsLayout((prev) => ({
-      ...prev,
-      right: {
-        ...prev.right,
-        mode: prev.right.mode === 'hidden' ? 'docked' : 'hidden',
-      },
-    }));
-  }, []);
+    if (panelsLayout.right.mode === 'hidden') {
+      restorePanel('right');
+    } else {
+      minimizePanel('right');
+    }
+  }, [panelsLayout.right.mode, restorePanel, minimizePanel]);
 
   const toggleFloatBoth = useCallback(() => {
     setPanelsLayout((prev) => {
-      const nextMode: PanelMode =
+      const nextMode: 'docked' | 'floating' =
         prev.left.mode === 'floating' && prev.right.mode === 'floating'
           ? 'docked'
           : 'floating';
       return {
-        left: { ...prev.left, mode: nextMode },
-        right: { ...prev.right, mode: nextMode },
+        left: { ...prev.left, mode: nextMode, previousMode: nextMode },
+        right: { ...prev.right, mode: nextMode, previousMode: nextMode },
       };
     });
   }, []);
@@ -319,10 +372,45 @@ export function BuilderStudio() {
         setPanelsLayout((prev) => {
           const anyVisible =
             prev.left.mode !== 'hidden' || prev.right.mode !== 'hidden';
-          const nextMode: PanelMode = anyVisible ? 'hidden' : 'docked';
+          if (anyVisible) {
+            return {
+              left:
+                prev.left.mode === 'hidden'
+                  ? prev.left
+                  : {
+                      ...prev.left,
+                      mode: 'hidden',
+                      previousMode: prev.left.mode === 'floating' ? 'floating' : 'docked',
+                      bubblePos:
+                        prev.left.mode === 'floating'
+                          ? clampBubblePos(
+                              { x: prev.left.floatRect.x, y: prev.left.floatRect.y },
+                              window.innerWidth,
+                              window.innerHeight
+                            )
+                          : prev.left.bubblePos,
+                    },
+              right:
+                prev.right.mode === 'hidden'
+                  ? prev.right
+                  : {
+                      ...prev.right,
+                      mode: 'hidden',
+                      previousMode: prev.right.mode === 'floating' ? 'floating' : 'docked',
+                      bubblePos:
+                        prev.right.mode === 'floating'
+                          ? clampBubblePos(
+                              { x: prev.right.floatRect.x, y: prev.right.floatRect.y },
+                              window.innerWidth,
+                              window.innerHeight
+                            )
+                          : prev.right.bubblePos,
+                    },
+            };
+          }
           return {
-            left: { ...prev.left, mode: nextMode },
-            right: { ...prev.right, mode: nextMode },
+            left: { ...prev.left, mode: prev.left.previousMode },
+            right: { ...prev.right, mode: prev.right.previousMode },
           };
         });
       }
@@ -485,7 +573,7 @@ export function BuilderStudio() {
       setLeftTab('widgets');
       setPanelsLayout((prev) =>
         prev.left.mode === 'hidden'
-          ? { ...prev, left: { ...prev.left, mode: 'docked' } }
+          ? { ...prev, left: { ...prev.left, mode: prev.left.previousMode } }
           : prev
       );
     },
@@ -552,8 +640,11 @@ export function BuilderStudio() {
             zIndex={topFloatingPanel === 'left' ? 45 : 42}
             onFocus={() => setTopFloatingPanel('left')}
             onModeChange={(mode) => setPanelMode('left', mode)}
+            onMinimize={() => minimizePanel('left')}
+            onRestore={() => restorePanel('left')}
             onDockedWidthChange={(w) => setPanelDockedWidth('left', w)}
             onFloatRectChange={(rect) => setPanelFloatRect('left', rect)}
+            onBubblePosChange={(pos) => setPanelBubblePos('left', pos)}
             onResetWidth={() =>
               setPanelDockedWidth('left', PANEL_BOUNDS.left.default)
             }
@@ -639,8 +730,11 @@ export function BuilderStudio() {
             zIndex={topFloatingPanel === 'right' ? 45 : 42}
             onFocus={() => setTopFloatingPanel('right')}
             onModeChange={(mode) => setPanelMode('right', mode)}
+            onMinimize={() => minimizePanel('right')}
+            onRestore={() => restorePanel('right')}
             onDockedWidthChange={(w) => setPanelDockedWidth('right', w)}
             onFloatRectChange={(rect) => setPanelFloatRect('right', rect)}
+            onBubblePosChange={(pos) => setPanelBubblePos('right', pos)}
             onResetWidth={() =>
               setPanelDockedWidth('right', PANEL_BOUNDS.right.default)
             }

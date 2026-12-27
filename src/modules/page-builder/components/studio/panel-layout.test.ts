@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PANEL_BOUNDS,
+  clampBubblePos,
   clampDockedWidth,
   clampFloatingRect,
   createDefaultPanelsLayout,
@@ -64,5 +65,49 @@ describe('Studio Panel Layout Utilities', () => {
     expect(parsed.right.mode).toBe('hidden');
     expect(parsed.right.dockedWidth).toBe(460);
     expect(parsed.right.floatRect.y).toBe(PANEL_BOUNDS.float.topBarHeight);
+    expect(parsed.left.previousMode).toBe('floating');
+    expect(parsed.right.previousMode).toBe('docked');
+  });
+
+  it('clamps floating bubble positions within viewport safe bounds', () => {
+    expect(clampBubblePos({ x: -50, y: 10 }, 1024, 700)).toEqual({
+      x: PANEL_BOUNDS.bubble.marginX,
+      y: PANEL_BOUNDS.bubble.minY,
+    });
+    expect(clampBubblePos({ x: 2000, y: 2000 }, 1024, 700)).toEqual({
+      x: 1024 - 56,
+      y: 700 - 56,
+    });
+    expect(clampBubblePos({ x: 300, y: 250 }, 1024, 700)).toEqual({
+      x: 300,
+      y: 250,
+    });
+  });
+
+  it('persists and clamps previousMode and bubblePos backwards-compatibly', () => {
+    const raw = JSON.stringify({
+      left: {
+        mode: 'hidden',
+        previousMode: 'floating',
+        dockedWidth: 280,
+        floatRect: { x: 40, y: 100, width: 320, height: 500 },
+        bubblePos: { x: 5000, y: 20 },
+      },
+      right: {
+        mode: 'docked',
+        dockedWidth: 340,
+        floatRect: { x: 800, y: 80, width: 340, height: 500 },
+      },
+    });
+    const parsed = parseStoredPanelsLayout(raw, 1024, 700);
+    expect(parsed.left.previousMode).toBe('floating');
+    expect(parsed.left.bubblePos).toEqual({
+      x: 1024 - 56,
+      y: PANEL_BOUNDS.bubble.minY,
+    });
+    expect(parsed.right.previousMode).toBe('docked');
+    expect(parsed.right.bubblePos).toEqual(
+      clampBubblePos({ x: 1024 - 64, y: 700 - 80 }, 1024, 700)
+    );
   });
 });

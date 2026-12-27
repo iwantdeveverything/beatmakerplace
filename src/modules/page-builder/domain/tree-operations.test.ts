@@ -25,7 +25,11 @@ import {
   resolveCascadedStyle,
   resolveNodeProps,
 } from './responsive';
-import { DEFAULT_HOME_TEMPLATE } from './default-templates';
+import {
+  DEFAULT_HEADER_TEMPLATE,
+  DEFAULT_HOME_TEMPLATE,
+  getHeaderPositionMode,
+} from './default-templates';
 import { upgradeLegacyHeroNodes } from './hero-preset';
 import {
   splitNodeCss,
@@ -292,5 +296,30 @@ describe('Modular Editable Hero & Flex Wrapper Style Splitting', () => {
     tree = updateNodeProps(tree, 'h1', { text: 'Temporal' }, 'tablet', 'current');
     tree = resetNodeViewportProps(tree, 'h1', 'tablet');
     expect(resolveNodeProps(findNodeById(tree, 'h1')!, 'tablet').text).toBe('Solo Celular');
+  });
+
+  it('resolves Header positionMode across presets and responsive overrides', () => {
+    expect(DEFAULT_HEADER_TEMPLATE.draftTree.props.variant).toBe('classic');
+    expect(DEFAULT_HEADER_TEMPLATE.draftTree.props.positionMode).toBe('sticky');
+    expect(getHeaderPositionMode(DEFAULT_HEADER_TEMPLATE.draftTree, 'desktop')).toBe('sticky');
+
+    const withOverlay = updateNodeProps(
+      DEFAULT_HEADER_TEMPLATE.draftTree,
+      DEFAULT_HEADER_TEMPLATE.draftTree.id,
+      { positionMode: 'overlay' },
+      'desktop',
+      'cascade'
+    );
+    expect(getHeaderPositionMode(withOverlay, 'desktop')).toBe('overlay');
+
+    const withMobileStatic = updateNodeProps(
+      withOverlay,
+      withOverlay.id,
+      { positionMode: 'static' },
+      'mobile',
+      'current'
+    );
+    expect(getHeaderPositionMode(withMobileStatic, 'desktop')).toBe('overlay');
+    expect(getHeaderPositionMode(withMobileStatic, 'mobile')).toBe('static');
   });
 });

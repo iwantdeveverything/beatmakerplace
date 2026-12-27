@@ -10,8 +10,10 @@ import {
   FilePlus2,
   History,
   Monitor,
+  PanelBottom,
   PanelLeft,
   PanelRight,
+  PanelTop,
   PictureInPicture2,
   Play,
   Redo2,
@@ -169,6 +171,37 @@ export function StudioTopBar({
             <FilePlus2 className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">Nueva</span>
           </button>
+
+          <div className="hw-well hidden items-center gap-0.5 rounded-lg p-0.5 sm:flex" role="group" aria-label="Partes globales">
+            <button
+              type="button"
+              onClick={() => onSelectPage('header')}
+              aria-pressed={activePage.slug === 'header'}
+              title="Editar Header / Navbar Global"
+              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
+                activePage.slug === 'header'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+              }`}
+            >
+              <PanelTop className="h-3 w-3" />
+              <span className="hidden lg:inline">Header</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectPage('footer')}
+              aria-pressed={activePage.slug === 'footer'}
+              title="Editar Footer Global"
+              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
+                activePage.slug === 'footer'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+              }`}
+            >
+              <PanelBottom className="h-3 w-3" />
+              <span className="hidden lg:inline">Footer</span>
+            </button>
+          </div>
 
           {activePage.kind === 'custom' && (
             <button

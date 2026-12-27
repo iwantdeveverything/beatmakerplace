@@ -655,7 +655,15 @@ export function BuilderNodeRenderer({
         );
       }
       case 'bm-navbar':
-        return <BuilderNavbarWidget props={p} isEditor={isEditorActive} />;
+        return (
+          <BuilderNavbarWidget
+            props={p}
+            isEditor={isEditorActive}
+            viewport={viewport}
+            style={innerCss}
+            className={safeCustomClass}
+          />
+        );
       case 'bm-hero':
         return <BuilderHeroWidget />;
       case 'bm-search-filters':

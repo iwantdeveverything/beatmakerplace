@@ -1,7 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { PanelBottom, PanelTop } from 'lucide-react';
 import type { BuilderNode, ViewportMode } from '../../domain/builder-node.entity';
+import type { BuilderPageKind } from '../../domain/builder-page.entity';
+import { getHeaderPositionMode } from '../../domain/default-templates';
 import { collectFontsFromTree } from '../../domain/fonts-catalog';
 import { GoogleFontsLoader } from '../renderer/GoogleFontsLoader';
 import { StorefrontCatalogFilterProvider } from '../renderer/StorefrontCatalogFilterContext';
@@ -18,11 +21,17 @@ import {
 
 interface StudioCanvasProps {
   root: BuilderNode;
+  activePageSlug: string;
+  activePageKind: BuilderPageKind;
   viewport: ViewportMode;
   viewportWidth: number | null;
   viewportHeight: number | null;
   zoom: CanvasZoom;
   showBoxOverlay: boolean;
+  headerTree?: BuilderNode | null;
+  footerTree?: BuilderNode | null;
+  homePreviewTree?: BuilderNode | null;
+  onEditGlobalPart?: (slug: 'header' | 'footer') => void;
   onViewportWidthChange: (width: number | null) => void;
   onViewportHeightChange: (height: number | null) => void;
   onToggleBoxOverlay: () => void;
@@ -31,11 +40,17 @@ interface StudioCanvasProps {
 
 export function StudioCanvas({
   root,
+  activePageSlug,
+  activePageKind,
   viewport,
   viewportWidth,
   viewportHeight,
   zoom,
   showBoxOverlay,
+  headerTree,
+  footerTree,
+  homePreviewTree,
+  onEditGlobalPart,
   onViewportWidthChange,
   onViewportHeightChange,
   onToggleBoxOverlay,
@@ -183,6 +198,17 @@ export function StudioCanvas({
         ? 'TABLET'
         : 'DESKTOP';
 
+  const isEditingHeader = activePageSlug === 'header';
+  const showGlobalChrome = activePageKind !== 'global-part';
+  const activeHeaderTree = isEditingHeader ? root : headerTree;
+  const headerPosition = getHeaderPositionMode(activeHeaderTree, viewport);
+  const headerStickyClass =
+    headerPosition === 'overlay'
+      ? 'sticky top-0 z-30 -mb-16 w-full'
+      : headerPosition === 'static'
+        ? 'relative z-30 w-full'
+        : 'sticky top-0 z-30 w-full';
+
   return (
     <div
       onClick={() => editor.onSelect(root.id)}
@@ -269,13 +295,88 @@ export function StudioCanvas({
             className="absolute right-0 bottom-0 z-50 h-4 w-4 cursor-nwse-resize touch-none rounded-br-2xl bg-[linear-gradient(135deg,transparent_45%,rgba(34,211,238,0.65)_46%,rgba(34,211,238,0.65)_60%,transparent_61%,transparent_75%,rgba(34,211,238,0.85)_76%)]"
           />
 
-          <div className="pt-7 px-3 pb-16">
+          <div className="pb-16">
             <StorefrontCatalogFilterProvider>
-              <BuilderNodeRenderer
-                node={root}
-                viewport={viewport}
-                editor={editor}
-              />
+              {/* Global Header preview on normal pages */}
+              {showGlobalChrome && headerTree && (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditGlobalPart?.('header');
+                  }}
+                  className={`group/hdr ${headerStickyClass} cursor-pointer`}
+                  title="Haz clic para editar el Header / Navbar Global"
+                >
+                  <div className="pointer-events-none">
+                    <BuilderNodeRenderer node={headerTree} viewport={viewport} />
+                  </div>
+                  <div className="pointer-events-none absolute top-2 right-3 z-50 opacity-0 transition group-hover/hdr:opacity-100">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/70 bg-[#071924]/95 px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--hw-accent)] shadow-lg">
+                      <PanelTop className="h-3 w-3" />
+                      Editar Header Global
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Editable Page / Global Part */}
+              {isEditingHeader ? (
+                <>
+                  <div className={`${headerStickyClass} pt-7`}>
+                    <BuilderNodeRenderer
+                      node={root}
+                      viewport={viewport}
+                      editor={editor}
+                    />
+                  </div>
+                  {homePreviewTree && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none relative select-none opacity-80"
+                    >
+                      <div className="mx-auto mt-3 mb-1 flex justify-center">
+                        <span className="rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)]">
+                          Vista previa del sitio debajo (haz scroll para probar Sticky / Frosted / Flotante)
+                        </span>
+                      </div>
+                      <BuilderNodeRenderer
+                        node={homePreviewTree}
+                        viewport={viewport}
+                      />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="pt-7 px-3">
+                  <BuilderNodeRenderer
+                    node={root}
+                    viewport={viewport}
+                    editor={editor}
+                  />
+                </div>
+              )}
+
+              {/* Global Footer preview on normal pages */}
+              {showGlobalChrome && footerTree && (
+                <div
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditGlobalPart?.('footer');
+                  }}
+                  className="group/ftr relative mt-8 cursor-pointer"
+                  title="Haz clic para editar el Footer Global"
+                >
+                  <div className="pointer-events-none">
+                    <BuilderNodeRenderer node={footerTree} viewport={viewport} />
+                  </div>
+                  <div className="pointer-events-none absolute top-3 right-3 z-50 opacity-0 transition group-hover/ftr:opacity-100">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/70 bg-[#071924]/95 px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--hw-accent)] shadow-lg">
+                      <PanelBottom className="h-3 w-3" />
+                      Editar Footer Global
+                    </span>
+                  </div>
+                </div>
+              )}
             </StorefrontCatalogFilterProvider>
           </div>
         </div>

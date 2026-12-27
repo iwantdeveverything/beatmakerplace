@@ -961,36 +961,378 @@ export function ContentTab({
       )}
 
       {node.type === 'bm-navbar' && (
-        <>
-          <div>
-            <label className={LABEL_CLS}>Nombre de marca (override)</label>
-            <input
-              type="text"
-              value={typeof p.brandName === 'string' ? p.brandName : ''}
-              onChange={(e) => onUpdateProps({ brandName: e.target.value })}
-              placeholder="Dejar vacío para usar StoreSettings"
-              className={INPUT_CLS}
-            />
+        <div className="space-y-3.5">
+          {/* Style Preset Picker */}
+          <div className="space-y-1.5">
+            <span className={LABEL_CLS}>Estilo visual del Header</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  {
+                    id: 'classic',
+                    label: 'Clásico',
+                    patch: {
+                      variant: 'classic',
+                      bgOpacity: 94,
+                      blurPx: 14,
+                      showTrim: true,
+                      showScrews: true,
+                    },
+                  },
+                  {
+                    id: 'floating',
+                    label: 'Flotante',
+                    patch: {
+                      variant: 'floating',
+                      radius: '2xl',
+                      blurPx: 18,
+                      bgOpacity: 82,
+                      showTrim: true,
+                      showScrews: false,
+                    },
+                  },
+                  {
+                    id: 'frosted',
+                    label: 'Frosted Glass',
+                    patch: {
+                      variant: 'frosted',
+                      blurPx: 22,
+                      bgOpacity: 52,
+                      showTrim: false,
+                      showScrews: false,
+                    },
+                  },
+                  {
+                    id: 'minimal',
+                    label: 'Minimal',
+                    patch: {
+                      variant: 'minimal',
+                      blurPx: 10,
+                      bgOpacity: 16,
+                      showTrim: false,
+                      showScrews: false,
+                    },
+                  },
+                  {
+                    id: 'cyber',
+                    label: 'Cyber Neón',
+                    patch: {
+                      variant: 'cyber',
+                      radius: '2xl',
+                      blurPx: 18,
+                      bgOpacity: 86,
+                      showTrim: true,
+                      showScrews: true,
+                    },
+                  },
+                ] as const
+              ).map((preset) => {
+                const active = (p.variant || 'classic') === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onUpdateProps({ ...preset.patch })}
+                    aria-pressed={active}
+                    className={`hw-key rounded-lg px-2 py-1.5 text-[10px] font-bold ${
+                      preset.id === 'cyber' ? 'col-span-2' : ''
+                    } ${
+                      active
+                        ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                        : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Position / Sticky mode */}
           <div>
-            <label className={LABEL_CLS}>Tagline (override)</label>
-            <input
-              type="text"
-              value={typeof p.tagline === 'string' ? p.tagline : ''}
-              onChange={(e) => onUpdateProps({ tagline: e.target.value })}
-              className={INPUT_CLS}
-            />
+            <span className={LABEL_CLS}>Comportamiento al hacer scroll</span>
+            <div className="grid grid-cols-3 gap-1">
+              {(
+                [
+                  { id: 'sticky', label: 'Sticky' },
+                  { id: 'static', label: 'Estático' },
+                  { id: 'overlay', label: 'Overlay' },
+                ] as const
+              ).map((pos) => {
+                const active = (p.positionMode || 'sticky') === pos.id;
+                return (
+                  <button
+                    key={pos.id}
+                    type="button"
+                    onClick={() => onUpdateProps({ positionMode: pos.id })}
+                    aria-pressed={active}
+                    className={`hw-key rounded-lg py-1.5 font-mono text-[9px] font-bold ${
+                      active
+                        ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                        : 'text-[var(--hw-ink-muted)]'
+                    }`}
+                  >
+                    {pos.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div>
-            <label className={LABEL_CLS}>Texto botón CTA</label>
-            <input
-              type="text"
-              value={typeof p.ctaLabel === 'string' ? p.ctaLabel : 'WhatsApp'}
-              onChange={(e) => onUpdateProps({ ctaLabel: e.target.value })}
-              className={INPUT_CLS}
-            />
+
+          {/* Layout & Nav style */}
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={LABEL_CLS}>Distribución</label>
+              <select
+                value={typeof p.layout === 'string' ? p.layout : 'spread'}
+                onChange={(e) => onUpdateProps({ layout: e.target.value })}
+                className={INPUT_CLS}
+              >
+                <option value="spread" className="bg-[var(--hw-chassis-deep)]">3 Zonas</option>
+                <option value="left" className="bg-[var(--hw-chassis-deep)]">Izquierda</option>
+                <option value="centered" className="bg-[var(--hw-chassis-deep)]">Centrado</option>
+                <option value="compact" className="bg-[var(--hw-chassis-deep)]">Compacto</option>
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Estilo de enlaces</label>
+              <select
+                value={typeof p.navStyle === 'string' ? p.navStyle : 'keycaps'}
+                onChange={(e) => onUpdateProps({ navStyle: e.target.value })}
+                className={INPUT_CLS}
+              >
+                <option value="keycaps" className="bg-[var(--hw-chassis-deep)]">Keycaps</option>
+                <option value="pills" className="bg-[var(--hw-chassis-deep)]">Pills</option>
+                <option value="underline" className="bg-[var(--hw-chassis-deep)]">Limpio</option>
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Ancho máximo</label>
+              <select
+                value={typeof p.maxWidth === 'string' ? p.maxWidth : '7xl'}
+                onChange={(e) => onUpdateProps({ maxWidth: e.target.value })}
+                className={INPUT_CLS}
+              >
+                <option value="full" className="bg-[var(--hw-chassis-deep)]">100% (Full)</option>
+                <option value="7xl" className="bg-[var(--hw-chassis-deep)]">1280px (7xl)</option>
+                <option value="6xl" className="bg-[var(--hw-chassis-deep)]">1152px (6xl)</option>
+                <option value="5xl" className="bg-[var(--hw-chassis-deep)]">1024px (5xl)</option>
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Redondeo</label>
+              <select
+                value={typeof p.radius === 'string' ? p.radius : '2xl'}
+                onChange={(e) => onUpdateProps({ radius: e.target.value })}
+                className={INPUT_CLS}
+              >
+                <option value="none" className="bg-[var(--hw-chassis-deep)]">Recto</option>
+                <option value="xl" className="bg-[var(--hw-chassis-deep)]">Suave (xl)</option>
+                <option value="2xl" className="bg-[var(--hw-chassis-deep)]">Isla (2xl)</option>
+                <option value="full" className="bg-[var(--hw-chassis-deep)]">Cápsula (full)</option>
+              </select>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3 text-xs text-[var(--hw-ink)]">
+
+          {/* Sliders: Height, Blur, Opacity */}
+          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+            <div>
+              <label className={LABEL_CLS}>
+                Altura ({typeof p.heightPx === 'number' ? p.heightPx : 64}px)
+              </label>
+              <input
+                type="range"
+                min={48}
+                max={96}
+                step={2}
+                value={typeof p.heightPx === 'number' ? p.heightPx : 64}
+                onChange={(e) => onUpdateProps({ heightPx: Number(e.target.value) })}
+                className="hw-slider w-full"
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>
+                Blur Frosted ({typeof p.blurPx === 'number' ? p.blurPx : 16}px)
+              </label>
+              <input
+                type="range"
+                min={0}
+                max={32}
+                step={1}
+                value={typeof p.blurPx === 'number' ? p.blurPx : 16}
+                onChange={(e) => onUpdateProps({ blurPx: Number(e.target.value) })}
+                className="hw-slider w-full"
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>
+                Opacidad de fondo ({typeof p.bgOpacity === 'number' ? p.bgOpacity : 92}%)
+              </label>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={2}
+                value={typeof p.bgOpacity === 'number' ? p.bgOpacity : 92}
+                onChange={(e) => onUpdateProps({ bgOpacity: Number(e.target.value) })}
+                className="hw-slider w-full"
+              />
+            </div>
+          </div>
+
+          {/* Brand & Logo */}
+          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+            <div>
+              <label className={LABEL_CLS}>Nombre de marca (override)</label>
+              <input
+                type="text"
+                value={typeof p.brandName === 'string' ? p.brandName : ''}
+                onChange={(e) => onUpdateProps({ brandName: e.target.value })}
+                placeholder="Dejar vacío para usar StoreSettings"
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Tagline (override)</label>
+              <input
+                type="text"
+                value={typeof p.tagline === 'string' ? p.tagline : ''}
+                onChange={(e) => onUpdateProps({ tagline: e.target.value })}
+                className={INPUT_CLS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Logo personalizado (URL HTTPS o subir)</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="url"
+                  value={typeof p.logoImageUrl === 'string' ? p.logoImageUrl : ''}
+                  onChange={(e) => onUpdateProps({ logoImageUrl: e.target.value })}
+                  placeholder="https://..."
+                  className={INPUT_CLS}
+                />
+                {Boolean(p.logoImageUrl) && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateProps({ logoImageUrl: '' })}
+                    title="Quitar logo"
+                    className="hw-key rounded-lg px-2 text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <label className="hw-key mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-[10px] font-bold text-[var(--hw-accent)]">
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>Subir logo (máx. 1.5 MB)</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={(e) => {
+                    setUploadError(null);
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+                      setUploadError('Formato inválido. Usa PNG, JPG, WebP o GIF.');
+                      return;
+                    }
+                    if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+                      setUploadError('La imagen supera el máximo permitido (1.5 MB).');
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === 'string') {
+                        onUpdateProps({ logoImageUrl: reader.result });
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="sr-only"
+                />
+              </label>
+              {uploadError && (
+                <p className="mt-1 text-[10px] font-bold text-rose-300">{uploadError}</p>
+              )}
+            </div>
+          </div>
+
+          {/* CTA Customization */}
+          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className={LABEL_CLS}>Texto CTA</label>
+                <input
+                  type="text"
+                  value={typeof p.ctaLabel === 'string' ? p.ctaLabel : 'WhatsApp'}
+                  onChange={(e) => onUpdateProps({ ctaLabel: e.target.value })}
+                  className={INPUT_CLS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLS}>Variante CTA</label>
+                <select
+                  value={typeof p.ctaVariant === 'string' ? p.ctaVariant : 'accent'}
+                  onChange={(e) => onUpdateProps({ ctaVariant: e.target.value })}
+                  className={INPUT_CLS}
+                >
+                  <option value="accent" className="bg-[var(--hw-chassis-deep)]">Cian</option>
+                  <option value="coral" className="bg-[var(--hw-chassis-deep)]">Coral</option>
+                  <option value="key" className="bg-[var(--hw-chassis-deep)]">Neutro</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className={LABEL_CLS}>Enlace CTA (vacío = WhatsApp)</label>
+              <input
+                type="text"
+                value={typeof p.ctaHref === 'string' ? p.ctaHref : ''}
+                onChange={(e) => onUpdateProps({ ctaHref: e.target.value })}
+                placeholder="/licencias o https://..."
+                className={INPUT_CLS}
+              />
+            </div>
+          </div>
+
+          {/* Visibility & Hardware Toggles */}
+          <div className="grid grid-cols-2 gap-2 border-t border-[var(--hw-bezel)] pt-3 text-xs text-[var(--hw-ink)]">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showTrim !== false}
+                onChange={(e) => onUpdateProps({ showTrim: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Riel neón</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={typeof p.showScrews === 'boolean' ? p.showScrews : (p.variant || 'classic') === 'classic' || p.variant === 'cyber'}
+                onChange={(e) => onUpdateProps({ showScrews: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Tornillos</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showTagline !== false}
+                onChange={(e) => onUpdateProps({ showTagline: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>Tagline</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={p.showLinkLeds !== false}
+                onChange={(e) => onUpdateProps({ showLinkLeds: e.target.checked })}
+                className="accent-cyan-400"
+              />
+              <span>LEDs links</span>
+            </label>
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -1009,16 +1351,18 @@ export function ContentTab({
               />
               <span>Admin</span>
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer">
+            <label className="col-span-2 flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={p.showWhatsApp !== false}
                 onChange={(e) => onUpdateProps({ showWhatsApp: e.target.checked })}
                 className="accent-cyan-400"
               />
-              <span>WhatsApp</span>
+              <span>Mostrar botón CTA / WhatsApp</span>
             </label>
           </div>
+
+          {/* Menu Links List with reorder */}
           <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
             <div className="flex items-center justify-between">
               <span className={LABEL_CLS}>Enlaces del menú</span>
@@ -1042,6 +1386,36 @@ export function ContentTab({
               : []
             ).map((link, idx, arr) => (
               <div key={idx} className="flex items-center gap-1">
+                <div className="flex shrink-0 flex-col">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      const next = [...arr];
+                      const [item] = next.splice(idx, 1);
+                      next.splice(idx - 1, 0, item);
+                      onUpdateProps({ links: next });
+                    }}
+                    title="Subir"
+                    className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10 disabled:opacity-25"
+                  >
+                    <ArrowUp className="h-2.5 w-2.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === arr.length - 1}
+                    onClick={() => {
+                      const next = [...arr];
+                      const [item] = next.splice(idx, 1);
+                      next.splice(idx + 1, 0, item);
+                      onUpdateProps({ links: next });
+                    }}
+                    title="Bajar"
+                    className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10 disabled:opacity-25"
+                  >
+                    <ArrowDown className="h-2.5 w-2.5" />
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={link.label}
@@ -1080,7 +1454,7 @@ export function ContentTab({
               </div>
             ))}
           </div>
-        </>
+        </div>
       )}
 
       {node.type === 'bm-footer' && (

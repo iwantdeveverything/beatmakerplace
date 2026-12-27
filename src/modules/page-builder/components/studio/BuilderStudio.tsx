@@ -714,6 +714,19 @@ export function BuilderStudio() {
     }
   };
 
+  const headerDoc = useMemo(
+    () => pages.find((p) => p.slug === 'header') ?? null,
+    [pages]
+  );
+  const footerDoc = useMemo(
+    () => pages.find((p) => p.slug === 'footer') ?? null,
+    [pages]
+  );
+  const homeDoc = useMemo(
+    () => pages.find((p) => p.slug === 'home') ?? null,
+    [pages]
+  );
+
   if (!effectiveDoc || !currentTree) {
     return null;
   }
@@ -1039,11 +1052,17 @@ export function BuilderStudio() {
         {/* Center Live Canvas */}
         <StudioCanvas
           root={currentTree}
+          activePageSlug={effectiveDoc.slug}
+          activePageKind={effectiveDoc.kind}
           viewport={viewport}
           viewportWidth={viewportWidth}
           viewportHeight={viewportHeight}
           zoom={canvasZoom}
           showBoxOverlay={showBoxOverlay}
+          headerTree={headerDoc?.draftTree ?? null}
+          footerTree={footerDoc?.draftTree ?? null}
+          homePreviewTree={homeDoc?.draftTree ?? null}
+          onEditGlobalPart={(slug) => loadPage(slug)}
           onViewportWidthChange={handleViewportWidthChange}
           onViewportHeightChange={setViewportHeight}
           onToggleBoxOverlay={() => setShowBoxOverlay((v) => !v)}

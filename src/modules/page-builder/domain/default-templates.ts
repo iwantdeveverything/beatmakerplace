@@ -1,5 +1,32 @@
+import { BuilderNode, ViewportMode } from './builder-node.entity';
 import { BuilderPageDocument } from './builder-page.entity';
 import { createEditableHeroTree } from './hero-preset';
+import { resolveNodeProps } from './responsive';
+
+export type HeaderPositionMode = 'sticky' | 'static' | 'overlay';
+
+export function getHeaderPositionMode(
+  tree: BuilderNode | null | undefined,
+  viewport: ViewportMode = 'desktop'
+): HeaderPositionMode {
+  if (!tree) return 'sticky';
+  const findNavbar = (node: BuilderNode): BuilderNode | null => {
+    if (node.type === 'bm-navbar') return node;
+    if (!node.children) return null;
+    for (const child of node.children) {
+      const found = findNavbar(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  const navbar = findNavbar(tree);
+  if (!navbar) return 'sticky';
+  const p = resolveNodeProps(navbar, viewport);
+  if (p.positionMode === 'static' || p.positionMode === 'overlay') {
+    return p.positionMode;
+  }
+  return 'sticky';
+}
 
 const TEMPLATE_TIMESTAMP = '2026-12-27T00:00:00.000Z';
 
@@ -522,6 +549,21 @@ export const DEFAULT_HEADER_TEMPLATE: BuilderPageDocument = {
     type: 'bm-navbar',
     name: 'Navbar Global',
     props: {
+      variant: 'classic',
+      positionMode: 'sticky',
+      layout: 'spread',
+      navStyle: 'keycaps',
+      heightPx: 64,
+      maxWidth: '7xl',
+      radius: '2xl',
+      blurPx: 16,
+      bgOpacity: 92,
+      showTrim: true,
+      showScrews: true,
+      showTagline: true,
+      showLinkLeds: true,
+      ctaLabel: 'WhatsApp',
+      ctaVariant: 'accent',
       showProfile: true,
       showAdmin: true,
       showWhatsApp: true,

@@ -12,6 +12,7 @@ import {
   HelpCircle,
   LayoutGrid,
   ListMusic,
+  Menu,
   MessageCircle,
   Music2,
   RefreshCw,
@@ -29,7 +30,10 @@ import { useCustomerProfile } from '../../../customers/context/CustomerProfileCo
 import { useCookieConsent } from '../../../compliance/context/CookieConsentContext';
 import { usePlayer } from '../../../player/context/PlayerContext';
 import { sanitizeWhatsAppPhone } from '../../../settings/domain/store-settings.entity';
-import { sanitizeBuilderUrl } from '../../domain/builder-node.entity';
+import {
+  type ViewportMode,
+  sanitizeBuilderUrl,
+} from '../../domain/builder-node.entity';
 import { HeroSection, type TempoFilter } from '../../../../components/HeroSection';
 import { BeatCard } from '../../../../components/BeatCard';
 import { BeatTrackRow } from '../../../../components/BeatTrackRow';
@@ -47,13 +51,91 @@ import { useStorefrontCatalogFilter } from './StorefrontCatalogFilterContext';
 export function BuilderNavbarWidget({
   props,
   isEditor,
+  viewport,
+  style,
+  className = '',
 }: {
   props: Record<string, unknown>;
   isEditor?: boolean;
+  viewport?: ViewportMode;
+  style?: React.CSSProperties;
+  className?: string;
 }) {
   const { settings } = useStoreSettings();
   const { profile, favoriteBeatIds } = useCustomerProfile();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const cleanPhone = sanitizeWhatsAppPhone(settings.whatsAppPhone);
+
+  const variant =
+    props.variant === 'floating' ||
+    props.variant === 'frosted' ||
+    props.variant === 'minimal' ||
+    props.variant === 'cyber'
+      ? props.variant
+      : 'classic';
+  const layout =
+    props.layout === 'left' ||
+    props.layout === 'centered' ||
+    props.layout === 'compact'
+      ? props.layout
+      : 'spread';
+  const navStyle =
+    props.navStyle === 'pills' || props.navStyle === 'underline'
+      ? props.navStyle
+      : 'keycaps';
+  const heightPx =
+    typeof props.heightPx === 'number' && Number.isFinite(props.heightPx)
+      ? Math.max(48, Math.min(96, Math.round(props.heightPx)))
+      : layout === 'compact'
+        ? 54
+        : 64;
+  const maxWidthClass =
+    props.maxWidth === 'full'
+      ? 'max-w-full'
+      : props.maxWidth === '6xl'
+        ? 'max-w-6xl'
+        : props.maxWidth === '5xl'
+          ? 'max-w-5xl'
+          : 'max-w-7xl';
+  const radiusClass =
+    props.radius === 'none'
+      ? 'rounded-none'
+      : props.radius === 'xl'
+        ? 'rounded-xl'
+        : props.radius === 'full'
+          ? 'rounded-full'
+          : 'rounded-2xl';
+  const blurPx =
+    typeof props.blurPx === 'number' && Number.isFinite(props.blurPx)
+      ? Math.max(0, Math.min(32, Math.round(props.blurPx)))
+      : variant === 'frosted'
+        ? 22
+        : variant === 'minimal'
+          ? 10
+          : 16;
+  const bgOpacity =
+    typeof props.bgOpacity === 'number' && Number.isFinite(props.bgOpacity)
+      ? Math.max(0, Math.min(100, Math.round(props.bgOpacity)))
+      : variant === 'frosted'
+        ? 55
+        : variant === 'minimal'
+          ? 18
+          : 92;
+  const alpha = (bgOpacity / 100).toFixed(2);
+
+  const showTrim =
+    typeof props.showTrim === 'boolean'
+      ? props.showTrim
+      : variant !== 'minimal';
+  const showScrews =
+    typeof props.showScrews === 'boolean'
+      ? props.showScrews
+      : variant === 'classic' || variant === 'cyber';
+  const showTagline = props.showTagline !== false && layout !== 'compact';
+  const showLinkLeds = props.showLinkLeds !== false;
+  const safeLogoUrl = sanitizeBuilderUrl(
+    typeof props.logoImageUrl === 'string' ? props.logoImageUrl : ''
+  );
 
   const brandOverride =
     typeof props.brandName === 'string' && props.brandName.trim()
@@ -70,6 +152,15 @@ export function BuilderNavbarWidget({
     typeof props.ctaLabel === 'string' && props.ctaLabel.trim()
       ? props.ctaLabel
       : 'WhatsApp';
+  const ctaVariantClass =
+    props.ctaVariant === 'coral'
+      ? 'hw-key-coral'
+      : props.ctaVariant === 'key'
+        ? 'hw-key'
+        : 'hw-key-accent';
+  const customCtaHref = sanitizeBuilderUrl(
+    typeof props.ctaHref === 'string' ? props.ctaHref : ''
+  );
 
   const rawLinks = Array.isArray(props.links)
     ? (props.links as Array<{ label?: string; href?: string }>)
@@ -90,106 +181,297 @@ export function BuilderNavbarWidget({
   const generalChatUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
     `Hola ${settings.producerName}, estuve viendo tu catálogo en ${brandOverride} y me gustaría consultar sobre beats personalizados y licencias.`
   )}`;
+  const finalCtaHref = customCtaHref || generalChatUrl;
+  const isExternalCta = /^https?:|^mailto:|^tel:/i.test(finalCtaHref);
 
   const stopIfEditor = (e: React.MouseEvent) => {
     if (isEditor) e.preventDefault();
   };
 
-  return (
-    <header className={`${isEditor ? 'relative' : 'sticky top-0'} z-40 w-full backdrop-blur-md`}>
-      <div className="hw-trim h-1 w-full" aria-hidden="true" />
-      <div className="border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,rgba(26,34,48,0.96)_0%,rgba(14,19,29,0.94)_100%)] shadow-[0_10px_28px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(186,230,253,0.16)]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3 min-w-0">
-            <HwScrew angle={28} className="hidden xl:inline-block" />
-            <Link href="/" onClick={stopIfEditor} className="group flex items-center gap-2.5 min-w-0">
-              <div className="hw-key-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                <Disc3 className="h-5 w-5 transition-transform duration-500 group-hover:rotate-180" />
-              </div>
-              <div className="min-w-0 leading-tight">
-                <span className="block truncate text-sm sm:text-base font-black tracking-tight text-[var(--hw-ink)]">
-                  {brandOverride}
-                </span>
-                <span className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--hw-ink-muted)]">
-                  <HwLed state="ok" size="sm" pulse />
-                  <span className="truncate max-w-[180px]">{taglineOverride}</span>
-                </span>
-              </div>
-            </Link>
+  const isFloatingLike = variant === 'floating' || variant === 'cyber';
+  const isForcedMobile = viewport === 'mobile';
+  const desktopNavClass = isForcedMobile
+    ? 'hidden'
+    : 'hidden md:flex items-center gap-1';
+  const mobileToggleClass = isForcedMobile
+    ? 'flex'
+    : 'flex md:hidden';
+
+  const barSurfaceStyle: React.CSSProperties = {
+    backdropFilter: blurPx > 0 ? `blur(${blurPx}px) saturate(160%)` : undefined,
+    WebkitBackdropFilter: blurPx > 0 ? `blur(${blurPx}px) saturate(160%)` : undefined,
+    ...(variant === 'classic'
+      ? {
+          backgroundImage: `linear-gradient(180deg, rgba(26,34,48,${alpha}) 0%, rgba(14,19,29,${alpha}) 100%)`,
+          boxShadow:
+            '0 10px 28px rgba(0,0,0,0.58), inset 0 1px 0 rgba(186,230,253,0.16)',
+        }
+      : variant === 'floating'
+        ? {
+            backgroundColor: `rgba(14,19,29,${alpha})`,
+            boxShadow:
+              '0 18px 46px rgba(0,0,0,0.72), 0 0 24px -8px rgba(34,211,238,0.28), inset 0 1px 0 rgba(186,230,253,0.18)',
+          }
+        : variant === 'frosted'
+          ? {
+              backgroundColor: `rgba(15,23,42,${alpha})`,
+              boxShadow:
+                '0 8px 32px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.18)',
+            }
+          : variant === 'cyber'
+            ? {
+                backgroundImage: `linear-gradient(180deg, rgba(7,25,36,${alpha}) 0%, rgba(9,13,20,${alpha}) 100%)`,
+                boxShadow:
+                  '0 0 28px -6px rgba(34,211,238,0.45), inset 0 1px 0 rgba(34,211,238,0.35)',
+              }
+            : {
+                backgroundColor: `rgba(8,12,20,${alpha})`,
+              }),
+    ...style,
+  };
+
+  const barSurfaceClass =
+    variant === 'floating'
+      ? `mx-auto ${maxWidthClass} ${radiusClass} border border-[rgba(148,184,224,0.28)] overflow-hidden`
+      : variant === 'cyber'
+        ? `mx-auto ${maxWidthClass} ${radiusClass} border border-[rgba(34,211,238,0.6)] overflow-hidden`
+        : variant === 'frosted'
+          ? 'w-full border-b border-white/15'
+          : variant === 'minimal'
+            ? 'w-full border-b border-white/10'
+            : 'w-full border-b border-[var(--hw-bezel)]';
+
+  const navContainerClass =
+    navStyle === 'keycaps'
+      ? 'hw-well rounded-xl p-1 gap-1.5'
+      : navStyle === 'pills'
+        ? 'rounded-full bg-white/5 border border-white/10 p-1 gap-1'
+        : 'gap-4';
+
+  const navLinkClass =
+    navStyle === 'keycaps'
+      ? 'hw-key flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+      : navStyle === 'pills'
+        ? 'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] transition hover:bg-cyan-500/15 hover:text-[var(--hw-accent)]'
+        : 'flex items-center gap-1.5 border-b-2 border-transparent py-1 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] transition hover:border-[var(--hw-accent)] hover:text-[var(--hw-ink)]';
+
+  const brandNode = (
+    <div className="flex min-w-0 items-center gap-3">
+      {showScrews && <HwScrew angle={28} className="hidden xl:inline-block" />}
+      <Link href="/" onClick={stopIfEditor} className="group flex min-w-0 items-center gap-2.5">
+        {safeLogoUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={safeLogoUrl}
+            alt={brandOverride}
+            className="h-9 w-9 shrink-0 rounded-xl border border-[var(--hw-bezel)] object-cover"
+          />
+        ) : (
+          <div className="hw-key-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+            <Disc3 className="h-5 w-5 transition-transform duration-500 group-hover:rotate-180" />
           </div>
-
-          <nav
-            aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-1.5 hw-well rounded-xl p-1"
-          >
-            {links.map((item, idx) => (
-              <Link
-                key={`${item.href}-${idx}`}
-                href={item.href}
-                onClick={stopIfEditor}
-                className="hw-key flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
-              >
-                <HwLed state={idx === 0 ? 'on' : 'off'} size="sm" />
-                <span>{item.label}</span>
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {showProfile && (
-              <Link
-                href="/perfil"
-                onClick={stopIfEditor}
-                className="hw-key flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
-              >
-                {profile ? (
-                  <>
-                    <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-                    <span className="max-w-[96px] truncate hidden sm:inline">
-                      {profile.displayName}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-                    <span className="hidden sm:inline">Mi Perfil</span>
-                  </>
-                )}
-                {favoriteBeatIds.length > 0 && (
-                  <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-md bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-mono font-bold text-rose-300 border border-rose-500/40">
-                    <Heart className="h-2.5 w-2.5 fill-current" />
-                    {favoriteBeatIds.length}
-                  </span>
-                )}
-              </Link>
-            )}
-
-            {showAdmin && (
-              <Link
-                href="/admin"
-                onClick={stopIfEditor}
-                aria-label="Admin CMS"
-                className="hw-key flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
-              >
-                <Sliders className="h-3.5 w-3.5" />
-                <span className="hidden lg:inline">Admin</span>
-              </Link>
-            )}
-
-            {showWhatsApp && (
-              <a
-                href={generalChatUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={stopIfEditor}
-                className="hw-key-accent flex items-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-extrabold"
-              >
-                <MessageCircle className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{ctaLabel}</span>
-              </a>
-            )}
-          </div>
+        )}
+        <div className="min-w-0 leading-tight">
+          <span className="block truncate text-sm font-black tracking-tight text-[var(--hw-ink)] sm:text-base">
+            {brandOverride}
+          </span>
+          {showTagline && (
+            <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[var(--hw-ink-muted)] xl:inline-flex">
+              <HwLed state="ok" size="sm" pulse />
+              <span className="max-w-[180px] truncate">{taglineOverride}</span>
+            </span>
+          )}
         </div>
+      </Link>
+    </div>
+  );
+
+  const navNode = (
+    <nav
+      aria-label="Navegación principal"
+      className={`${desktopNavClass} ${navContainerClass}`}
+    >
+      {links.map((item, idx) => (
+        <Link
+          key={`${item.href}-${idx}`}
+          href={item.href}
+          onClick={stopIfEditor}
+          className={navLinkClass}
+        >
+          {showLinkLeds && navStyle !== 'underline' && (
+            <HwLed state={idx === 0 ? 'on' : 'off'} size="sm" />
+          )}
+          <span>{item.label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+
+  const actionsNode = (
+    <div className="flex shrink-0 items-center gap-2">
+      {showProfile && !isForcedMobile && (
+        <Link
+          href="/perfil"
+          onClick={stopIfEditor}
+          className="hw-key flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
+        >
+          {profile ? (
+            <>
+              <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
+              <span className="hidden max-w-[96px] truncate sm:inline">
+                {profile.displayName}
+              </span>
+            </>
+          ) : (
+            <>
+              <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
+              <span className="hidden sm:inline">Mi Perfil</span>
+            </>
+          )}
+          {favoriteBeatIds.length > 0 && (
+            <span className="ml-0.5 inline-flex items-center gap-0.5 rounded-md border border-rose-500/40 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+              <Heart className="h-2.5 w-2.5 fill-current" />
+              {favoriteBeatIds.length}
+            </span>
+          )}
+        </Link>
+      )}
+
+      {showAdmin && !isForcedMobile && (
+        <Link
+          href="/admin"
+          onClick={stopIfEditor}
+          aria-label="Admin CMS"
+          className="hw-key flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] sm:px-3"
+        >
+          <Sliders className="h-3.5 w-3.5" />
+          <span className="hidden lg:inline">Admin</span>
+        </Link>
+      )}
+
+      {showWhatsApp &&
+        (isExternalCta ? (
+          <a
+            href={finalCtaHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={stopIfEditor}
+            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold sm:px-3.5`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span className={isForcedMobile ? 'hidden' : 'hidden sm:inline'}>
+              {ctaLabel}
+            </span>
+          </a>
+        ) : (
+          <Link
+            href={finalCtaHref}
+            onClick={stopIfEditor}
+            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold sm:px-3.5`}
+          >
+            <span className={isForcedMobile ? 'text-[11px]' : ''}>
+              {ctaLabel}
+            </span>
+          </Link>
+        ))}
+
+      <button
+        type="button"
+        onClick={() => setMobileMenuOpen((v) => !v)}
+        aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+        aria-expanded={mobileMenuOpen}
+        className={`${mobileToggleClass} hw-key h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-accent)]`}
+      >
+        {mobileMenuOpen ? (
+          <X className="h-4 w-4" />
+        ) : (
+          <Menu className="h-4 w-4" />
+        )}
+      </button>
+    </div>
+  );
+
+  return (
+    <header
+      className={`relative z-40 w-full ${
+        isFloatingLike ? 'px-3 pt-2.5 pb-1 sm:px-6' : ''
+      } ${className}`.trim()}
+    >
+      <div className={barSurfaceClass} style={barSurfaceStyle}>
+        {showTrim && <div className="hw-trim h-1 w-full" aria-hidden="true" />}
+        <div
+          style={{ minHeight: `${heightPx}px` }}
+          className={`mx-auto flex ${
+            isFloatingLike ? 'w-full' : maxWidthClass
+          } items-center gap-3 px-4 sm:px-6 lg:px-8 ${
+            layout === 'centered'
+              ? 'flex-wrap justify-center py-2 md:flex-nowrap md:justify-between'
+              : 'justify-between'
+          }`}
+        >
+          {layout === 'left' ? (
+            <div className="flex min-w-0 items-center gap-5">
+              {brandNode}
+              {navNode}
+            </div>
+          ) : (
+            <>
+              {brandNode}
+              {navNode}
+            </>
+          )}
+          {actionsNode}
+        </div>
+
+        {/* Responsive Mobile Menu Drawer */}
+        {mobileMenuOpen && (
+          <div
+            className={`border-t border-[var(--hw-bezel)] bg-[#0c111a]/95 px-4 py-3 ${
+              isForcedMobile ? 'block' : 'md:hidden'
+            }`}
+          >
+            <nav className="flex flex-col gap-1.5" aria-label="Menú móvil">
+              {links.map((item, idx) => (
+                <Link
+                  key={`m-${item.href}-${idx}`}
+                  href={item.href}
+                  onClick={(e) => {
+                    stopIfEditor(e);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="hw-key flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-[var(--hw-ink)]"
+                >
+                  {showLinkLeds && (
+                    <HwLed state={idx === 0 ? 'on' : 'off'} size="sm" />
+                  )}
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+              <div className="mt-2 flex flex-wrap gap-2 border-t border-[var(--hw-bezel)] pt-2">
+                {showProfile && (
+                  <Link
+                    href="/perfil"
+                    onClick={stopIfEditor}
+                    className="hw-key inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
+                  >
+                    <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
+                    <span>{profile ? profile.displayName : 'Mi Perfil'}</span>
+                  </Link>
+                )}
+                {showAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={stopIfEditor}
+                    className="hw-key inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)]"
+                  >
+                    <Sliders className="h-3.5 w-3.5" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+              </div>
+            </nav>
+          </div>
+        )}
       </div>
     </header>
   );

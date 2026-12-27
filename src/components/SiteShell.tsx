@@ -25,6 +25,16 @@ function SiteShellInner({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (pathname?.startsWith('/admin')) {
+    return (
+      <>
+        <div className="flex-1">{children}</div>
+        <GlobalBottomPlayer />
+        <GlobalLicenseDrawer />
+      </>
+    );
+  }
+
   const publishedHeader = getPublishedPage('header');
   const publishedFooter = getPublishedPage('footer');
   const headerBehavior = publishedHeader

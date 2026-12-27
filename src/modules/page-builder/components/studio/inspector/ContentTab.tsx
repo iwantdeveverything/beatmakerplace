@@ -13,8 +13,15 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
   BuilderNode,
   MAX_IMAGE_UPLOAD_BYTES,
+  ResponsiveEditScope,
   StyleProperties,
+  ViewportMode,
 } from '../../../domain/builder-node.entity';
+import {
+  getViewportLabel,
+  hasViewportPropOverrides,
+  resolveNodeProps,
+} from '../../../domain/responsive';
 import { useStoreSettings } from '../../../../settings/context/StoreSettingsContext';
 import type { LicenseTierTemplate } from '../../../../settings/domain/store-settings.entity';
 import {
@@ -24,7 +31,10 @@ import {
 
 interface ContentTabProps {
   node: BuilderNode;
+  viewport: ViewportMode;
+  editScope: ResponsiveEditScope;
   onUpdateProps: (patch: Record<string, unknown>) => void;
+  onResetViewportProps: () => void;
   onUpdateStyle: (patch: Partial<StyleProperties>) => void;
   onRename: (name: string) => void;
 }
@@ -270,12 +280,17 @@ function LicenseManagerControl() {
 
 export function ContentTab({
   node,
+  viewport,
+  editScope,
   onUpdateProps,
+  onResetViewportProps,
   onUpdateStyle,
   onRename,
 }: ContentTabProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const p = node.props;
+  const p = resolveNodeProps(node, viewport);
+  const vpLabel = getViewportLabel(viewport);
+  const hasOverrides = hasViewportPropOverrides(node.responsiveProps, viewport);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError(null);
@@ -300,6 +315,27 @@ export function ContentTab({
 
   return (
     <div className="space-y-4">
+      {(hasOverrides || editScope === 'current' || editScope === 'all') && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-1.5">
+          <span className="font-mono text-[9px] font-bold text-[var(--hw-accent)]">
+            {editScope === 'current'
+              ? `Editando contenido solo para ${vpLabel}`
+              : editScope === 'all'
+                ? 'Editando contenido para todos los dispositivos'
+                : `Contenido propio en ${vpLabel}`}
+          </span>
+          {viewport !== 'desktop' && hasOverrides && (
+            <button
+              type="button"
+              onClick={onResetViewportProps}
+              className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)] hover:bg-cyan-500/20"
+            >
+              Heredar de Desktop
+            </button>
+          )}
+        </div>
+      )}
+
       <div>
         <label className={LABEL_CLS}>Nombre de la capa</label>
         <input

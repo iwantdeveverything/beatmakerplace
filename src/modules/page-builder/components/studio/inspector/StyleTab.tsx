@@ -1,21 +1,28 @@
 'use client';
 
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Copy, RotateCcw } from 'lucide-react';
 import {
   isContainerNodeType,
   type BuilderNode,
+  type ResponsiveEditScope,
   type StyleProperties,
   type ViewportMode,
 } from '../../../domain/builder-node.entity';
 import { FONTS_CATALOG } from '../../../domain/fonts-catalog';
-import { resolveCascadedStyle } from '../../renderer/style-resolver';
+import {
+  countViewportStyleOverrides,
+  getViewportLabel,
+  resolveCascadedStyle,
+} from '../../renderer/style-resolver';
 
 interface StyleTabProps {
   node: BuilderNode;
   viewport: ViewportMode;
+  editScope: ResponsiveEditScope;
   onUpdateStyle: (patch: Partial<StyleProperties>) => void;
   onResetViewport: () => void;
+  onSyncStylesToAll: () => void;
 }
 
 const INPUT_CLS =
@@ -57,24 +64,51 @@ const SHADOW_PRESETS = [
 export function StyleTab({
   node,
   viewport,
+  editScope,
   onUpdateStyle,
   onResetViewport,
+  onSyncStylesToAll,
 }: StyleTabProps) {
   const s = resolveCascadedStyle(node.styles, viewport);
+  const vpLabel = getViewportLabel(viewport);
+  const overrideCount = countViewportStyleOverrides(node.styles, viewport);
+  const scopeLabel =
+    editScope === 'current'
+      ? `Solo ${vpLabel}`
+      : editScope === 'all'
+        ? 'Todos'
+        : `Cascada · ${vpLabel}`;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-1.5">
-        <span className="font-mono text-[10px] font-bold uppercase text-[var(--hw-accent)]">
-          Editando: {viewport}
-        </span>
-        <button
-          type="button"
-          onClick={onResetViewport}
-          className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
-        >
-          <RotateCcw className="h-3 w-3" /> Reset
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-[10px] font-bold uppercase text-[var(--hw-accent)]">
+            {scopeLabel}
+          </span>
+          {overrideCount > 0 && (
+            <span className="rounded bg-cyan-500/20 px-1 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)]">
+              {overrideCount} propio{overrideCount === 1 ? '' : 's'}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onSyncStylesToAll}
+            title={`Copiar estilo de ${vpLabel} a Desktop, Tablet y Móvil`}
+            className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--hw-accent)] hover:underline"
+          >
+            <Copy className="h-3 w-3" /> A todos
+          </button>
+          <button
+            type="button"
+            onClick={onResetViewport}
+            className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset
+          </button>
+        </div>
       </div>
 
       {/* Typography */}

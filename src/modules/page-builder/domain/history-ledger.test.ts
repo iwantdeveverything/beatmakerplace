@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultNode, findNodeById } from './tree-operations';
+import { resolveCascadedStyle, resolveNodeProps } from './responsive';
 import {
   cherryPickHistoryEntry,
   createHistoryLedger,
   describeStylePatch,
+  formatScopeBadge,
   jumpToHistoryIndex,
   materializeHistory,
   pruneDisabledHistoryEntries,
@@ -316,5 +318,73 @@ describe('Page Builder Command-Sourced History Ledger', () => {
       detail: 'Móvil',
       category: 'style',
     });
+    expect(formatScopeBadge('mobile', 'current')).toBe('Móvil · Solo');
+    expect(formatScopeBadge('desktop', 'all')).toBe('Desktop · Todos');
+  });
+
+  it('replays, skips, and cherry-picks scoped responsive props, styles, and sync_viewport', () => {
+    let ledger = createHistoryLedger(buildFixture());
+
+    ledger = pushHistoryOperation(ledger, {
+      id: 'r1',
+      timestamp: 1000,
+      nodeId: 'h1',
+      nodeName: 'Título',
+      label: 'Editar texto',
+      detail: 'Móvil · Solo',
+      category: 'content',
+      op: {
+        type: 'update_props',
+        nodeId: 'h1',
+        viewport: 'mobile',
+        scope: 'current',
+        patch: { text: 'Texto Móvil' },
+      },
+    });
+    ledger = pushHistoryOperation(ledger, {
+      id: 'r2',
+      timestamp: 2000,
+      nodeId: 'h1',
+      nodeName: 'Título',
+      label: 'Color de texto',
+      detail: 'Desktop · Solo',
+      category: 'style',
+      op: {
+        type: 'update_style',
+        nodeId: 'h1',
+        viewport: 'desktop',
+        scope: 'current',
+        patch: { color: '#22d3ee' },
+      },
+    });
+
+    const materialized = materializeHistory(ledger).tree;
+    const h1 = findNodeById(materialized, 'h1')!;
+    expect(resolveNodeProps(h1, 'desktop').text).toBe('Original');
+    expect(resolveNodeProps(h1, 'mobile').text).toBe('Texto Móvil');
+    expect(resolveCascadedStyle(h1.styles, 'desktop').color).toBe('#22d3ee');
+    expect(resolveCascadedStyle(h1.styles, 'mobile').color).toBe('#eef4ff');
+
+    // Sync mobile -> all
+    ledger = pushHistoryOperation(ledger, {
+      id: 'r3',
+      timestamp: 3000,
+      nodeId: 'h1',
+      nodeName: 'Título',
+      label: 'Aplicar a todos',
+      category: 'layout',
+      op: {
+        type: 'sync_viewport',
+        nodeId: 'h1',
+        sourceViewport: 'mobile',
+        targetViewports: ['desktop', 'tablet', 'mobile'],
+        what: 'props',
+      },
+    });
+    expect(resolveNodeProps(findNodeById(materializeHistory(ledger).tree, 'h1')!, 'desktop').text).toBe('Texto Móvil');
+
+    // Skip sync_viewport selectively
+    ledger = toggleHistoryEntry(ledger, 'r3');
+    expect(resolveNodeProps(findNodeById(materializeHistory(ledger).tree, 'h1')!, 'desktop').text).toBe('Original');
   });
 });

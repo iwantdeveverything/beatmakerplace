@@ -27,7 +27,10 @@ import {
   BuilderPageDocument,
   getPageLiveHref,
 } from '../../domain/builder-page.entity';
-import type { ViewportMode } from '../../domain/builder-node.entity';
+import type {
+  ResponsiveEditScope,
+  ViewportMode,
+} from '../../domain/builder-node.entity';
 import type { CanvasZoom, PanelMode } from './panel-layout';
 import { HwLed } from '../../../../components/hardware';
 
@@ -36,6 +39,7 @@ interface StudioTopBarProps {
   activePage: BuilderPageDocument;
   dirty: boolean;
   viewport: ViewportMode;
+  editScope: ResponsiveEditScope;
   canvasZoom: CanvasZoom;
   leftMode: PanelMode;
   rightMode: PanelMode;
@@ -48,6 +52,7 @@ interface StudioTopBarProps {
   onNewPage: () => void;
   onDeletePage: () => void;
   onViewportChange: (v: ViewportMode) => void;
+  onEditScopeChange: (scope: ResponsiveEditScope) => void;
   onCanvasZoomChange: (zoom: CanvasZoom) => void;
   onToggleLeftPanel: () => void;
   onToggleRightPanel: () => void;
@@ -67,6 +72,7 @@ export function StudioTopBar({
   activePage,
   dirty,
   viewport,
+  editScope,
   canvasZoom,
   leftMode,
   rightMode,
@@ -79,6 +85,7 @@ export function StudioTopBar({
   onNewPage,
   onDeletePage,
   onViewportChange,
+  onEditScopeChange,
   onCanvasZoomChange,
   onToggleLeftPanel,
   onToggleRightPanel,
@@ -277,6 +284,50 @@ export function StudioTopBar({
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5" role="group" aria-label="Alcance de edición responsive">
+            {(
+              [
+                {
+                  id: 'current',
+                  label: 'Solo',
+                  led: 'rec' as const,
+                  title: 'Solo este dispositivo: los cambios no afectan a los otros tamaños',
+                },
+                {
+                  id: 'cascade',
+                  label: 'Cascada',
+                  led: 'on' as const,
+                  title: 'Cascada estándar: Desktop → Tablet → Móvil',
+                },
+                {
+                  id: 'all',
+                  label: 'Todos',
+                  led: 'ok' as const,
+                  title: 'Todos los dispositivos: los cambios se aplican a Desktop, Tablet y Móvil',
+                },
+              ] as const
+            ).map((sc) => {
+              const active = editScope === sc.id;
+              return (
+                <button
+                  key={sc.id}
+                  type="button"
+                  title={sc.title}
+                  aria-pressed={active}
+                  onClick={() => onEditScopeChange(sc.id)}
+                  className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 font-mono text-[10px] font-bold ${
+                    active
+                      ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                      : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                  }`}
+                >
+                  <HwLed state={active ? sc.led : 'off'} size="sm" />
+                  <span className="hidden lg:inline">{sc.label}</span>
                 </button>
               );
             })}

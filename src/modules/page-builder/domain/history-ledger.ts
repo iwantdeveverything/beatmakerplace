@@ -1,6 +1,7 @@
 import {
   BuilderNode,
   MotionSpec,
+  ResponsiveEditScope,
   StyleProperties,
   ViewportMode,
   VisibilitySpec,
@@ -12,7 +13,9 @@ import {
   moveSibling,
   removeNode,
   renameNode,
+  resetNodeViewportProps,
   resetNodeViewportStyle,
+  syncNodeViewport,
   toggleNodeHidden,
   toggleNodeLocked,
   updateNodeMotion,
@@ -39,14 +42,29 @@ export type HistoryOperation =
     }
   | { type: 'move_sibling'; nodeId: string; direction: 'up' | 'down' }
   | { type: 'duplicate_node'; sourceId: string; clonedNode: BuilderNode }
-  | { type: 'update_props'; nodeId: string; patch: Record<string, unknown> }
+  | {
+      type: 'update_props';
+      nodeId: string;
+      patch: Record<string, unknown>;
+      viewport?: ViewportMode;
+      scope?: ResponsiveEditScope;
+    }
   | {
       type: 'update_style';
       nodeId: string;
       viewport: ViewportMode;
       patch: Partial<StyleProperties>;
+      scope?: ResponsiveEditScope;
     }
   | { type: 'reset_viewport_style'; nodeId: string; viewport: ViewportMode }
+  | { type: 'reset_viewport_props'; nodeId: string; viewport: ViewportMode }
+  | {
+      type: 'sync_viewport';
+      nodeId: string;
+      sourceViewport: ViewportMode;
+      targetViewports: ViewportMode[];
+      what: 'styles' | 'props' | 'both';
+    }
   | { type: 'update_motion'; nodeId: string; motion: MotionSpec | undefined }
   | { type: 'update_visibility'; nodeId: string; visibility: VisibilitySpec }
   | { type: 'toggle_hidden'; nodeId: string }
@@ -124,11 +142,33 @@ export function applyHistoryOperation(
       );
     }
     case 'update_props':
-      return updateNodeProps(tree, op.nodeId, op.patch);
+      return updateNodeProps(
+        tree,
+        op.nodeId,
+        op.patch,
+        op.viewport ?? 'desktop',
+        op.scope ?? 'cascade'
+      );
     case 'update_style':
-      return updateNodeStyle(tree, op.nodeId, op.viewport, op.patch);
+      return updateNodeStyle(
+        tree,
+        op.nodeId,
+        op.viewport,
+        op.patch,
+        op.scope ?? 'cascade'
+      );
     case 'reset_viewport_style':
       return resetNodeViewportStyle(tree, op.nodeId, op.viewport);
+    case 'reset_viewport_props':
+      return resetNodeViewportProps(tree, op.nodeId, op.viewport);
+    case 'sync_viewport':
+      return syncNodeViewport(
+        tree,
+        op.nodeId,
+        op.sourceViewport,
+        op.targetViewports,
+        op.what
+      );
     case 'update_motion':
       return updateNodeMotion(tree, op.nodeId, op.motion);
     case 'update_visibility':
@@ -172,14 +212,24 @@ function mergeCoalescedOp(
   nextOp: HistoryOperation
 ): HistoryOperation | null {
   if (prevOp.type === 'update_props' && nextOp.type === 'update_props') {
-    if (prevOp.nodeId !== nextOp.nodeId) return null;
+    if (
+      prevOp.nodeId !== nextOp.nodeId ||
+      (prevOp.viewport ?? 'desktop') !== (nextOp.viewport ?? 'desktop') ||
+      (prevOp.scope ?? 'cascade') !== (nextOp.scope ?? 'cascade')
+    ) {
+      return null;
+    }
     return {
       ...prevOp,
       patch: { ...prevOp.patch, ...nextOp.patch },
     };
   }
   if (prevOp.type === 'update_style' && nextOp.type === 'update_style') {
-    if (prevOp.nodeId !== nextOp.nodeId || prevOp.viewport !== nextOp.viewport) {
+    if (
+      prevOp.nodeId !== nextOp.nodeId ||
+      prevOp.viewport !== nextOp.viewport ||
+      (prevOp.scope ?? 'cascade') !== (nextOp.scope ?? 'cascade')
+    ) {
       return null;
     }
     return {
@@ -382,9 +432,20 @@ function viewportBadge(vp: ViewportMode): string {
   return 'Desktop';
 }
 
+export function formatScopeBadge(
+  vp: ViewportMode,
+  scope: ResponsiveEditScope = 'cascade'
+): string {
+  const vpLabel = viewportBadge(vp);
+  if (scope === 'current') return `${vpLabel} · Solo`;
+  if (scope === 'all') return `${vpLabel} · Todos`;
+  return `${vpLabel} · Cascada`;
+}
+
 export function describeStylePatch(
   patch: Partial<StyleProperties>,
-  viewport: ViewportMode
+  viewport: ViewportMode,
+  scope?: ResponsiveEditScope
 ): {
   label: string;
   detail: string;
@@ -392,7 +453,7 @@ export function describeStylePatch(
   coalesceKeySuffix: string;
 } {
   const keys = Object.keys(patch) as Array<keyof StyleProperties>;
-  const vpLabel = viewportBadge(viewport);
+  const vpLabel = scope ? formatScopeBadge(viewport, scope) : viewportBadge(viewport);
 
   if (
     keys.includes('display') ||

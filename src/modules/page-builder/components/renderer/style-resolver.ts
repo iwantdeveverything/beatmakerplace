@@ -1,26 +1,21 @@
 import type React from 'react';
 import {
   BuilderNode,
-  ResponsiveStyleSpec,
   StyleProperties,
   ViewportMode,
   sanitizeBuilderUrl,
   sanitizeCustomClassName,
 } from '../../domain/builder-node.entity';
 import { resolveFontCssStack } from '../../domain/fonts-catalog';
-
-export function resolveCascadedStyle(
-  styles: ResponsiveStyleSpec | undefined,
-  viewport: ViewportMode
-): StyleProperties {
-  if (!styles) return {};
-  const desktop = styles.desktop ?? {};
-  if (viewport === 'desktop') return desktop;
-  const tablet = styles.tablet ?? {};
-  if (viewport === 'tablet') return { ...desktop, ...tablet };
-  const mobile = styles.mobile ?? {};
-  return { ...desktop, ...tablet, ...mobile };
-}
+export {
+  countViewportStyleOverrides,
+  getViewportLabel,
+  getVisibilitySummaryLabel,
+  hasViewportPropOverrides,
+  hasViewportStyleOverrides,
+  resolveCascadedStyle,
+  resolveNodeProps,
+} from '../../domain/responsive';
 
 export function isNodeHiddenOnViewport(
   node: BuilderNode,

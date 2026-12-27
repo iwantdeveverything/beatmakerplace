@@ -156,7 +156,7 @@ export function collectFontsFromTree(root: BuilderNode): string[] {
       node.styles?.mobile,
     ];
     for (const style of viewports) {
-      if (style?.fontFamily && FONT_MAP.has(style.fontFamily)) {
+      if (typeof style?.fontFamily === 'string' && FONT_MAP.has(style.fontFamily)) {
         const entry = FONT_MAP.get(style.fontFamily);
         if (entry && !entry.isSystemLoaded) {
           fonts.add(entry.family);

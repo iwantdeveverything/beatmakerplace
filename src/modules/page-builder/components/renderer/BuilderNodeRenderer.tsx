@@ -23,8 +23,10 @@ import { extractYouTubeVideoId } from '../../../beats/domain/beat.entity';
 import { HwLed, HwRack, HwScreen } from '../../../../components/hardware';
 import { MotionNodeWrapper } from '../motion/MotionNodeWrapper';
 import {
+  getVisibilitySummaryLabel,
   isNodeHiddenOnViewport,
   resolveCascadedStyle,
+  resolveNodeProps,
   resolveSafeCustomClass,
   splitNodeCss,
   splitRackCss,
@@ -157,7 +159,7 @@ export function BuilderNodeRenderer({
   };
 
   const renderInner = (): React.ReactNode => {
-    const p = node.props;
+    const p = resolveNodeProps(node, viewport);
 
     if (isContainer) {
       const children = node.children ?? [];
@@ -485,6 +487,7 @@ export function BuilderNodeRenderer({
   );
 
   const meta = getWidgetMeta(node.type);
+  const visibilityBadge = getVisibilitySummaryLabel(node.visibility);
 
   return (
     <div
@@ -533,6 +536,11 @@ export function BuilderNodeRenderer({
           className="absolute -top-7 left-0 z-50 flex items-center gap-0.5 rounded-t-lg border border-cyan-400/70 bg-[#071924] px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shadow-lg"
         >
           <span className="mr-1.5 whitespace-nowrap">{node.name || meta.label}</span>
+          {visibilityBadge && (
+            <span className="mr-1 whitespace-nowrap rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+              {visibilityBadge}
+            </span>
+          )}
           {isContainer && !node.locked && (
             <button
               type="button"

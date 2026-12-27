@@ -33,6 +33,7 @@ export type BuilderNodeType =
   | BeatMakerNodeType;
 
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
+export type ResponsiveEditScope = 'current' | 'cascade' | 'all';
 
 export type EntrancePreset =
   | 'none'
@@ -133,10 +134,19 @@ export interface StyleProperties {
   customClassName?: string;
 }
 
+export type ResponsiveStyleLayer = {
+  [K in keyof StyleProperties]?: StyleProperties[K] | null;
+};
+
 export interface ResponsiveStyleSpec {
-  desktop?: StyleProperties;
-  tablet?: StyleProperties;
-  mobile?: StyleProperties;
+  desktop?: ResponsiveStyleLayer;
+  tablet?: ResponsiveStyleLayer;
+  mobile?: ResponsiveStyleLayer;
+}
+
+export interface ResponsivePropsSpec {
+  tablet?: Record<string, unknown>;
+  mobile?: Record<string, unknown>;
 }
 
 export interface VisibilitySpec {
@@ -150,6 +160,7 @@ export interface BuilderNode {
   type: BuilderNodeType;
   name: string;
   props: Record<string, unknown>;
+  responsiveProps?: ResponsivePropsSpec;
   styles: ResponsiveStyleSpec;
   motion?: MotionSpec;
   visibility?: VisibilitySpec;

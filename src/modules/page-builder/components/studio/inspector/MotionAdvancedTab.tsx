@@ -12,8 +12,10 @@ import {
   MotionEasing,
   MotionSpec,
   StyleProperties,
+  ViewportMode,
   VisibilitySpec,
 } from '../../../domain/builder-node.entity';
+import { resolveCascadedStyle } from '../../renderer/style-resolver';
 import {
   ENTRANCE_PRESETS,
   EXIT_PRESETS,
@@ -24,6 +26,7 @@ import {
 
 interface MotionAdvancedTabProps {
   node: BuilderNode;
+  viewport: ViewportMode;
   onUpdateMotion: (motion: MotionSpec) => void;
   onUpdateVisibility: (visibility: VisibilitySpec) => void;
   onUpdateStyle: (patch: Partial<StyleProperties>) => void;
@@ -37,6 +40,7 @@ const LABEL_CLS = 'hw-label-silk mb-1 block text-[10px] font-bold text-[var(--hw
 
 export function MotionAdvancedTab({
   node,
+  viewport,
   onUpdateMotion,
   onUpdateVisibility,
   onUpdateStyle,
@@ -45,7 +49,7 @@ export function MotionAdvancedTab({
 }: MotionAdvancedTabProps) {
   const m: MotionSpec = node.motion ?? DEFAULT_MOTION_SPEC;
   const v: VisibilitySpec = node.visibility ?? {};
-  const desk = node.styles.desktop ?? {};
+  const desk = resolveCascadedStyle(node.styles, viewport);
 
   const patch = (next: Partial<MotionSpec>) => onUpdateMotion({ ...m, ...next });
 

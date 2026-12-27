@@ -15,10 +15,16 @@ import {
   insertNode,
   moveNode,
   removeNode,
+  resetNodeViewportProps,
+  syncNodeViewport,
   updateNodeMotion,
   updateNodeProps,
   updateNodeStyle,
 } from './tree-operations';
+import {
+  resolveCascadedStyle,
+  resolveNodeProps,
+} from './responsive';
 import { DEFAULT_HOME_TEMPLATE } from './default-templates';
 import { upgradeLegacyHeroNodes } from './hero-preset';
 import {
@@ -228,5 +234,63 @@ describe('Modular Editable Hero & Flex Wrapper Style Splitting', () => {
       gap: '24px',
       paddingTop: '32px',
     });
+  });
+
+  it('isolates edits in current scope, propagates in all scope, and supports responsive props & sync', () => {
+    const root = createDefaultNode('container', () => 'root');
+    const h = createDefaultNode('heading', () => 'h1');
+    h.props = { text: 'Título Base', tag: 'h1' };
+    h.styles = { desktop: { fontSize: '48px', color: '#eef4ff' } };
+    root.children = [h];
+
+    // 1. Editing Desktop in 'current' scope must NOT alter Tablet or Mobile (existing or unset keys)
+    let tree = updateNodeStyle(
+      root,
+      'h1',
+      'desktop',
+      { fontSize: '60px', backgroundColor: '#111621' },
+      'current'
+    );
+    const afterDesk = findNodeById(tree, 'h1')!;
+    expect(resolveCascadedStyle(afterDesk.styles, 'desktop').fontSize).toBe('60px');
+    expect(resolveCascadedStyle(afterDesk.styles, 'desktop').backgroundColor).toBe('#111621');
+    expect(resolveCascadedStyle(afterDesk.styles, 'tablet').fontSize).toBe('48px');
+    expect(resolveCascadedStyle(afterDesk.styles, 'tablet').backgroundColor).toBeUndefined();
+    expect(resolveCascadedStyle(afterDesk.styles, 'mobile').fontSize).toBe('48px');
+    expect(resolveCascadedStyle(afterDesk.styles, 'mobile').backgroundColor).toBeUndefined();
+
+    // 2. Editing Mobile in 'all' scope propagates to Desktop, Tablet, and Mobile and clears stale overrides
+    tree = updateNodeStyle(tree, 'h1', 'mobile', { fontSize: '36px' }, 'all');
+    const afterAllStyle = findNodeById(tree, 'h1')!;
+    expect(resolveCascadedStyle(afterAllStyle.styles, 'desktop').fontSize).toBe('36px');
+    expect(resolveCascadedStyle(afterAllStyle.styles, 'tablet').fontSize).toBe('36px');
+    expect(resolveCascadedStyle(afterAllStyle.styles, 'mobile').fontSize).toBe('36px');
+
+    // 3. Responsive text/props overrides per device
+    tree = updateNodeProps(tree, 'h1', { text: 'Título Móvil' }, 'mobile', 'current');
+    tree = updateNodeProps(tree, 'h1', { text: 'Título Desktop Pro' }, 'desktop', 'current');
+    const afterProps = findNodeById(tree, 'h1')!;
+    expect(resolveNodeProps(afterProps, 'desktop').text).toBe('Título Desktop Pro');
+    expect(resolveNodeProps(afterProps, 'tablet').text).toBe('Título Base');
+    expect(resolveNodeProps(afterProps, 'mobile').text).toBe('Título Móvil');
+
+    // 4. Editing props in Mobile with 'all' scope updates every viewport
+    tree = updateNodeProps(tree, 'h1', { text: 'Título Global' }, 'mobile', 'all');
+    const afterAllProps = findNodeById(tree, 'h1')!;
+    expect(resolveNodeProps(afterAllProps, 'desktop').text).toBe('Título Global');
+    expect(resolveNodeProps(afterAllProps, 'tablet').text).toBe('Título Global');
+    expect(resolveNodeProps(afterAllProps, 'mobile').text).toBe('Título Global');
+
+    // 5. Reset mobile props override & sync mobile -> all
+    tree = updateNodeProps(tree, 'h1', { text: 'Solo Celular' }, 'mobile', 'current');
+    tree = updateNodeStyle(tree, 'h1', 'mobile', { color: '#22d3ee' }, 'current');
+    tree = syncNodeViewport(tree, 'h1', 'mobile', ['desktop', 'tablet', 'mobile'], 'both');
+    const synced = findNodeById(tree, 'h1')!;
+    expect(resolveNodeProps(synced, 'desktop').text).toBe('Solo Celular');
+    expect(resolveCascadedStyle(synced.styles, 'desktop').color).toBe('#22d3ee');
+
+    tree = updateNodeProps(tree, 'h1', { text: 'Temporal' }, 'tablet', 'current');
+    tree = resetNodeViewportProps(tree, 'h1', 'tablet');
+    expect(resolveNodeProps(findNodeById(tree, 'h1')!, 'tablet').text).toBe('Solo Celular');
   });
 });

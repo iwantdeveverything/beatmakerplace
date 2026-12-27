@@ -2,12 +2,21 @@ import {
   BuilderNode,
   BuilderNodeType,
   MotionSpec,
+  ResponsiveEditScope,
+  ResponsivePropsSpec,
+  ResponsiveStyleLayer,
+  ResponsiveStyleSpec,
   StyleProperties,
   ViewportMode,
   VisibilitySpec,
   isContainerNodeType,
 } from './builder-node.entity';
 import { createEditableHeroTree } from './hero-preset';
+import {
+  getDownstreamViewports,
+  resolveCascadedStyle,
+  resolveNodeProps,
+} from './responsive';
 
 export type NodeIdGenerator = () => string;
 
@@ -591,10 +600,21 @@ export function cloneNodeWithNewIds(
   node: BuilderNode,
   idGen: NodeIdGenerator = defaultIdGenerator
 ): BuilderNode {
+  const responsiveProps: ResponsivePropsSpec | undefined = node.responsiveProps
+    ? {
+        tablet: node.responsiveProps.tablet
+          ? { ...node.responsiveProps.tablet }
+          : undefined,
+        mobile: node.responsiveProps.mobile
+          ? { ...node.responsiveProps.mobile }
+          : undefined,
+      }
+    : undefined;
   return {
     ...node,
     id: idGen(),
     props: { ...node.props },
+    responsiveProps,
     styles: {
       desktop: node.styles.desktop ? { ...node.styles.desktop } : undefined,
       tablet: node.styles.tablet ? { ...node.styles.tablet } : undefined,
@@ -718,33 +738,319 @@ export function moveSibling(
   return moveNode(root, nodeId, parentInfo.parent.id, nextIdx);
 }
 
+function cleanupResponsiveProps(
+  tablet: Record<string, unknown> | undefined,
+  mobile: Record<string, unknown> | undefined
+): ResponsivePropsSpec | undefined {
+  const cleanTablet =
+    tablet && Object.keys(tablet).length > 0 ? tablet : undefined;
+  const cleanMobile =
+    mobile && Object.keys(mobile).length > 0 ? mobile : undefined;
+  if (!cleanTablet && !cleanMobile) return undefined;
+  return {
+    ...(cleanTablet ? { tablet: cleanTablet } : {}),
+    ...(cleanMobile ? { mobile: cleanMobile } : {}),
+  };
+}
+
 export function updateNodeProps(
   root: BuilderNode,
   nodeId: string,
-  patch: Record<string, unknown>
+  patch: Record<string, unknown>,
+  viewport: ViewportMode = 'desktop',
+  scope: ResponsiveEditScope = 'cascade'
 ): BuilderNode {
-  return mapNode(root, nodeId, (node) => ({
-    ...node,
-    props: { ...node.props, ...patch },
-  }));
+  return mapNode(root, nodeId, (node) => {
+    const desktop: Record<string, unknown> = { ...node.props };
+    const tablet: Record<string, unknown> = { ...(node.responsiveProps?.tablet ?? {}) };
+    const mobile: Record<string, unknown> = { ...(node.responsiveProps?.mobile ?? {}) };
+    const layers: Record<ViewportMode, Record<string, unknown>> = {
+      desktop,
+      tablet,
+      mobile,
+    };
+
+    if (scope === 'all') {
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          delete desktop[key];
+        } else {
+          desktop[key] = val;
+        }
+        delete tablet[key];
+        delete mobile[key];
+      }
+    } else if (scope === 'current') {
+      const downstream = getDownstreamViewports(viewport);
+      const prevResolved = new Map<ViewportMode, Record<string, unknown>>();
+      for (const dv of downstream) {
+        prevResolved.set(dv, resolveNodeProps(node, dv));
+      }
+
+      for (const key of Object.keys(patch)) {
+        for (const dv of downstream) {
+          if (layers[dv][key] === undefined) {
+            const frozen = prevResolved.get(dv)?.[key];
+            layers[dv][key] = frozen === undefined ? null : frozen;
+          }
+        }
+      }
+
+      const target = layers[viewport];
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          if (viewport === 'desktop') {
+            delete target[key];
+          } else {
+            const upstream =
+              viewport === 'mobile'
+                ? resolveNodeProps(node, 'tablet')
+                : node.props;
+            if (upstream[key] !== undefined && upstream[key] !== null) {
+              target[key] = null;
+            } else {
+              delete target[key];
+            }
+          }
+        } else {
+          target[key] = val;
+        }
+      }
+    } else {
+      const target = layers[viewport];
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          delete target[key];
+        } else {
+          target[key] = val;
+        }
+      }
+    }
+
+    return {
+      ...node,
+      props: desktop,
+      responsiveProps: cleanupResponsiveProps(tablet, mobile),
+    };
+  });
+}
+
+export function resetNodeViewportProps(
+  root: BuilderNode,
+  nodeId: string,
+  viewport: ViewportMode
+): BuilderNode {
+  if (viewport === 'desktop') return root;
+  return mapNode(root, nodeId, (node) => {
+    if (!node.responsiveProps) return node;
+    const tablet =
+      viewport === 'tablet' ? undefined : node.responsiveProps.tablet;
+    const mobile =
+      viewport === 'mobile' ? undefined : node.responsiveProps.mobile;
+    return {
+      ...node,
+      responsiveProps: cleanupResponsiveProps(tablet, mobile),
+    };
+  });
 }
 
 export function updateNodeStyle(
   root: BuilderNode,
   nodeId: string,
   viewport: ViewportMode,
-  patch: Partial<StyleProperties>
+  patch: Partial<StyleProperties>,
+  scope: ResponsiveEditScope = 'cascade'
 ): BuilderNode {
-  return mapNode(root, nodeId, (node) => ({
-    ...node,
-    styles: {
-      ...node.styles,
-      [viewport]: {
-        ...(node.styles[viewport] ?? {}),
-        ...patch,
-      },
-    },
-  }));
+  return mapNode(root, nodeId, (node) => {
+    const desktop: Record<string, unknown> = { ...(node.styles.desktop ?? {}) };
+    const tablet: Record<string, unknown> = { ...(node.styles.tablet ?? {}) };
+    const mobile: Record<string, unknown> = { ...(node.styles.mobile ?? {}) };
+    const layers: Record<ViewportMode, Record<string, unknown>> = {
+      desktop,
+      tablet,
+      mobile,
+    };
+
+    if (scope === 'all') {
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          delete desktop[key];
+        } else {
+          desktop[key] = val;
+        }
+        delete tablet[key];
+        delete mobile[key];
+      }
+    } else if (scope === 'current') {
+      const downstream = getDownstreamViewports(viewport);
+      const prevResolved = new Map<ViewportMode, Record<string, unknown>>();
+      for (const dv of downstream) {
+        prevResolved.set(dv, resolveCascadedStyle(node.styles, dv) as Record<string, unknown>);
+      }
+
+      for (const key of Object.keys(patch)) {
+        for (const dv of downstream) {
+          if (layers[dv][key] === undefined) {
+            const frozen = prevResolved.get(dv)?.[key];
+            layers[dv][key] = frozen === undefined ? null : frozen;
+          }
+        }
+      }
+
+      const target = layers[viewport];
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          if (viewport === 'desktop') {
+            delete target[key];
+          } else {
+            const upstream = (
+              viewport === 'mobile'
+                ? resolveCascadedStyle(node.styles, 'tablet')
+                : resolveCascadedStyle(node.styles, 'desktop')
+            ) as Record<string, unknown>;
+            if (upstream[key] !== undefined && upstream[key] !== null) {
+              target[key] = null;
+            } else {
+              delete target[key];
+            }
+          }
+        } else {
+          target[key] = val;
+        }
+      }
+    } else {
+      const target = layers[viewport];
+      for (const [key, val] of Object.entries(patch)) {
+        if (val === undefined) {
+          delete target[key];
+        } else {
+          target[key] = val;
+        }
+      }
+    }
+
+    const nextStyles: ResponsiveStyleSpec = {
+      ...(node.styles.desktop !== undefined || Object.keys(desktop).length > 0
+        ? { desktop: desktop as ResponsiveStyleLayer }
+        : {}),
+      ...(node.styles.tablet !== undefined || Object.keys(tablet).length > 0
+        ? { tablet: tablet as ResponsiveStyleLayer }
+        : {}),
+      ...(node.styles.mobile !== undefined || Object.keys(mobile).length > 0
+        ? { mobile: mobile as ResponsiveStyleLayer }
+        : {}),
+    };
+
+    return {
+      ...node,
+      styles: nextStyles,
+    };
+  });
+}
+
+export function syncNodeViewport(
+  root: BuilderNode,
+  nodeId: string,
+  sourceViewport: ViewportMode,
+  targetViewports: ViewportMode[],
+  what: 'styles' | 'props' | 'both'
+): BuilderNode {
+  if (targetViewports.length === 0) return root;
+  const includesAll =
+    targetViewports.includes('desktop') &&
+    targetViewports.includes('tablet') &&
+    targetViewports.includes('mobile');
+
+  return mapNode(root, nodeId, (node) => {
+    let nextStyles = node.styles;
+    let nextProps = node.props;
+    let nextResponsiveProps = node.responsiveProps;
+
+    if (what === 'styles' || what === 'both') {
+      const sourceStyle = resolveCascadedStyle(
+        node.styles,
+        sourceViewport
+      ) as Record<string, unknown>;
+
+      if (includesAll) {
+        nextStyles = {
+          desktop: { ...sourceStyle } as ResponsiveStyleLayer,
+          tablet: {},
+          mobile: {},
+        };
+      } else {
+        const layers: Record<ViewportMode, Record<string, unknown>> = {
+          desktop: { ...(node.styles.desktop ?? {}) },
+          tablet: { ...(node.styles.tablet ?? {}) },
+          mobile: { ...(node.styles.mobile ?? {}) },
+        };
+        for (const tv of targetViewports) {
+          if (tv === 'desktop') {
+            layers.desktop = { ...sourceStyle };
+          } else {
+            const upstream = resolveCascadedStyle(
+              { desktop: layers.desktop as ResponsiveStyleLayer, tablet: tv === 'mobile' ? (layers.tablet as ResponsiveStyleLayer) : undefined },
+              tv === 'mobile' ? 'tablet' : 'desktop'
+            ) as Record<string, unknown>;
+            const nextLayer: Record<string, unknown> = { ...sourceStyle };
+            for (const uk of Object.keys(upstream)) {
+              if (!(uk in sourceStyle)) {
+                nextLayer[uk] = null;
+              }
+            }
+            layers[tv] = nextLayer;
+          }
+        }
+        nextStyles = {
+          desktop: layers.desktop as ResponsiveStyleLayer,
+          tablet: layers.tablet as ResponsiveStyleLayer,
+          mobile: layers.mobile as ResponsiveStyleLayer,
+        };
+      }
+    }
+
+    if (what === 'props' || what === 'both') {
+      const sourceProps = resolveNodeProps(node, sourceViewport);
+      if (includesAll) {
+        nextProps = { ...sourceProps };
+        nextResponsiveProps = undefined;
+      } else {
+        let desktop = { ...node.props };
+        let tablet = { ...(node.responsiveProps?.tablet ?? {}) };
+        let mobile = { ...(node.responsiveProps?.mobile ?? {}) };
+        for (const tv of targetViewports) {
+          if (tv === 'desktop') {
+            desktop = { ...sourceProps };
+          } else if (tv === 'tablet') {
+            const nextLayer: Record<string, unknown> = { ...sourceProps };
+            for (const uk of Object.keys(desktop)) {
+              if (!(uk in sourceProps)) nextLayer[uk] = null;
+            }
+            tablet = nextLayer;
+          } else {
+            const upstream = resolveNodeProps(
+              { props: desktop, responsiveProps: { tablet } },
+              'tablet'
+            );
+            const nextLayer: Record<string, unknown> = { ...sourceProps };
+            for (const uk of Object.keys(upstream)) {
+              if (!(uk in sourceProps)) nextLayer[uk] = null;
+            }
+            mobile = nextLayer;
+          }
+        }
+        nextProps = desktop;
+        nextResponsiveProps = cleanupResponsiveProps(tablet, mobile);
+      }
+    }
+
+    return {
+      ...node,
+      props: nextProps,
+      responsiveProps: nextResponsiveProps,
+      styles: nextStyles,
+    };
+  });
 }
 
 export function resetNodeViewportStyle(

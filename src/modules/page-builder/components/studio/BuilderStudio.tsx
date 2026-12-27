@@ -12,10 +12,15 @@ import {
 } from 'lucide-react';
 import {
   BuilderNodeType,
+  ResponsiveEditScope,
   ViewportMode,
   isContainerNodeType,
   sanitizeSlug,
 } from '../../domain/builder-node.entity';
+import {
+  getViewportLabel,
+  getVisibilitySummaryLabel,
+} from '../../domain/responsive';
 import type { BuilderPageDocument } from '../../domain/builder-page.entity';
 import {
   cloneNodeWithNewIds,
@@ -31,6 +36,7 @@ import {
   cherryPickHistoryEntry,
   createHistoryLedger,
   describeStylePatch,
+  formatScopeBadge,
   jumpToHistoryIndex,
   materializeHistory,
   pruneDisabledHistoryEntries,
@@ -89,6 +95,7 @@ export function BuilderStudio() {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('widgets');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [editScope, setEditScope] = useState<ResponsiveEditScope>('cascade');
   const [canvasZoom, setCanvasZoom] = useState<CanvasZoom>('auto');
   const [panelsLayout, setPanelsLayout] = useState<StudioPanelsLayout>(() =>
     createDefaultPanelsLayout()
@@ -707,14 +714,20 @@ export function BuilderStudio() {
     },
     onInlineTextChange: (id: string, nextText: string) =>
       recordOperation(
-        { type: 'update_props', nodeId: id, patch: { text: nextText } },
+        {
+          type: 'update_props',
+          nodeId: id,
+          patch: { text: nextText },
+          viewport,
+          scope: editScope,
+        },
         {
           label: 'Editar texto',
-          detail: nextText.slice(0, 28) || 'vacío',
+          detail: `${formatScopeBadge(viewport, editScope)} · ${nextText.slice(0, 20) || 'vacío'}`,
           nodeId: id,
           nodeName: getNodeLabel(id),
           category: 'content',
-          coalesceKey: `props:${id}:text`,
+          coalesceKey: `props:${id}:${viewport}:${editScope}:text`,
         }
       ),
     onDropWidget: (
@@ -810,6 +823,7 @@ export function BuilderStudio() {
         activePage={effectiveDoc}
         dirty={dirty}
         viewport={viewport}
+        editScope={editScope}
         canvasZoom={canvasZoom}
         leftMode={panelsLayout.left.mode}
         rightMode={panelsLayout.right.mode}
@@ -824,6 +838,7 @@ export function BuilderStudio() {
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
         onViewportChange={setViewport}
+        onEditScopeChange={setEditScope}
         onCanvasZoomChange={setCanvasZoom}
         onToggleLeftPanel={toggleLeftPanel}
         onToggleRightPanel={toggleRightPanel}
@@ -1026,6 +1041,8 @@ export function BuilderStudio() {
             <InspectorPanel
               node={selectedNode}
               viewport={viewport}
+              editScope={editScope}
+              onEditScopeChange={setEditScope}
               onUpdateProps={(patch) => {
                 if (!selectedNode) return;
                 const keys = Object.keys(patch).sort().join(',');
@@ -1040,25 +1057,50 @@ export function BuilderStudio() {
                           ? 'Editar subtítulo'
                           : `Editar contenido (${keys})`;
                 recordOperation(
-                  { type: 'update_props', nodeId: selectedNode.id, patch },
+                  {
+                    type: 'update_props',
+                    nodeId: selectedNode.id,
+                    patch,
+                    viewport,
+                    scope: editScope,
+                  },
                   {
                     label,
+                    detail: formatScopeBadge(viewport, editScope),
                     nodeId: selectedNode.id,
                     nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
                     category: 'content',
-                    coalesceKey: `props:${selectedNode.id}:${keys}`,
+                    coalesceKey: `props:${selectedNode.id}:${viewport}:${editScope}:${keys}`,
+                  }
+                );
+              }}
+              onResetViewportProps={() => {
+                if (!selectedNode || viewport === 'desktop') return;
+                recordOperation(
+                  {
+                    type: 'reset_viewport_props',
+                    nodeId: selectedNode.id,
+                    viewport,
+                  },
+                  {
+                    label: 'Heredar contenido de Desktop',
+                    detail: getViewportLabel(viewport),
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: 'content',
                   }
                 );
               }}
               onUpdateStyle={(patch) => {
                 if (!selectedNode) return;
-                const desc = describeStylePatch(patch, viewport);
+                const desc = describeStylePatch(patch, viewport, editScope);
                 recordOperation(
                   {
                     type: 'update_style',
                     nodeId: selectedNode.id,
                     viewport,
                     patch,
+                    scope: editScope,
                   },
                   {
                     label: desc.label,
@@ -1066,7 +1108,7 @@ export function BuilderStudio() {
                     nodeId: selectedNode.id,
                     nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
                     category: desc.category,
-                    coalesceKey: `style:${selectedNode.id}:${viewport}:${desc.coalesceKeySuffix}`,
+                    coalesceKey: `style:${selectedNode.id}:${viewport}:${editScope}:${desc.coalesceKeySuffix}`,
                   }
                 );
               }}
@@ -1080,10 +1122,36 @@ export function BuilderStudio() {
                   },
                   {
                     label: 'Restablecer estilos',
-                    detail: viewport,
+                    detail: getViewportLabel(viewport),
                     nodeId: selectedNode.id,
                     nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
                     category: 'style',
+                  }
+                );
+              }}
+              onSyncViewportToAll={(what) => {
+                if (!selectedNode) return;
+                const vpLabel = getViewportLabel(viewport);
+                const label =
+                  what === 'styles'
+                    ? `Aplicar estilo de ${vpLabel} a todos`
+                    : what === 'props'
+                      ? `Aplicar contenido de ${vpLabel} a todos`
+                      : `Aplicar ${vpLabel} a todos`;
+                recordOperation(
+                  {
+                    type: 'sync_viewport',
+                    nodeId: selectedNode.id,
+                    sourceViewport: viewport,
+                    targetViewports: ['desktop', 'tablet', 'mobile'],
+                    what,
+                  },
+                  {
+                    label,
+                    detail: 'Desktop · Tablet · Móvil',
+                    nodeId: selectedNode.id,
+                    nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
+                    category: what === 'props' ? 'content' : 'layout',
                   }
                 );
               }}
@@ -1106,6 +1174,7 @@ export function BuilderStudio() {
               }}
               onUpdateVisibility={(vis) => {
                 if (!selectedNode) return;
+                const visLabel = getVisibilitySummaryLabel(vis) ?? 'Todos los dispositivos';
                 recordOperation(
                   {
                     type: 'update_visibility',
@@ -1113,7 +1182,7 @@ export function BuilderStudio() {
                     visibility: vis,
                   },
                   {
-                    label: 'Visibilidad responsive',
+                    label: `Visibilidad: ${visLabel}`,
                     nodeId: selectedNode.id,
                     nodeName: selectedNode.name || getWidgetMeta(selectedNode.type).label,
                     category: 'layout',

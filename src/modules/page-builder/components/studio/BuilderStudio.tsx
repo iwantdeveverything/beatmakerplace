@@ -759,6 +759,10 @@ export function BuilderStudio() {
     () => pages.find((p) => p.slug === 'footer') ?? null,
     [pages]
   );
+  const playerDoc = useMemo(
+    () => pages.find((p) => p.slug === 'player') ?? null,
+    [pages]
+  );
   const homeDoc = useMemo(
     () => pages.find((p) => p.slug === 'home') ?? null,
     [pages]
@@ -1101,6 +1105,7 @@ export function BuilderStudio() {
           showBoxOverlay={showBoxOverlay}
           headerTree={headerDoc?.draftTree ?? null}
           footerTree={footerDoc?.draftTree ?? null}
+          playerTree={playerDoc?.draftTree ?? null}
           homePreviewTree={homeDoc?.draftTree ?? null}
           onViewportWidthChange={handleViewportWidthChange}
           onViewportHeightChange={setViewportHeight}

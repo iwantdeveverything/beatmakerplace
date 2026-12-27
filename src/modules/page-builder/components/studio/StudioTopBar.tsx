@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  Disc3,
   ExternalLink,
   Eye,
   EyeOff,
@@ -51,7 +52,7 @@ interface StudioTopBarProps {
   historyCount: number;
   historyOpen: boolean;
   onSelectPage: (slug: string) => void;
-  onToggleGlobalPart: (slug: 'header' | 'footer') => void;
+  onToggleGlobalPart: (slug: 'header' | 'footer' | 'player') => void;
   onNewPage: () => void;
   onDeletePage: () => void;
   onViewportChange: (v: ViewportMode) => void;
@@ -210,6 +211,24 @@ export function StudioTopBar({
             >
               <PanelBottom className="h-3 w-3" />
               <span className="hidden lg:inline">Footer</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleGlobalPart('player')}
+              aria-pressed={activePage.slug === 'player'}
+              title={
+                activePage.slug === 'player'
+                  ? 'Volver a la página anterior'
+                  : 'Editar Reproductor Global'
+              }
+              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
+                activePage.slug === 'player'
+                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
+                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+              }`}
+            >
+              <Disc3 className="h-3 w-3" />
+              <span className="hidden lg:inline">Player</span>
             </button>
           </div>
 

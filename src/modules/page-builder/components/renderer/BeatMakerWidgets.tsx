@@ -29,6 +29,12 @@ import { useStoreSettings } from '../../../settings/context/StoreSettingsContext
 import { useCustomerProfile } from '../../../customers/context/CustomerProfileContext';
 import { useCookieConsent } from '../../../compliance/context/CookieConsentContext';
 import { usePlayer } from '../../../player/context/PlayerContext';
+import { normalizePlayerAppearance } from '../../../player/domain/player-appearance.entity';
+import {
+  GlobalBottomPlayerView,
+  type PlayerMotionPhase,
+} from '../../../player/components/GlobalBottomPlayerView';
+import { INITIAL_BEATS } from '../../../beats/infrastructure/mock-beats.data';
 import { sanitizeWhatsAppPhone } from '../../../settings/domain/store-settings.entity';
 import {
   type ViewportMode,
@@ -1359,5 +1365,144 @@ export function BuilderFooterWidget({
         </div>
       </div>
     </footer>
+  );
+}
+
+export function BuilderPlayerWidget({
+  props,
+  isEditor,
+  replayNonce = 0,
+  previewExit = false,
+}: {
+  props: Record<string, unknown>;
+  isEditor?: boolean;
+  replayNonce?: number;
+  previewExit?: boolean;
+}) {
+  const { settings } = useStoreSettings();
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [samplePlaying, setSamplePlaying] = useState(true);
+  const [sampleMinimized, setSampleMinimized] = useState(false);
+  const [sampleTime, setSampleTime] = useState(64);
+  const [localReplay, setLocalReplay] = useState(0);
+  const [localExit, setLocalExit] = useState(false);
+
+  const config = useMemo(() => normalizePlayerAppearance(props), [props]);
+  const beat = INITIAL_BEATS[sampleIndex % INITIAL_BEATS.length];
+  const sampleDuration = 185;
+
+  const activePhase: PlayerMotionPhase =
+    previewExit || localExit
+      ? 'exit'
+      : replayNonce > 0 || localReplay > 0
+        ? 'enter'
+        : 'idle';
+
+  const triggerLocalReplay = () => {
+    setLocalExit(false);
+    setLocalReplay((n) => n + 1);
+  };
+
+  const triggerLocalExit = () => {
+    setLocalExit(true);
+    window.setTimeout(() => setLocalExit(false), Math.max(400, config.animationDurationMs + 250));
+  };
+
+  return (
+    <div className="w-full space-y-2">
+      {isEditor && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="mx-auto flex w-fit flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/35 bg-[#071924]/92 px-3 py-1.5 text-[10px] font-bold text-[var(--hw-ink)] shadow-xl backdrop-blur-md"
+        >
+          <span className="font-mono uppercase tracking-wider text-[var(--hw-accent)]">
+            Vista previa viva
+          </span>
+          <span className="h-3 w-px bg-white/15" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() =>
+              setSampleIndex((i) => (i + 1) % INITIAL_BEATS.length)
+            }
+            className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 hover:border-cyan-400/60 hover:text-[var(--hw-accent)]"
+          >
+            Portada: {beat.title}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSamplePlaying((v) => !v)}
+            className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 hover:border-cyan-400/60"
+          >
+            {samplePlaying ? 'Pausar demo' : 'Reproducir demo'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSampleMinimized((v) => !v)}
+            className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 hover:border-cyan-400/60"
+          >
+            {sampleMinimized ? 'Ver expandido' : 'Ver minimizado'}
+          </button>
+          <button
+            type="button"
+            onClick={triggerLocalReplay}
+            className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[var(--hw-accent)] hover:bg-cyan-500/25"
+          >
+            Probar entrada
+          </button>
+          <button
+            type="button"
+            onClick={triggerLocalExit}
+            className="rounded-full border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 text-rose-300 hover:bg-rose-500/25"
+          >
+            Probar salida
+          </button>
+        </div>
+      )}
+
+      <div
+        className={`flex w-full ${
+          sampleMinimized
+            ? config.minimizedStyle === 'tab'
+              ? 'justify-end pr-6'
+              : 'justify-end pr-4'
+            : 'justify-center'
+        }`}
+      >
+        <GlobalBottomPlayerView
+          beat={beat}
+          isPlaying={samplePlaying}
+          isBuffering={false}
+          currentTime={sampleTime}
+          duration={sampleDuration}
+          volume={78}
+          isMuted={false}
+          isLooping={false}
+          isMinimized={sampleMinimized}
+          config={config}
+          currencySymbol={settings.currencySymbol}
+          whatsAppLink="#preview-whatsapp"
+          contextMode="editor"
+          motionPhase={activePhase}
+          replayNonce={replayNonce + localReplay}
+          onTogglePlay={() => setSamplePlaying((v) => !v)}
+          onSeek={(sec) => setSampleTime(sec)}
+          onVolumeChange={() => {}}
+          onToggleMute={() => {}}
+          onToggleLoop={() => {}}
+          onPlayNext={() =>
+            setSampleIndex((i) => (i + 1) % INITIAL_BEATS.length)
+          }
+          onPlayPrevious={() =>
+            setSampleIndex(
+              (i) => (i - 1 + INITIAL_BEATS.length) % INITIAL_BEATS.length
+            )
+          }
+          onOpenLicense={() => {}}
+          onMinimize={() => setSampleMinimized(true)}
+          onExpand={() => setSampleMinimized(false)}
+          onClose={() => triggerLocalExit()}
+        />
+      </div>
+    </div>
   );
 }

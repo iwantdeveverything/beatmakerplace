@@ -39,6 +39,7 @@ import {
   BuilderHeroWidget,
   BuilderLicensesWidget,
   BuilderNavbarWidget,
+  BuilderPlayerWidget,
   BuilderSearchFiltersWidget,
   BuilderVuMonitorWidget,
 } from './BeatMakerWidgets';
@@ -680,6 +681,15 @@ export function BuilderNodeRenderer({
         return <BuilderBriefFormWidget />;
       case 'bm-footer':
         return <BuilderFooterWidget props={p} isEditor={isEditorActive} />;
+      case 'bm-player':
+        return (
+          <BuilderPlayerWidget
+            props={p}
+            isEditor={isEditorActive}
+            replayNonce={editor?.replayNonce ?? 0}
+            previewExit={editor?.previewExitNodeId === node.id}
+          />
+        );
     }
   };
 

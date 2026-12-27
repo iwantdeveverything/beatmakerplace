@@ -28,6 +28,7 @@ import {
   TurnstileField,
   verifyTurnstileOrThrow,
 } from '../../../../security/components/TurnstileField';
+import { PlayerInspectorControls } from './PlayerInspectorControls';
 
 interface ContentTabProps {
   node: BuilderNode;
@@ -37,6 +38,8 @@ interface ContentTabProps {
   onResetViewportProps: () => void;
   onUpdateStyle: (patch: Partial<StyleProperties>) => void;
   onRename: (name: string) => void;
+  onReplayEntrance?: () => void;
+  onPreviewExit?: () => void;
 }
 
 const INPUT_CLS =
@@ -286,6 +289,8 @@ export function ContentTab({
   onResetViewportProps,
   onUpdateStyle,
   onRename,
+  onReplayEntrance,
+  onPreviewExit,
 }: ContentTabProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const p = resolveNodeProps(node, viewport);
@@ -1509,6 +1514,15 @@ export function ContentTab({
             <span>Mostrar bloque Contacto Directo</span>
           </label>
         </>
+      )}
+
+      {node.type === 'bm-player' && (
+        <PlayerInspectorControls
+          props={p}
+          onUpdateProps={onUpdateProps}
+          onReplayEntrance={onReplayEntrance}
+          onPreviewExit={onPreviewExit}
+        />
       )}
     </div>
   );

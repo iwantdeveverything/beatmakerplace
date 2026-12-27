@@ -84,6 +84,7 @@ describe('mergePublishedRowsWithDefaults', () => {
     expect(result.find((p) => p.slug === 'home')).toBeDefined();
     expect(result.find((p) => p.slug === 'header')).toBeDefined();
     expect(result.find((p) => p.slug === 'footer')).toBeDefined();
+    expect(result.find((p) => p.slug === 'player')).toBeDefined();
   });
 
   it('auto-upgrades legacy bm-hero nodes inside published_tree', () => {

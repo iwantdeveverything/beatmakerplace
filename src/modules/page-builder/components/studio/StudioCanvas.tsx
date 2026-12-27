@@ -30,6 +30,7 @@ interface StudioCanvasProps {
   showBoxOverlay: boolean;
   headerTree?: BuilderNode | null;
   footerTree?: BuilderNode | null;
+  playerTree?: BuilderNode | null;
   homePreviewTree?: BuilderNode | null;
   onViewportWidthChange: (width: number | null) => void;
   onViewportHeightChange: (height: number | null) => void;
@@ -48,6 +49,7 @@ export function StudioCanvas({
   showBoxOverlay,
   headerTree,
   footerTree,
+  playerTree,
   homePreviewTree,
   onViewportWidthChange,
   onViewportHeightChange,
@@ -56,6 +58,7 @@ export function StudioCanvas({
 }: StudioCanvasProps) {
   const isEditingHeader = activePageSlug === 'header';
   const isEditingFooter = activePageSlug === 'footer';
+  const isEditingPlayer = activePageSlug === 'player';
   const showGlobalChrome =
     activePageKind !== 'global-part' && editor.previewMode;
   const fonts = Array.from(
@@ -352,6 +355,32 @@ export function StudioCanvas({
                     </div>
                   )}
                 </>
+              ) : isEditingPlayer ? (
+                <div className="relative flex min-h-[600px] w-full flex-col">
+                  {homePreviewTree && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none relative flex-1 select-none opacity-85"
+                    >
+                      <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
+                        <span className="whitespace-nowrap rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)] shadow">
+                          Fondo de tienda en vivo (prueba Frosted Glass, Cápsula y Cover Dinámico)
+                        </span>
+                      </div>
+                      <BuilderNodeRenderer
+                        node={homePreviewTree}
+                        viewport={viewport}
+                      />
+                    </div>
+                  )}
+                  <div className="sticky bottom-0 z-30 mt-auto w-full pt-8">
+                    <BuilderNodeRenderer
+                      node={root}
+                      viewport={viewport}
+                      editor={editor}
+                    />
+                  </div>
+                </div>
               ) : (
                 <div className={isEditingFooter ? 'pt-7 w-full' : 'w-full'}>
                   <BuilderNodeRenderer
@@ -366,6 +395,13 @@ export function StudioCanvas({
               {showGlobalChrome && footerTree && (
                 <div className="pointer-events-none">
                   <BuilderNodeRenderer node={footerTree} viewport={viewport} />
+                </div>
+              )}
+
+              {/* Global Player preview on normal pages (only in Preview mode) */}
+              {showGlobalChrome && playerTree && (
+                <div className="sticky bottom-0 z-30 w-full pt-4">
+                  <BuilderNodeRenderer node={playerTree} viewport={viewport} />
                 </div>
               )}
             </StorefrontCatalogFilterProvider>

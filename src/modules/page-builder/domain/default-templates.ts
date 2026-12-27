@@ -2,6 +2,11 @@ import { BuilderNode, ViewportMode } from './builder-node.entity';
 import { BuilderPageDocument } from './builder-page.entity';
 import { createEditableHeroTree } from './hero-preset';
 import { resolveNodeProps } from './responsive';
+import {
+  DEFAULT_PLAYER_APPEARANCE,
+  type PlayerAppearanceConfig,
+  normalizePlayerAppearance,
+} from '../../player/domain/player-appearance.entity';
 
 export type HeaderPositionMode = 'sticky' | 'static' | 'overlay';
 
@@ -58,6 +63,26 @@ export function getHeaderPositionMode(
   viewport: ViewportMode = 'desktop'
 ): HeaderPositionMode {
   return getHeaderScrollBehavior(tree, viewport).positionMode;
+}
+
+export function getPlayerAppearanceFromTree(
+  tree: BuilderNode | null | undefined,
+  viewport: ViewportMode = 'desktop'
+): PlayerAppearanceConfig {
+  if (!tree) return DEFAULT_PLAYER_APPEARANCE;
+  const findPlayer = (node: BuilderNode): BuilderNode | null => {
+    if (node.type === 'bm-player') return node;
+    if (!node.children) return null;
+    for (const child of node.children) {
+      const found = findPlayer(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  const playerNode = findPlayer(tree);
+  if (!playerNode) return DEFAULT_PLAYER_APPEARANCE;
+  const resolvedProps = resolveNodeProps(playerNode, viewport);
+  return normalizePlayerAppearance(resolvedProps);
 }
 
 const TEMPLATE_TIMESTAMP = '2026-12-27T00:00:00.000Z';
@@ -636,12 +661,34 @@ export const DEFAULT_FOOTER_TEMPLATE: BuilderPageDocument = {
 };
 DEFAULT_FOOTER_TEMPLATE.publishedTree = DEFAULT_FOOTER_TEMPLATE.draftTree;
 
+export const DEFAULT_PLAYER_TEMPLATE: BuilderPageDocument = {
+  slug: 'player',
+  kind: 'global-part',
+  title: 'Reproductor Global',
+  description:
+    'Diseño, forma, fondo dinámico, botones, adornos y animaciones del reproductor de audio global.',
+  status: 'published',
+  googleFonts: [],
+  createdAt: TEMPLATE_TIMESTAMP,
+  updatedAt: TEMPLATE_TIMESTAMP,
+  draftTree: {
+    id: 'tpl-player-root',
+    type: 'bm-player',
+    name: 'Reproductor Global',
+    props: { ...DEFAULT_PLAYER_APPEARANCE },
+    styles: { desktop: { width: '100%' } },
+  },
+  publishedTree: null,
+};
+DEFAULT_PLAYER_TEMPLATE.publishedTree = DEFAULT_PLAYER_TEMPLATE.draftTree;
+
 export const DEFAULT_BUILDER_PAGES: BuilderPageDocument[] = [
   DEFAULT_HOME_TEMPLATE,
   DEFAULT_LICENCIAS_TEMPLATE,
   DEFAULT_COMO_FUNCIONA_TEMPLATE,
   DEFAULT_HEADER_TEMPLATE,
   DEFAULT_FOOTER_TEMPLATE,
+  DEFAULT_PLAYER_TEMPLATE,
 ];
 
 export function getDefaultTemplateBySlug(

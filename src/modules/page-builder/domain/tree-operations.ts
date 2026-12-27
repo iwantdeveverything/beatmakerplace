@@ -12,6 +12,7 @@ import {
   isContainerNodeType,
 } from './builder-node.entity';
 import { createEditableHeroTree } from './hero-preset';
+import { DEFAULT_PLAYER_APPEARANCE } from '../../player/domain/player-appearance.entity';
 import {
   getDownstreamViewports,
   resolveCascadedStyle,
@@ -200,6 +201,14 @@ export const WIDGET_CATALOG: WidgetMeta[] = [
     label: 'Footer Global',
     category: 'theme',
     description: 'Pie de página con columnas, legal y CTA',
+    isContainer: false,
+  },
+  {
+    type: 'bm-player',
+    label: 'Reproductor Global',
+    category: 'theme',
+    description:
+      'Barra de audio persistente con forma, fondo dinámico, estilos y animaciones',
     isContainer: false,
   },
 ];
@@ -547,6 +556,13 @@ export function createDefaultNode(
           statusText: 'LICENCIAS · ENTREGA DIRECTA',
           showCta: true,
         },
+        styles: { desktop: { width: '100%' } },
+      };
+    case 'bm-player':
+      return {
+        ...base,
+        name: 'Reproductor Global',
+        props: { ...DEFAULT_PLAYER_APPEARANCE },
         styles: { desktop: { width: '100%' } },
       };
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, ShieldCheck, Trash2, X } from 'lucide-react';
 import type { TurnstileAction } from '../../security/domain/turnstile.validation';
 import {
   TurnstileField,
@@ -15,6 +15,7 @@ export interface AdminSecurityConfirmModalProps {
   title: string;
   description: string;
   confirmLabel?: string;
+  variant?: 'primary' | 'danger';
   onCancel: () => void;
   onVerified: () => Promise<void>;
 }
@@ -34,6 +35,7 @@ function AdminSecurityConfirmModalInner({
   title,
   description,
   confirmLabel = 'Confirmar y guardar',
+  variant = 'primary',
   onCancel,
   onVerified,
 }: AdminSecurityConfirmModalProps) {
@@ -82,13 +84,27 @@ function AdminSecurityConfirmModalInner({
       }}
     >
       <div
-        className="w-full max-w-md space-y-5 rounded-2xl border border-[rgba(148,184,224,0.2)] bg-[#0e141f] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+        className={`w-full max-w-md space-y-5 rounded-2xl border bg-[#0e141f] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75)] ${
+          variant === 'danger'
+            ? 'border-rose-500/25'
+            : 'border-[rgba(148,184,224,0.2)]'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[rgba(34,211,238,0.28)] bg-[rgba(34,211,238,0.1)] text-[#22d3ee]">
-              <ShieldCheck className="h-5 w-5" />
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                variant === 'danger'
+                  ? 'border-rose-500/30 bg-rose-500/12 text-rose-400'
+                  : 'border-[rgba(34,211,238,0.28)] bg-[rgba(34,211,238,0.1)] text-[#22d3ee]'
+              }`}
+            >
+              {variant === 'danger' ? (
+                <Trash2 className="h-5 w-5" />
+              ) : (
+                <ShieldCheck className="h-5 w-5" />
+              )}
             </div>
             <div>
               <h2
@@ -134,7 +150,7 @@ function AdminSecurityConfirmModalInner({
             Cancelar
           </AdminButton>
           <AdminButton
-            variant="primary"
+            variant={variant}
             onClick={handleConfirm}
             disabled={submitting || !token.trim()}
           >

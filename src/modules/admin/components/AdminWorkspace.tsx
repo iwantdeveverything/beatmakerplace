@@ -51,6 +51,10 @@ type SecurityRequest =
       isEditing: boolean;
     }
   | {
+      kind: 'beat_delete';
+      beat: Beat;
+    }
+  | {
       kind: 'licenses_save';
       snapshot: StoreSettings;
     }
@@ -59,9 +63,7 @@ type SecurityRequest =
       snapshot: StoreSettings;
     };
 
-type DeleteRequest =
-  | { kind: 'beat'; beat: Beat }
-  | { kind: 'license'; tier: LicenseTierTemplate; index: number };
+type DeleteRequest = { kind: 'license'; tier: LicenseTierTemplate; index: number };
 
 interface BeatDrawerState {
   open: boolean;
@@ -85,7 +87,6 @@ export function AdminWorkspace() {
   const [loadingBeats, setLoadingBeats] = useState<boolean>(true);
   const [storeDraft, setStoreDraft] = useState<StoreSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState<boolean>(false);
-  const [deletingBusy, setDeletingBusy] = useState<boolean>(false);
 
   const [drawerState, setDrawerState] = useState<BeatDrawerState>({
     open: false,
@@ -225,6 +226,17 @@ export function AdminWorkspace() {
       return;
     }
 
+    if (securityRequest.kind === 'beat_delete') {
+      await catalogUseCases.deleteBeat(securityRequest.beat.id);
+      await refreshBeats();
+      if (drawerState.open && drawerState.beat?.id === securityRequest.beat.id) {
+        setDrawerState((prev) => ({ ...prev, open: false }));
+      }
+      setSecurityRequest(null);
+      showToast('success', 'Instrumental eliminado del catálogo.');
+      return;
+    }
+
     if (securityRequest.kind === 'licenses_save') {
       setSavingSettings(true);
       try {
@@ -249,59 +261,37 @@ export function AdminWorkspace() {
         setSavingSettings(false);
       }
     }
-  }, [securityRequest, catalogUseCases, refreshBeats, updateSettings, showToast]);
-
-  const handleConfirmDelete = useCallback(async () => {
-    if (!deleteRequest || deletingBusy) return;
-
-    if (deleteRequest.kind === 'beat') {
-      setDeletingBusy(true);
-      try {
-        await catalogUseCases.deleteBeat(deleteRequest.beat.id);
-        await refreshBeats();
-        if (drawerState.open && drawerState.beat?.id === deleteRequest.beat.id) {
-          setDrawerState((prev) => ({ ...prev, open: false }));
-        }
-        setDeleteRequest(null);
-        showToast('success', 'Instrumental eliminado del catálogo.');
-      } catch (err) {
-        console.error(err);
-        showToast('error', 'No se pudo eliminar el instrumental.');
-      } finally {
-        setDeletingBusy(false);
-      }
-      return;
-    }
-
-    if (deleteRequest.kind === 'license') {
-      if (currentDraft.licenseTiers.length <= 1) {
-        setDeleteRequest(null);
-        showToast(
-          'error',
-          'Debe existir al menos un nivel de licencia configurado.'
-        );
-        return;
-      }
-      const nextTiers = currentDraft.licenseTiers.filter(
-        (_, idx) => idx !== deleteRequest.index
-      );
-      setStoreDraft({ ...currentDraft, licenseTiers: nextTiers });
-      setDeleteRequest(null);
-      showToast(
-        'success',
-        'Licencia quitada del borrador. Guarda para aplicar los cambios.'
-      );
-    }
   }, [
-    deleteRequest,
-    deletingBusy,
+    securityRequest,
     catalogUseCases,
     refreshBeats,
+    updateSettings,
     drawerState.open,
     drawerState.beat,
-    currentDraft,
     showToast,
   ]);
+
+  const handleConfirmDelete = useCallback(() => {
+    if (!deleteRequest) return;
+
+    if (currentDraft.licenseTiers.length <= 1) {
+      setDeleteRequest(null);
+      showToast(
+        'error',
+        'Debe existir al menos un nivel de licencia configurado.'
+      );
+      return;
+    }
+    const nextTiers = currentDraft.licenseTiers.filter(
+      (_, idx) => idx !== deleteRequest.index
+    );
+    setStoreDraft({ ...currentDraft, licenseTiers: nextTiers });
+    setDeleteRequest(null);
+    showToast(
+      'success',
+      'Licencia quitada del borrador. Guarda para aplicar los cambios.'
+    );
+  }, [deleteRequest, currentDraft, showToast]);
 
   const securityModalCopy = useMemo(() => {
     if (!securityRequest) {
@@ -310,6 +300,7 @@ export function AdminWorkspace() {
         title: '',
         description: '',
         confirmLabel: 'Confirmar',
+        variant: 'primary' as const,
       };
     }
 
@@ -321,6 +312,7 @@ export function AdminWorkspace() {
           description:
             'Completa la verificación de seguridad para importar título, portada, BPM y escala.',
           confirmLabel: 'Importar datos',
+          variant: 'primary' as const,
         };
       case 'beat_save':
         return {
@@ -332,6 +324,15 @@ export function AdminWorkspace() {
           confirmLabel: securityRequest.isEditing
             ? 'Guardar cambios'
             : 'Publicar beat',
+          variant: 'primary' as const,
+        };
+      case 'beat_delete':
+        return {
+          action: 'admin_beat_delete' as const,
+          title: 'Eliminar instrumental',
+          description: `¿Eliminar “${securityRequest.beat.title}”? Esta acción es permanente. Completa la verificación de seguridad para confirmar.`,
+          confirmLabel: 'Eliminar beat',
+          variant: 'danger' as const,
         };
       case 'licenses_save':
         return {
@@ -340,6 +341,7 @@ export function AdminWorkspace() {
           description:
             'Completa la verificación de seguridad para actualizar las licencias visibles en tu tienda.',
           confirmLabel: 'Guardar licencias',
+          variant: 'primary' as const,
         };
       case 'branding_save':
         return {
@@ -348,6 +350,7 @@ export function AdminWorkspace() {
           description:
             'Completa la verificación de seguridad para aplicar los cambios en tu tienda.',
           confirmLabel: 'Guardar cambios',
+          variant: 'primary' as const,
         };
     }
   }, [securityRequest]);
@@ -403,7 +406,9 @@ export function AdminWorkspace() {
             onCreateBeat={handleOpenCreateBeat}
             onEditBeat={handleOpenEditBeat}
             onDuplicateBeat={handleOpenDuplicateBeat}
-            onDeleteBeat={(beat) => setDeleteRequest({ kind: 'beat', beat })}
+            onDeleteBeat={(beat) =>
+              setSecurityRequest({ kind: 'beat_delete', beat })
+            }
           />
         ) : null}
 
@@ -488,36 +493,18 @@ export function AdminWorkspace() {
         title={securityModalCopy.title}
         description={securityModalCopy.description}
         confirmLabel={securityModalCopy.confirmLabel}
+        variant={securityModalCopy.variant}
         onCancel={() => setSecurityRequest(null)}
         onVerified={handleSecurityVerified}
       />
 
       <AdminDeleteConfirmModal
         open={deleteRequest !== null}
-        title={
-          deleteRequest?.kind === 'license'
-            ? 'Eliminar plan de licencia'
-            : 'Eliminar instrumental'
-        }
-        itemLabel={
-          deleteRequest?.kind === 'license'
-            ? deleteRequest.tier.name
-            : deleteRequest?.kind === 'beat'
-              ? deleteRequest.beat.title
-              : ''
-        }
-        description={
-          deleteRequest?.kind === 'license'
-            ? 'Se quitará del borrador actual. Recuerda guardar los cambios para aplicarlo en la tienda.'
-            : 'El instrumental dejará de aparecer en tu catálogo y esta acción no se puede deshacer.'
-        }
-        confirmLabel={
-          deleteRequest?.kind === 'license' ? 'Quitar plan' : 'Eliminar beat'
-        }
-        busy={deletingBusy}
-        onCancel={() => {
-          if (!deletingBusy) setDeleteRequest(null);
-        }}
+        title="Eliminar plan de licencia"
+        itemLabel={deleteRequest?.tier.name ?? ''}
+        description="Se quitará del borrador actual. Recuerda guardar los cambios para aplicarlo en la tienda."
+        confirmLabel="Quitar plan"
+        onCancel={() => setDeleteRequest(null)}
         onConfirm={handleConfirmDelete}
       />
     </div>

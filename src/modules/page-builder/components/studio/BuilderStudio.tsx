@@ -7,7 +7,6 @@ import {
   History,
   Layers,
   LayoutGrid,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -48,13 +47,15 @@ import {
 } from '../../domain/history-ledger';
 import { usePageBuilder } from '../../context/PageBuilderContext';
 import { revalidatePublishedPagesCache } from '../../infrastructure/revalidate-client';
+import { AdminSecurityConfirmModal } from '../../../admin/components/AdminSecurityConfirmModal';
 import {
-  TurnstileField,
-  verifyTurnstileOrThrow,
-} from '../../../security/components/TurnstileField';
-import { HwButton, HwRack } from '../../../../components/hardware';
+  AdminButton,
+  AdminField,
+  AdminInput,
+} from '../../../admin/components/ui/AdminPrimitives';
 import { StudioTopBar } from './StudioTopBar';
 import { StudioDockPanel } from './StudioDockPanel';
+import { StudioSegmentedControl } from './StudioUiPrimitives';
 import {
   BubblePos,
   CanvasZoom,
@@ -106,7 +107,6 @@ export function BuilderStudio() {
   const [dirty, setDirty] = useState(false);
 
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('widgets');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const [viewportWidth, setViewportWidth] = useState<number | null>(null);
@@ -131,9 +131,6 @@ export function BuilderStudio() {
 
   // Turnstile-gated commit modal for Save Draft / Publish / Delete / Reset
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [committing, setCommitting] = useState(false);
 
   const activeDoc = useMemo(() => {
     if (workingDoc && workingDoc.slug === activeSlug) return workingDoc;
@@ -178,9 +175,17 @@ export function BuilderStudio() {
   );
 
   const currentTree = materialized?.tree ?? effectiveDoc?.draftTree ?? null;
+  const effectiveSelectedNodeId = useMemo(() => {
+    if (!currentTree) return null;
+    if (selectedNodeId && findNodeById(currentTree, selectedNodeId)) {
+      return selectedNodeId;
+    }
+    return currentTree.children?.[0]?.id ?? currentTree.id;
+  }, [currentTree, selectedNodeId]);
+
   const selectedNode =
-    currentTree && selectedNodeId
-      ? findNodeById(currentTree, selectedNodeId)
+    currentTree && effectiveSelectedNodeId
+      ? findNodeById(currentTree, effectiveSelectedNodeId)
       : null;
 
   const getNodeLabel = useCallback(
@@ -475,85 +480,6 @@ export function BuilderStudio() {
     });
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const inInput =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-      if (inInput) return;
-
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod) return;
-
-      if (e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) handleRedo();
-        else handleUndo();
-      } else if (e.key.toLowerCase() === 'h') {
-        e.preventDefault();
-        openHistoryTab();
-      } else if (e.key === '[') {
-        e.preventDefault();
-        toggleLeftPanel();
-      } else if (e.key === ']') {
-        e.preventDefault();
-        toggleRightPanel();
-      } else if (e.key === '\\') {
-        e.preventDefault();
-        setPanelsLayout((prev) => {
-          const anyVisible =
-            prev.left.mode !== 'hidden' || prev.right.mode !== 'hidden';
-          if (anyVisible) {
-            return {
-              left:
-                prev.left.mode === 'hidden'
-                  ? prev.left
-                  : {
-                      ...prev.left,
-                      mode: 'hidden',
-                      previousMode: prev.left.mode === 'floating' ? 'floating' : 'docked',
-                      bubblePos:
-                        prev.left.mode === 'floating'
-                          ? clampBubblePos(
-                              { x: prev.left.floatRect.x, y: prev.left.floatRect.y },
-                              window.innerWidth,
-                              window.innerHeight
-                            )
-                          : prev.left.bubblePos,
-                    },
-              right:
-                prev.right.mode === 'hidden'
-                  ? prev.right
-                  : {
-                      ...prev.right,
-                      mode: 'hidden',
-                      previousMode: prev.right.mode === 'floating' ? 'floating' : 'docked',
-                      bubblePos:
-                        prev.right.mode === 'floating'
-                          ? clampBubblePos(
-                              { x: prev.right.floatRect.x, y: prev.right.floatRect.y },
-                              window.innerWidth,
-                              window.innerHeight
-                            )
-                          : prev.right.bubblePos,
-                    },
-            };
-          }
-          return {
-            left: { ...prev.left, mode: prev.left.previousMode },
-            right: { ...prev.right, mode: prev.right.previousMode },
-          };
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo, toggleLeftPanel, toggleRightPanel, openHistoryTab]);
-
   const handleInsertWidget = useCallback(
     (type: BuilderNodeType, targetContainerId?: string) => {
       if (!currentTree) return;
@@ -561,12 +487,12 @@ export function BuilderStudio() {
       let parentId = targetContainerId || currentTree.id;
       let insertIndex: number | undefined;
 
-      if (!targetContainerId && selectedNodeId) {
-        const sel = findNodeById(currentTree, selectedNodeId);
+      if (!targetContainerId && effectiveSelectedNodeId) {
+        const sel = findNodeById(currentTree, effectiveSelectedNodeId);
         if (sel && isContainerNodeType(sel.type)) {
           parentId = sel.id;
         } else {
-          const parentInfo = findParentNode(currentTree, selectedNodeId);
+          const parentInfo = findParentNode(currentTree, effectiveSelectedNodeId);
           if (parentInfo) {
             parentId = parentInfo.parent.id;
             insertIndex = parentInfo.index + 1;
@@ -587,7 +513,7 @@ export function BuilderStudio() {
       );
       setSelectedNodeId(newNode.id);
     },
-    [currentTree, selectedNodeId, getNodeLabel, recordOperation]
+    [currentTree, effectiveSelectedNodeId, getNodeLabel, recordOperation]
   );
 
   const handleMoveSibling = useCallback(
@@ -643,10 +569,151 @@ export function BuilderStudio() {
           category: 'structure',
         }
       );
-      if (selectedNodeId === id) setSelectedNodeId(currentTree.id);
+      if (effectiveSelectedNodeId === id) setSelectedNodeId(currentTree.id);
     },
-    [currentTree, selectedNodeId, recordOperation]
+    [currentTree, effectiveSelectedNodeId, recordOperation]
   );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (inInput) return;
+
+      const mod = e.metaKey || e.ctrlKey;
+
+      if (mod) {
+        const key = e.key.toLowerCase();
+        if (key === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) handleRedo();
+          else handleUndo();
+        } else if (key === 'y') {
+          e.preventDefault();
+          handleRedo();
+        } else if (key === 's') {
+          e.preventDefault();
+          setPendingAction({ type: 'save_draft' });
+        } else if (key === 'd') {
+          if (currentTree && effectiveSelectedNodeId && effectiveSelectedNodeId !== currentTree.id) {
+            e.preventDefault();
+            handleDuplicateNode(effectiveSelectedNodeId);
+          }
+        } else if (key === 'h') {
+          e.preventDefault();
+          openHistoryTab();
+        } else if (e.key === '[') {
+          e.preventDefault();
+          toggleLeftPanel();
+        } else if (e.key === ']') {
+          e.preventDefault();
+          toggleRightPanel();
+        } else if (e.key === '\\') {
+          e.preventDefault();
+          setPanelsLayout((prev) => {
+            const anyVisible =
+              prev.left.mode !== 'hidden' || prev.right.mode !== 'hidden';
+            if (anyVisible) {
+              return {
+                left:
+                  prev.left.mode === 'hidden'
+                    ? prev.left
+                    : {
+                        ...prev.left,
+                        mode: 'hidden',
+                        previousMode: prev.left.mode === 'floating' ? 'floating' : 'docked',
+                        bubblePos:
+                          prev.left.mode === 'floating'
+                            ? clampBubblePos(
+                                { x: prev.left.floatRect.x, y: prev.left.floatRect.y },
+                                window.innerWidth,
+                                window.innerHeight
+                              )
+                            : prev.left.bubblePos,
+                      },
+                right:
+                  prev.right.mode === 'hidden'
+                    ? prev.right
+                    : {
+                        ...prev.right,
+                        mode: 'hidden',
+                        previousMode: prev.right.mode === 'floating' ? 'floating' : 'docked',
+                        bubblePos:
+                          prev.right.mode === 'floating'
+                            ? clampBubblePos(
+                                { x: prev.right.floatRect.x, y: prev.right.floatRect.y },
+                                window.innerWidth,
+                                window.innerHeight
+                              )
+                            : prev.right.bubblePos,
+                      },
+              };
+            }
+            return {
+              left: { ...prev.left, mode: prev.left.previousMode },
+              right: { ...prev.right, mode: prev.right.previousMode },
+            };
+          });
+        }
+        return;
+      }
+
+      if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        if (currentTree && effectiveSelectedNodeId && effectiveSelectedNodeId !== currentTree.id) {
+          e.preventDefault();
+          handleMoveSibling(effectiveSelectedNodeId, e.key === 'ArrowUp' ? 'up' : 'down');
+        }
+        return;
+      }
+
+      if (
+        (e.key === 'Delete' || e.key === 'Backspace') &&
+        !pendingAction &&
+        !showNewPageModal &&
+        !previewMode &&
+        currentTree &&
+        effectiveSelectedNodeId &&
+        effectiveSelectedNodeId !== currentTree.id
+      ) {
+        e.preventDefault();
+        handleDeleteNode(effectiveSelectedNodeId);
+        return;
+      }
+
+      if (
+        e.key === 'Escape' &&
+        !pendingAction &&
+        !showNewPageModal &&
+        currentTree &&
+        effectiveSelectedNodeId &&
+        effectiveSelectedNodeId !== currentTree.id
+      ) {
+        const parentInfo = findParentNode(currentTree, effectiveSelectedNodeId);
+        setSelectedNodeId(parentInfo ? parentInfo.parent.id : currentTree.id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    handleUndo,
+    handleRedo,
+    handleDuplicateNode,
+    handleDeleteNode,
+    handleMoveSibling,
+    toggleLeftPanel,
+    toggleRightPanel,
+    openHistoryTab,
+    currentTree,
+    effectiveSelectedNodeId,
+    pendingAction,
+    showNewPageModal,
+    previewMode,
+  ]);
 
   const handleCreateCustomPage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -660,95 +727,84 @@ export function BuilderStudio() {
     setPendingAction({ type: 'create_page', slug: cleanSlug, title: cleanTitle });
   };
 
+  // Called by AdminSecurityConfirmModal ONLY AFTER Turnstile token is verified once
   const executePendingAction = async () => {
-    if (!pendingAction || committing) return;
+    if (!pendingAction) return;
     if (pendingAction.type !== 'create_page' && !effectiveDoc) return;
-    setCommitting(true);
-    try {
-      await verifyTurnstileOrThrow(turnstileToken, 'admin_page_builder_save');
 
-      if (pendingAction.type === 'create_page') {
-        const created = await useCases.createCustomPage(
-          pendingAction.slug,
-          pendingAction.title
-        );
-        upsertLocalPage(created);
-        setActiveSlug(created.slug);
-        setLastNonGlobalSlug(created.slug);
-        setWorkingDoc(created);
-        setSelectedNodeId(created.draftTree.id);
-        setHistoryState(null);
-        setDirty(false);
-        setNewPageTitle('');
-        setNewPageSlug('');
-        showToast('ok', `Página /p/${created.slug} creada en borrador.`);
-      } else if (pendingAction.type === 'save_draft' && effectiveDoc) {
-        const docToSave = currentTree
-          ? { ...effectiveDoc, draftTree: currentTree }
-          : effectiveDoc;
-        const saved = await useCases.saveDraft(docToSave);
-        upsertLocalPage(saved);
-        setWorkingDoc(saved);
-        setDirty(false);
-        showToast('ok', 'Borrador guardado correctamente.');
-      } else if (pendingAction.type === 'publish' && effectiveDoc) {
-        const docToPublish = currentTree
-          ? { ...effectiveDoc, draftTree: currentTree }
-          : effectiveDoc;
-        const published = await useCases.publishPage(docToPublish);
-        upsertLocalPage(published);
-        setWorkingDoc(published);
-        setDirty(false);
-        const revalidated = await revalidatePublishedPagesCache();
-        showToast(
-          'ok',
-          revalidated
-            ? `Página "${published.title}" publicada en vivo.`
-            : `Página "${published.title}" publicada. El caché público se actualizará en breve.`
-        );
-      } else if (pendingAction.type === 'delete_page' && effectiveDoc) {
-        await useCases.deleteCustomPage(effectiveDoc.slug);
-        removeLocalPage(effectiveDoc.slug);
-        setActiveSlug('home');
-        setLastNonGlobalSlug((prev) =>
-          prev === effectiveDoc.slug ? 'home' : prev
-        );
-        setWorkingDoc(null);
-        setHistoryState(null);
-        setDirty(false);
-        const revalidated = await revalidatePublishedPagesCache();
-        showToast(
-          'ok',
-          revalidated
-            ? 'Landing page eliminada.'
-            : 'Landing page eliminada. El caché público se actualizará en breve.'
-        );
-      } else if (pendingAction.type === 'reset_template' && effectiveDoc) {
-        const reset = await useCases.resetToDefaultTemplate(effectiveDoc.slug);
-        upsertLocalPage(reset);
-        setWorkingDoc(reset);
-        setHistoryState(null);
-        setSelectedNodeId(reset.draftTree.id);
-        setDirty(false);
-        const revalidated = await revalidatePublishedPagesCache();
-        showToast(
-          'ok',
-          revalidated
-            ? 'Plantilla predeterminada restaurada.'
-            : 'Plantilla restaurada. El caché público se actualizará en breve.'
-        );
-      }
-
-      setPendingAction(null);
-    } catch (err) {
-      showToast(
-        'err',
-        err instanceof Error ? err.message : 'Error al ejecutar la acción.'
+    if (pendingAction.type === 'create_page') {
+      const created = await useCases.createCustomPage(
+        pendingAction.slug,
+        pendingAction.title
       );
-    } finally {
-      setCommitting(false);
-      setTurnstileResetKey((k) => k + 1);
+      upsertLocalPage(created);
+      setActiveSlug(created.slug);
+      setLastNonGlobalSlug(created.slug);
+      setWorkingDoc(created);
+      setSelectedNodeId(created.draftTree.id);
+      setHistoryState(null);
+      setDirty(false);
+      setNewPageTitle('');
+      setNewPageSlug('');
+      showToast('ok', `Página /p/${created.slug} creada en borrador.`);
+    } else if (pendingAction.type === 'save_draft' && effectiveDoc) {
+      const docToSave = currentTree
+        ? { ...effectiveDoc, draftTree: currentTree }
+        : effectiveDoc;
+      const saved = await useCases.saveDraft(docToSave);
+      upsertLocalPage(saved);
+      setWorkingDoc(saved);
+      setDirty(false);
+      showToast('ok', 'Borrador guardado correctamente.');
+    } else if (pendingAction.type === 'publish' && effectiveDoc) {
+      const docToPublish = currentTree
+        ? { ...effectiveDoc, draftTree: currentTree }
+        : effectiveDoc;
+      const published = await useCases.publishPage(docToPublish);
+      upsertLocalPage(published);
+      setWorkingDoc(published);
+      setDirty(false);
+      const revalidated = await revalidatePublishedPagesCache();
+      showToast(
+        'ok',
+        revalidated
+          ? `Página "${published.title}" publicada en vivo.`
+          : `Página "${published.title}" publicada. El caché público se actualizará en breve.`
+      );
+    } else if (pendingAction.type === 'delete_page' && effectiveDoc) {
+      await useCases.deleteCustomPage(effectiveDoc.slug);
+      removeLocalPage(effectiveDoc.slug);
+      setActiveSlug('home');
+      setLastNonGlobalSlug((prev) =>
+        prev === effectiveDoc.slug ? 'home' : prev
+      );
+      setWorkingDoc(null);
+      setHistoryState(null);
+      setDirty(false);
+      const revalidated = await revalidatePublishedPagesCache();
+      showToast(
+        'ok',
+        revalidated
+          ? 'Landing page eliminada.'
+          : 'Landing page eliminada. El caché público se actualizará en breve.'
+      );
+    } else if (pendingAction.type === 'reset_template' && effectiveDoc) {
+      const reset = await useCases.resetToDefaultTemplate(effectiveDoc.slug);
+      upsertLocalPage(reset);
+      setWorkingDoc(reset);
+      setHistoryState(null);
+      setSelectedNodeId(reset.draftTree.id);
+      setDirty(false);
+      const revalidated = await revalidatePublishedPagesCache();
+      showToast(
+        'ok',
+        revalidated
+          ? 'Plantilla predeterminada restaurada.'
+          : 'Plantilla restaurada. El caché público se actualizará en breve.'
+      );
     }
+
+    setPendingAction(null);
   };
 
   const headerDoc = useMemo(
@@ -768,140 +824,158 @@ export function BuilderStudio() {
     [pages]
   );
 
+  const editorCallbacks = useMemo(
+    () => ({
+      selectedNodeId: effectiveSelectedNodeId,
+      rootId: currentTree?.id ?? '',
+      previewMode,
+      replayNonce,
+      previewExitNodeId,
+      showBoxOverlay,
+      activeBoxLayer,
+      onSelect: (id: string) => setSelectedNodeId(id),
+      onMoveSibling: handleMoveSibling,
+      onDuplicate: handleDuplicateNode,
+      onDelete: handleDeleteNode,
+      onSelectParent: (id: string) => {
+        if (!currentTree) return;
+        const parentInfo = findParentNode(currentTree, id);
+        if (parentInfo) setSelectedNodeId(parentInfo.parent.id);
+      },
+      onInlineTextChange: (id: string, nextText: string) =>
+        recordOperation(
+          {
+            type: 'update_props',
+            nodeId: id,
+            patch: { text: nextText },
+            viewport,
+            scope: editScope,
+          },
+          {
+            label: 'Editar texto',
+            detail: `${formatScopeBadge(viewport, editScope)} · ${nextText.slice(0, 20) || 'vacío'}`,
+            nodeId: id,
+            nodeName: getNodeLabel(id),
+            category: 'content',
+            coalesceKey: `props:${id}:${viewport}:${editScope}:text`,
+          }
+        ),
+      onDropWidget: (
+        targetContainerId: string,
+        payload:
+          | { kind: 'new'; type: BuilderNodeType }
+          | { kind: 'move'; nodeId: string },
+        index?: number
+      ) => {
+        if (payload.kind === 'new') {
+          handleInsertWidget(payload.type, targetContainerId);
+        } else {
+          recordOperation(
+            {
+              type: 'move_node',
+              nodeId: payload.nodeId,
+              newParentId: targetContainerId,
+              newIndex: index,
+            },
+            {
+              label: 'Mover elemento',
+              detail: `a ${getNodeLabel(targetContainerId)}`,
+              nodeId: payload.nodeId,
+              nodeName: getNodeLabel(payload.nodeId),
+              category: 'structure',
+            }
+          );
+        }
+      },
+      onDropRelative: (
+        targetNodeId: string,
+        position: 'before' | 'after',
+        payload:
+          | { kind: 'new'; type: BuilderNodeType }
+          | { kind: 'move'; nodeId: string }
+      ) => {
+        if (!currentTree) return;
+        const parentInfo = findParentNode(currentTree, targetNodeId);
+        if (!parentInfo) return;
+        const insertIndex =
+          position === 'before' ? parentInfo.index : parentInfo.index + 1;
+        if (payload.kind === 'new') {
+          const newNode = createDefaultNode(payload.type);
+          const meta = getWidgetMeta(payload.type);
+          recordOperation(
+            {
+              type: 'insert_node',
+              parentId: parentInfo.parent.id,
+              node: newNode,
+              index: insertIndex,
+            },
+            {
+              label: `Añadir ${meta.label}`,
+              detail: `en ${getNodeLabel(parentInfo.parent.id)}`,
+              nodeId: newNode.id,
+              nodeName: newNode.name || meta.label,
+              category: 'structure',
+            }
+          );
+          setSelectedNodeId(newNode.id);
+        } else {
+          recordOperation(
+            {
+              type: 'move_node',
+              nodeId: payload.nodeId,
+              newParentId: parentInfo.parent.id,
+              newIndex: insertIndex,
+            },
+            {
+              label: 'Reordenar elemento',
+              detail: position === 'before' ? 'antes de destino' : 'después de destino',
+              nodeId: payload.nodeId,
+              nodeName: getNodeLabel(payload.nodeId),
+              category: 'structure',
+            }
+          );
+        }
+      },
+      onQuickAddInto: (containerId: string) => {
+        setSelectedNodeId(containerId);
+        setLeftTab('widgets');
+        setPanelsLayout((prev) =>
+          prev.left.mode === 'hidden'
+            ? { ...prev, left: { ...prev.left, mode: prev.left.previousMode } }
+            : prev
+        );
+      },
+    }),
+    [
+      effectiveSelectedNodeId,
+      currentTree,
+      previewMode,
+      replayNonce,
+      previewExitNodeId,
+      showBoxOverlay,
+      activeBoxLayer,
+      handleMoveSibling,
+      handleDuplicateNode,
+      handleDeleteNode,
+      handleInsertWidget,
+      recordOperation,
+      viewport,
+      editScope,
+      getNodeLabel,
+    ]
+  );
+
   if (!effectiveDoc || !currentTree) {
     return null;
   }
 
-  const editorCallbacks = {
-    selectedNodeId,
-    hoveredNodeId,
-    rootId: currentTree.id,
-    previewMode,
-    replayNonce,
-    previewExitNodeId,
-    showBoxOverlay,
-    activeBoxLayer,
-    onSelect: (id: string) => setSelectedNodeId(id),
-    onHover: (id: string | null) => setHoveredNodeId(id),
-    onMoveSibling: handleMoveSibling,
-    onDuplicate: handleDuplicateNode,
-    onDelete: handleDeleteNode,
-    onSelectParent: (id: string) => {
-      const parentInfo = findParentNode(currentTree, id);
-      if (parentInfo) setSelectedNodeId(parentInfo.parent.id);
-    },
-    onInlineTextChange: (id: string, nextText: string) =>
-      recordOperation(
-        {
-          type: 'update_props',
-          nodeId: id,
-          patch: { text: nextText },
-          viewport,
-          scope: editScope,
-        },
-        {
-          label: 'Editar texto',
-          detail: `${formatScopeBadge(viewport, editScope)} · ${nextText.slice(0, 20) || 'vacío'}`,
-          nodeId: id,
-          nodeName: getNodeLabel(id),
-          category: 'content',
-          coalesceKey: `props:${id}:${viewport}:${editScope}:text`,
-        }
-      ),
-    onDropWidget: (
-      targetContainerId: string,
-      payload:
-        | { kind: 'new'; type: BuilderNodeType }
-        | { kind: 'move'; nodeId: string },
-      index?: number
-    ) => {
-      if (payload.kind === 'new') {
-        handleInsertWidget(payload.type, targetContainerId);
-      } else {
-        recordOperation(
-          {
-            type: 'move_node',
-            nodeId: payload.nodeId,
-            newParentId: targetContainerId,
-            newIndex: index,
-          },
-          {
-            label: 'Mover elemento',
-            detail: `a ${getNodeLabel(targetContainerId)}`,
-            nodeId: payload.nodeId,
-            nodeName: getNodeLabel(payload.nodeId),
-            category: 'structure',
-          }
-        );
-      }
-    },
-    onDropRelative: (
-      targetNodeId: string,
-      position: 'before' | 'after',
-      payload:
-        | { kind: 'new'; type: BuilderNodeType }
-        | { kind: 'move'; nodeId: string }
-    ) => {
-      const parentInfo = findParentNode(currentTree, targetNodeId);
-      if (!parentInfo) return;
-      const insertIndex =
-        position === 'before' ? parentInfo.index : parentInfo.index + 1;
-      if (payload.kind === 'new') {
-        const newNode = createDefaultNode(payload.type);
-        const meta = getWidgetMeta(payload.type);
-        recordOperation(
-          {
-            type: 'insert_node',
-            parentId: parentInfo.parent.id,
-            node: newNode,
-            index: insertIndex,
-          },
-          {
-            label: `Añadir ${meta.label}`,
-            detail: `en ${getNodeLabel(parentInfo.parent.id)}`,
-            nodeId: newNode.id,
-            nodeName: newNode.name || meta.label,
-            category: 'structure',
-          }
-        );
-        setSelectedNodeId(newNode.id);
-      } else {
-        recordOperation(
-          {
-            type: 'move_node',
-            nodeId: payload.nodeId,
-            newParentId: parentInfo.parent.id,
-            newIndex: insertIndex,
-          },
-          {
-            label: 'Reordenar elemento',
-            detail: position === 'before' ? 'antes de destino' : 'después de destino',
-            nodeId: payload.nodeId,
-            nodeName: getNodeLabel(payload.nodeId),
-            category: 'structure',
-          }
-        );
-      }
-    },
-    onQuickAddInto: (containerId: string) => {
-      setSelectedNodeId(containerId);
-      setLeftTab('widgets');
-      setPanelsLayout((prev) =>
-        prev.left.mode === 'hidden'
-          ? { ...prev, left: { ...prev.left, mode: prev.left.previousMode } }
-          : prev
-      );
-    },
-  };
-
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#06090f] text-[var(--hw-ink)]">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#090d14] text-[#eef4ff]">
       <StudioTopBar
         pages={pages}
         activePage={effectiveDoc}
         dirty={dirty}
         viewport={viewport}
-        editScope={editScope}
         canvasZoom={canvasZoom}
         leftMode={panelsLayout.left.mode}
         rightMode={panelsLayout.right.mode}
@@ -919,7 +993,6 @@ export function BuilderStudio() {
         onNewPage={() => setShowNewPageModal(true)}
         onDeletePage={() => setPendingAction({ type: 'delete_page' })}
         onViewportChange={handleViewportPresetChange}
-        onEditScopeChange={setEditScope}
         onCanvasZoomChange={setCanvasZoom}
         onToggleLeftPanel={toggleLeftPanel}
         onToggleRightPanel={toggleRightPanel}
@@ -939,19 +1012,27 @@ export function BuilderStudio() {
 
       {toast && (
         <div
-          role="status"
-          className={`fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-2xl ${
+          role={toast.kind === 'err' ? 'alert' : 'status'}
+          className={`fixed right-5 bottom-5 z-[60] flex max-w-sm items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-[0_14px_32px_rgba(0,0,0,0.65)] backdrop-blur-md ${
             toast.kind === 'ok'
-              ? 'border-teal-400/50 bg-[#071924] text-teal-300'
-              : 'border-rose-500/50 bg-rose-950/90 text-rose-200'
+              ? 'border-teal-500/35 bg-[#0b1f20]/95 text-teal-100'
+              : 'border-rose-500/40 bg-[#251018]/95 text-rose-100'
           }`}
         >
           {toast.kind === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-400" />
           ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
           )}
-          <span>{toast.text}</span>
+          <span className="flex-1">{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Cerrar notificación"
+            className="cursor-pointer rounded p-0.5 opacity-70 transition-opacity hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -974,48 +1055,34 @@ export function BuilderStudio() {
               setPanelDockedWidth('left', PANEL_BOUNDS.left.default)
             }
           >
-            <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-[var(--hw-bezel)] bg-[var(--hw-well)] p-1.5">
-              <button
-                type="button"
-                onClick={() => setLeftTab('widgets')}
-                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
-                  leftTab === 'widgets'
-                    ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
-                    : 'text-[var(--hw-ink-muted)]'
-                }`}
-              >
-                <LayoutGrid className="h-3 w-3 shrink-0" />
-                <span className="truncate">Widgets</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('layers')}
-                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
-                  leftTab === 'layers'
-                    ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
-                    : 'text-[var(--hw-ink-muted)]'
-                }`}
-              >
-                <Layers className="h-3 w-3 shrink-0" />
-                <span className="truncate">Capas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('history')}
-                className={`hw-key flex min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-[10px] font-bold ${
-                  leftTab === 'history'
-                    ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
-                    : 'text-[var(--hw-ink-muted)]'
-                }`}
-              >
-                <History className="h-3 w-3 shrink-0" />
-                <span className="truncate">
-                  Historial
-                  {activeLedger && activeLedger.entries.length > 0
-                    ? ` (${activeLedger.entries.length})`
-                    : ''}
-                </span>
-              </button>
+            <div className="shrink-0 border-b border-[rgba(148,184,224,0.12)] px-2.5 py-1.5">
+              <StudioSegmentedControl
+                size="sm"
+                fullWidth
+                ariaLabel="Secciones del panel izquierdo"
+                value={leftTab}
+                onChange={setLeftTab}
+                options={[
+                  {
+                    id: 'widgets',
+                    label: 'Widgets',
+                    icon: <LayoutGrid className="h-3 w-3 shrink-0" />,
+                  },
+                  {
+                    id: 'layers',
+                    label: 'Capas',
+                    icon: <Layers className="h-3 w-3 shrink-0" />,
+                  },
+                  {
+                    id: 'history',
+                    label:
+                      activeLedger && activeLedger.entries.length > 0
+                        ? `Hist. (${activeLedger.entries.length})`
+                        : 'Historial',
+                    icon: <History className="h-3 w-3 shrink-0" />,
+                  },
+                ]}
+              />
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -1026,7 +1093,7 @@ export function BuilderStudio() {
               ) : leftTab === 'layers' ? (
                 <NavigatorTreePanel
                   root={currentTree}
-                  selectedNodeId={selectedNodeId}
+                  selectedNodeId={effectiveSelectedNodeId}
                   onSelect={(id) => setSelectedNodeId(id)}
                   onMoveSibling={handleMoveSibling}
                   onDuplicate={handleDuplicateNode}
@@ -1133,6 +1200,15 @@ export function BuilderStudio() {
           >
             <InspectorPanel
               node={selectedNode}
+              isRoot={selectedNode?.id === currentTree.id}
+              onSelectParent={
+                selectedNode && selectedNode.id !== currentTree.id
+                  ? () => {
+                      const parentInfo = findParentNode(currentTree, selectedNode.id);
+                      if (parentInfo) setSelectedNodeId(parentInfo.parent.id);
+                    }
+                  : undefined
+              }
               viewport={viewport}
               editScope={editScope}
               showBoxOverlay={showBoxOverlay}
@@ -1314,32 +1390,40 @@ export function BuilderStudio() {
         )}
       </div>
 
-      {/* New Custom Page Modal */}
+      {/* New Custom Page Modal (Admin Theme) */}
       {showNewPageModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#04070d]/80 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
+          onClick={() => setShowNewPageModal(false)}
         >
-          <HwRack trim screws className="w-full max-w-md space-y-4 p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-black text-[var(--hw-ink)]">
-                Nueva Landing Page (/p/...)
-              </h2>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-5 rounded-2xl border border-[rgba(148,184,224,0.2)] bg-[#0e141f] p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-[#eef4ff]">
+                  Nueva Landing Page
+                </h2>
+                <p className="mt-0.5 text-xs text-[#8ea1bd]">
+                  Crea una nueva página pública bajo la ruta /p/.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowNewPageModal(false)}
-                className="hw-key rounded-lg p-1 text-[var(--hw-ink-muted)]"
+                aria-label="Cerrar modal"
+                className="cursor-pointer rounded-lg p-1.5 text-[#8ea1bd] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateCustomPage} className="space-y-3">
-              <div>
-                <label className="hw-label-silk mb-1 block text-[10px]">
-                  Título *
-                </label>
-                <input
+            <form onSubmit={handleCreateCustomPage} className="space-y-4">
+              <AdminField label="Título" htmlFor="new-page-title" required>
+                <AdminInput
+                  id="new-page-title"
                   type="text"
                   required
                   value={newPageTitle}
@@ -1348,117 +1432,76 @@ export function BuilderStudio() {
                     if (!newPageSlug) setNewPageSlug(sanitizeSlug(e.target.value));
                   }}
                   placeholder="Ej: Promo Pack Verano"
-                  className="hw-well w-full rounded-xl border border-[var(--hw-bezel)] px-3 py-2 text-sm text-[var(--hw-ink)] outline-none focus:border-[var(--hw-accent)]"
                 />
-              </div>
-              <div>
-                <label className="hw-label-silk mb-1 block text-[10px]">
-                  Slug URL *
-                </label>
-                <input
+              </AdminField>
+              <AdminField
+                label="Slug URL"
+                htmlFor="new-page-slug"
+                required
+                hint={`Ruta pública: /p/${newPageSlug || 'tu-slug'}`}
+              >
+                <AdminInput
+                  id="new-page-slug"
                   type="text"
                   required
                   value={newPageSlug}
                   onChange={(e) => setNewPageSlug(sanitizeSlug(e.target.value))}
                   placeholder="promo-pack-verano"
-                  className="hw-well w-full rounded-xl border border-[var(--hw-bezel)] px-3 py-2 font-mono text-xs text-[var(--hw-accent)] outline-none focus:border-[var(--hw-accent)]"
+                  className="font-mono text-xs text-[#67e8f9]"
                 />
-                <p className="mt-1 font-mono text-[10px] text-[var(--hw-ink-muted)]">
-                  Ruta pública: /p/{newPageSlug || 'tu-slug'}
-                </p>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <HwButton
+              </AdminField>
+              <div className="flex justify-end gap-2 border-t border-[rgba(148,184,224,0.1)] pt-4">
+                <AdminButton
                   type="button"
-                  variant="key"
+                  variant="secondary"
                   onClick={() => setShowNewPageModal(false)}
-                  className="px-4 py-2 text-xs"
                 >
                   Cancelar
-                </HwButton>
-                <HwButton
-                  type="submit"
-                  variant="accent"
-                  className="px-4 py-2 text-xs"
-                >
+                </AdminButton>
+                <AdminButton type="submit" variant="primary">
                   Crear Página
-                </HwButton>
+                </AdminButton>
               </div>
             </form>
-          </HwRack>
+          </div>
         </div>
       )}
 
-      {/* Turnstile Security Gate Modal for Save / Publish / Delete / Reset */}
-      {pendingAction && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-        >
-          <HwRack trim screws className="w-full max-w-md space-y-4 p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[var(--hw-accent)]" />
-                <h2 className="text-base font-black text-[var(--hw-ink)]">
-                  {pendingAction.type === 'publish'
-                    ? 'Confirmar Publicación en Vivo'
-                    : pendingAction.type === 'save_draft'
-                      ? 'Confirmar Guardado de Borrador'
-                      : pendingAction.type === 'create_page'
-                        ? 'Confirmar Nueva Landing Page'
-                        : pendingAction.type === 'delete_page'
-                          ? 'Eliminar Landing Page'
-                          : 'Restablecer Plantilla Original'}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPendingAction(null)}
-                className="hw-key rounded-lg p-1 text-[var(--hw-ink-muted)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-[var(--hw-ink-muted)]">
-              {pendingAction.type === 'delete_page'
-                ? `Se eliminará permanentemente /p/${effectiveDoc.slug}.`
-                : pendingAction.type === 'create_page'
-                  ? `Completa la verificación de seguridad para crear /p/${pendingAction.slug}.`
-                  : pendingAction.type === 'reset_template'
-                    ? 'Se reemplazará el borrador y la versión publicada por la plantilla original de Analog Synth Lab.'
-                    : `Completa la verificación de seguridad para aplicar los cambios en "${effectiveDoc.title}".`}
-            </p>
-
-            <TurnstileField
-              action="admin_page_builder_save"
-              onTokenChange={setTurnstileToken}
-              resetKey={turnstileResetKey}
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <HwButton
-                type="button"
-                variant="key"
-                onClick={() => setPendingAction(null)}
-                className="px-4 py-2 text-xs"
-              >
-                Cancelar
-              </HwButton>
-              <HwButton
-                type="button"
-                variant={pendingAction.type === 'delete_page' ? 'coral' : 'accent'}
-                disabled={committing}
-                onClick={executePendingAction}
-                className="px-4 py-2 text-xs font-extrabold"
-              >
-                {committing ? 'Verificando...' : 'Confirmar'}
-              </HwButton>
-            </div>
-          </HwRack>
-        </div>
-      )}
+      {/* Turnstile Security Gate Modal (Reused from /admin) */}
+      <AdminSecurityConfirmModal
+        open={Boolean(pendingAction)}
+        action="admin_page_builder_save"
+        variant={pendingAction?.type === 'delete_page' ? 'danger' : 'primary'}
+        title={
+          pendingAction?.type === 'publish'
+            ? 'Confirmar Publicación en Vivo'
+            : pendingAction?.type === 'save_draft'
+              ? 'Confirmar Guardado de Borrador'
+              : pendingAction?.type === 'create_page'
+                ? 'Confirmar Nueva Landing Page'
+                : pendingAction?.type === 'delete_page'
+                  ? 'Eliminar Landing Page'
+                  : 'Restablecer Plantilla Original'
+        }
+        description={
+          pendingAction?.type === 'delete_page'
+            ? `Se eliminará permanentemente /p/${effectiveDoc.slug}.`
+            : pendingAction?.type === 'create_page'
+              ? `Completa la verificación de seguridad para crear /p/${pendingAction.slug}.`
+              : pendingAction?.type === 'reset_template'
+                ? 'Se reemplazará el borrador y la versión publicada por la plantilla original de Analog Synth Lab.'
+                : `Completa la verificación de seguridad para aplicar los cambios en "${effectiveDoc.title}".`
+        }
+        confirmLabel={
+          pendingAction?.type === 'delete_page'
+            ? 'Eliminar página'
+            : pendingAction?.type === 'publish'
+              ? 'Publicar ahora'
+              : 'Confirmar'
+        }
+        onCancel={() => setPendingAction(null)}
+        onVerified={executePendingAction}
+      />
     </div>
   );
 }

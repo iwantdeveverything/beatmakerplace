@@ -3,7 +3,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, Maximize2 } from 'lucide-react';
 import type { ViewportMode } from '../../domain/builder-node.entity';
-import { HwLed } from '../../../../components/hardware';
 
 interface BreakpointPreset {
   width: number;
@@ -11,10 +10,7 @@ interface BreakpointPreset {
 }
 
 const BREAKPOINT_PRESETS: BreakpointPreset[] = [
-  { width: 320, label: 'Móvil S' },
   { width: 390, label: 'Móvil' },
-  { width: 480, label: 'Móvil L' },
-  { width: 640, label: 'sm' },
   { width: 768, label: 'Tablet' },
   { width: 1024, label: 'Laptop' },
   { width: 1280, label: 'Desktop' },
@@ -131,33 +127,39 @@ export function ViewportRuler({
 
   const vpLabel =
     viewport === 'mobile'
-      ? 'MÓVIL'
+      ? 'Móvil'
       : viewport === 'tablet'
-        ? 'TABLET'
-        : 'DESKTOP';
-  const vpLed =
-    viewport === 'mobile' ? 'rec' : viewport === 'tablet' ? 'on' : 'ok';
+        ? 'Tablet'
+        : 'Desktop';
+  const vpDotCls =
+    viewport === 'mobile'
+      ? 'bg-rose-400'
+      : viewport === 'tablet'
+        ? 'bg-[#22d3ee]'
+        : 'bg-teal-400';
 
   return (
-    <div className="mb-2.5 shrink-0 space-y-1.5 select-none">
-      {/* Row 1: OLED Dimensions Bar */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <div className="hw-well inline-flex flex-wrap items-center gap-2 rounded-xl border border-[var(--hw-bezel)] px-2.5 py-1">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[var(--hw-ink)]">
-            <HwLed state={vpLed} size="sm" />
+    <div className="shrink-0 select-none">
+      {/* Sleek single-row 36px viewport bar */}
+      <div className="flex min-h-[36px] flex-wrap items-center justify-between gap-2 border-b border-[rgba(148,184,224,0.1)] bg-[#0c111a]/92 px-3 py-1">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#cbd5e1]">
+            <span className={`h-1.5 w-1.5 rounded-full ${vpDotCls}`} />
             <span>{vpLabel}</span>
           </span>
 
-          <span className="h-3.5 w-px bg-[var(--hw-bezel)]" aria-hidden="true" />
+          <span
+            className="h-3.5 w-px bg-[rgba(148,184,224,0.14)]"
+            aria-hidden="true"
+          />
 
-          {/* Width scrub/input */}
           <div
             onPointerDown={handleWidthScrub}
             title="Arrastra arriba/abajo · Flechas (Shift ±10) · Escribe ancho en px"
-            className={`inline-flex cursor-ns-resize touch-none items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[11px] font-bold ${
+            className={`inline-flex cursor-ns-resize touch-none items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium ${
               scrubbing
-                ? 'bg-cyan-500/20 text-[var(--hw-accent)]'
-                : 'text-[var(--hw-accent)]'
+                ? 'border-[#22d3ee]/50 bg-[#22d3ee]/12 text-[#67e8f9]'
+                : 'border-[rgba(148,184,224,0.12)] bg-[#090d14] text-[#67e8f9]'
             }`}
           >
             <input
@@ -197,38 +199,60 @@ export function ViewportRuler({
                   widthInputRef.current?.blur();
                 }
               }}
-              className="w-11 bg-transparent text-right font-mono text-[11px] font-bold text-[var(--hw-accent)] outline-none"
+              className="w-10 bg-transparent text-right font-mono text-[11px] text-[#67e8f9] outline-none tabular-nums"
             />
-            <span className="text-[9px] text-[var(--hw-ink-muted)]">px</span>
+            <span className="text-[9px] text-[#7c90ad]">px</span>
           </div>
 
-          <span className="font-mono text-[10px] text-[var(--hw-ink-muted)]">×</span>
+          <span className="font-mono text-[10px] text-[#64748b]">×</span>
 
-          {/* Height readout/reset */}
           {viewportHeight !== null ? (
             <button
               type="button"
               onClick={() => onHeightChange(null)}
               title="Restablecer altura automática"
-              className="rounded px-1 font-mono text-[10px] font-bold text-[var(--hw-ink)] hover:bg-white/10 hover:text-[var(--hw-accent)]"
+              className="cursor-pointer rounded px-1 font-mono text-[10px] text-[#cbd5e1] hover:bg-[#131b29] hover:text-[#67e8f9]"
             >
               {viewportHeight}px ↺
             </button>
           ) : (
-            <span className="font-mono text-[10px] text-[var(--hw-ink-muted)]">
-              Auto
-            </span>
+            <span className="font-mono text-[10px] text-[#7c90ad]">Auto</span>
           )}
+        </div>
 
+        {/* Breakpoint quick pills */}
+        <div className="hidden items-center gap-0.5 md:flex">
+          {BREAKPOINT_PRESETS.map((bp) => {
+            const isMatch = !isFluid && Math.abs(safeWidth - bp.width) <= 4;
+            return (
+              <button
+                key={bp.width}
+                type="button"
+                onClick={() => onWidthChange(bp.width)}
+                title={`${bp.label} (${bp.width}px)`}
+                className={`cursor-pointer rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums transition-colors ${
+                  isMatch
+                    ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                    : 'border-transparent text-[#8ea1bd] hover:bg-[#131b29] hover:text-[#eef4ff]'
+                }`}
+              >
+                {bp.width}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Fluid 100% + Box overlay */}
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => onWidthChange(null)}
             title="Usar ancho fluido 100%"
             aria-pressed={isFluid}
-            className={`hw-key inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+            className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 font-mono text-[10px] font-medium transition-colors ${
               isFluid
-                ? 'is-down border-[rgba(34,211,238,0.6)] text-[var(--hw-accent)]'
-                : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                : 'border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#8ea1bd] hover:text-[#eef4ff]'
             }`}
           >
             <Maximize2 className="h-2.5 w-2.5" />
@@ -240,54 +264,29 @@ export function ViewportRuler({
             onClick={onToggleBoxOverlay}
             aria-pressed={showBoxOverlay}
             title="Mostrar/ocultar visor de margins y paddings del elemento seleccionado"
-            className={`hw-key inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold ${
+            className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 text-[10px] font-medium transition-colors ${
               showBoxOverlay
-                ? 'is-down border-[rgba(34,211,238,0.6)] text-[var(--hw-accent)]'
-                : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+                ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                : 'border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#8ea1bd] hover:text-[#eef4ff]'
             }`}
           >
             {showBoxOverlay ? (
-              <Eye className="h-2.5 w-2.5" />
+              <Eye className="h-3 w-3" />
             ) : (
-              <EyeOff className="h-2.5 w-2.5" />
+              <EyeOff className="h-3 w-3" />
             )}
             <span>Box</span>
           </button>
         </div>
       </div>
 
-      {/* Row 2: Chrome DevTools Breakpoint Strip */}
-      <div className="flex flex-wrap items-center justify-center gap-1 px-2">
-        {BREAKPOINT_PRESETS.map((bp) => {
-          const isMatch = !isFluid && Math.abs(safeWidth - bp.width) <= 4;
-          return (
-            <button
-              key={bp.width}
-              type="button"
-              onClick={() => onWidthChange(bp.width)}
-              title={`${bp.label} (${bp.width}px)`}
-              className={`hw-key rounded px-1.5 py-0.5 font-mono text-[9px] font-bold transition ${
-                isMatch
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
-              }`}
-            >
-              {bp.width}
-              <span className="ml-1 hidden opacity-65 xl:inline">
-                {bp.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Row 3: Graduated Pixel Ruler */}
-      <div className="flex w-full justify-center px-1">
+      {/* Compact graduated pixel ruler integrated above canvas frame */}
+      <div className="flex w-full justify-center px-3 pt-2.5 sm:px-5">
         <div
           onClick={handleRulerClick}
           title="Haz clic en la regla para ajustar el ancho exacto del viewport"
           style={{ width: isFluid ? '100%' : `${rulerSpan}px`, maxWidth: '100%' }}
-          className="relative h-6 cursor-crosshair overflow-hidden rounded-t-lg border border-b-0 border-[var(--hw-bezel)] bg-[#0a0f18]/95"
+          className="relative h-5 cursor-crosshair overflow-hidden rounded-t-lg border border-b-0 border-[rgba(148,184,224,0.16)] bg-[#0c111a]/95"
         >
           {ticks.map((px) => {
             const leftPct = (px / rulerSpan) * 100;
@@ -299,30 +298,29 @@ export function ViewportRuler({
                 style={{ left: `${leftPct}%` }}
                 className="pointer-events-none absolute bottom-0 flex flex-col items-start"
               >
-                {isMajor && px < rulerSpan - 24 && (
-                  <span className="mb-0.5 pl-0.5 font-mono text-[8px] font-bold leading-none text-[var(--hw-ink-muted)]">
+                {isMajor && px < rulerSpan - 56 && (
+                  <span className="mb-0.5 pl-0.5 font-mono text-[8px] font-medium leading-none text-[#7c90ad]">
                     {px}
                   </span>
                 )}
                 <span
                   className={`block w-px ${
                     isMajor
-                      ? 'h-2.5 bg-cyan-400/70'
+                      ? 'h-2 bg-[#22d3ee]/60'
                       : isMedium
-                        ? 'h-2 bg-slate-400/50'
-                        : 'h-1 bg-slate-600/45'
+                        ? 'h-1.5 bg-[#64748b]/50'
+                        : 'h-1 bg-[#334155]/60'
                   }`}
                 />
               </div>
             );
           })}
 
-          {/* Current width right-edge marker */}
           <div
-            className="pointer-events-none absolute top-0 right-0 bottom-0 flex items-center bg-gradient-to-l from-cyan-500/25 to-transparent pr-1"
+            className="pointer-events-none absolute top-0 right-0 bottom-0 flex items-center bg-gradient-to-l from-[#22d3ee]/15 to-transparent pr-1"
             aria-hidden="true"
           >
-            <span className="rounded bg-[#071924]/90 px-1 font-mono text-[8px] font-black text-[var(--hw-accent)] border border-cyan-400/45">
+            <span className="rounded border border-[#22d3ee]/30 bg-[#090d14]/90 px-1 font-mono text-[8px] font-semibold text-[#67e8f9] tabular-nums">
               {safeWidth}
             </span>
           </div>

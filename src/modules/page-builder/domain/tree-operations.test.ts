@@ -12,6 +12,7 @@ import {
   createDefaultNode,
   duplicateNode,
   findNodeById,
+  getNodeAncestorPath,
   insertNode,
   moveNode,
   removeNode,
@@ -344,5 +345,21 @@ describe('Modular Editable Hero & Flex Wrapper Style Splitting', () => {
       'cascade'
     );
     expect(getHeaderScrollBehavior(staticAutoHide, 'desktop').hideOnScroll).toBe(false);
+  });
+});
+
+describe('Ancestor Breadcrumb Path Helper', () => {
+  it('returns the path from root to targetId and empty array when missing', () => {
+    const root = createDefaultNode('section', () => 'root');
+    const row = createDefaultNode('row', () => 'row');
+    const heading = createDefaultNode('heading', () => 'heading');
+
+    let tree = insertNode(root, 'root', row);
+    tree = insertNode(tree, 'row', heading);
+
+    const path = getNodeAncestorPath(tree, 'heading');
+    expect(path.map((n) => n.id)).toEqual(['root', 'row', 'heading']);
+    expect(getNodeAncestorPath(tree, 'root').map((n) => n.id)).toEqual(['root']);
+    expect(getNodeAncestorPath(tree, 'missing-id')).toEqual([]);
   });
 });

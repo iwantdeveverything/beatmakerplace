@@ -1033,3 +1033,117 @@ input[type="range"].pb-sleek-range::-moz-range-thumb {
   border: 2px solid #0b111b;
   box-shadow: 0 0 8px var(--player-accent-glow, rgba(34, 211, 238, 0.55));
 }
+
+/* ============ WYSIWYG TYPOGRAPHY & COLOR OVERRIDES ============ */
+.pb-font-override,
+.pb-font-override :is(h1, h2, h3, h4, h5, h6, p, span, a, button, li, td, th, label, input, textarea, figcaption) {
+  font-family: var(--pb-font-family);
+}
+
+.pb-widget-font-size :is(h1, h2) {
+  font-size: calc(var(--pb-widget-font-size) * 1.5);
+}
+
+.pb-widget-font-size :is(h3, h4) {
+  font-size: calc(var(--pb-widget-font-size) * 1.15);
+}
+
+.pb-widget-font-size :is(p, li, td, th, input, textarea, label) {
+  font-size: var(--pb-widget-font-size);
+}
+
+.pb-widget-font-size :is(a, button):not(.hw-beat-card a):not(.hw-beat-card button) {
+  font-size: var(--pb-widget-font-size);
+}
+
+.pb-widget-font-size .hw-beat-card :is(a, button) {
+  font-size: clamp(11px, calc(var(--pb-widget-font-size) * 0.72), 14px);
+}
+
+.pb-color-override :is(h1, h2, h3, h4, h5, h6, p, li, td, th, label, figcaption) {
+  color: var(--pb-text-color);
+}
+
+.pb-weight-override :is(h1, h2, h3, h4, h5, h6, p, span, a, button, li) {
+  font-weight: var(--pb-font-weight);
+}
+
+.pb-transform-override :is(h1, h2, h3, h4, h5, h6, p, span, a, button, li) {
+  text-transform: var(--pb-text-transform);
+}
+
+/* Zero-rerender canvas hover outline */
+[data-pb-hovered="true"]:not([data-pb-selected="true"]) {
+  outline: 1px dashed rgba(34, 211, 238, 0.55);
+  outline-offset: 1px;
+}
+
+/* Stack multi-column builder layouts cleanly when the canvas frame is narrow */
+@container (max-width: 720px) {
+  [data-pb-layout="row"],
+  [data-pb-layout="grid"] {
+    flex-direction: column !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  [data-pb-layout="row"] > [data-pb-node-id],
+  [data-pb-layout="row"] > .pb-motion-node {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+}
+
+/* ============ STUDIO ADMIN-THEME RANGE SLIDER ============ */
+input[type="range"].studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #131b29;
+  border: 1px solid rgba(148, 184, 224, 0.16);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].studio-range:hover {
+  border-color: rgba(148, 184, 224, 0.3);
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #22d3ee;
+  border: 2px solid #090d14;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22);
+  cursor: grab;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.24);
+}
+
+input[type="range"].studio-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+input[type="range"].studio-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #22d3ee;
+  border: 2px solid #090d14;
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.22);
+  cursor: grab;
+}
+
+.studio-canvas-backdrop {
+  background-color: #090d14;
+  background-image: radial-gradient(rgba(148, 184, 224, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+}

@@ -19,6 +19,7 @@ import {
   MousePointerClick,
   PanelBottom,
   PanelTop,
+  PlayCircle,
   Plus,
   Rows3,
   Search,
@@ -27,6 +28,7 @@ import {
   Square,
   Type,
   Video,
+  X,
 } from 'lucide-react';
 import type { BuilderNodeType } from '../../domain/builder-node.entity';
 import { WIDGET_CATALOG } from '../../domain/tree-operations';
@@ -57,14 +59,17 @@ function WidgetIcon({ type }: { type: BuilderNodeType }) {
     case 'bm-brief-form': return <MessageSquare className={cls} />;
     case 'bm-navbar': return <PanelTop className={cls} />;
     case 'bm-footer': return <PanelBottom className={cls} />;
+    case 'bm-player': return <PlayCircle className={cls} />;
   }
 }
 
-const CATEGORIES: Array<{ id: 'layout' | 'atomic' | 'beatmaker' | 'theme'; label: string }> = [
-  { id: 'layout', label: 'Contenedores & Layout' },
-  { id: 'atomic', label: 'Elementos Atómicos' },
-  { id: 'beatmaker', label: 'Módulos BeatMaker' },
-  { id: 'theme', label: 'Header & Footer' },
+type CategoryId = 'layout' | 'atomic' | 'beatmaker' | 'theme';
+
+const CATEGORIES: Array<{ id: CategoryId; label: string; shortLabel: string }> = [
+  { id: 'layout', label: 'Contenedores y Layout', shortLabel: 'Layout' },
+  { id: 'atomic', label: 'Elementos Básicos', shortLabel: 'Básicos' },
+  { id: 'beatmaker', label: 'Módulos BeatMaker', shortLabel: 'BeatMaker' },
+  { id: 'theme', label: 'Globales (Header / Footer / Player)', shortLabel: 'Globales' },
 ];
 
 export function WidgetLibraryPanel({
@@ -73,73 +78,131 @@ export function WidgetLibraryPanel({
   onInsertWidget: (type: BuilderNodeType) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<'all' | CategoryId>('all');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return WIDGET_CATALOG;
-    return WIDGET_CATALOG.filter(
-      (w) =>
+    return WIDGET_CATALOG.filter((w) => {
+      if (activeCategory !== 'all' && w.category !== activeCategory) return false;
+      if (!q) return true;
+      return (
         w.label.toLowerCase().includes(q) ||
         w.description.toLowerCase().includes(q) ||
         w.type.toLowerCase().includes(q)
-    );
-  }, [query]);
+      );
+    });
+  }, [query, activeCategory]);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="shrink-0 border-b border-[var(--hw-bezel)] p-3">
-        <div className="hw-well flex items-center gap-2 rounded-xl border border-[var(--hw-bezel)] px-2.5 py-1.5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--hw-accent)]" />
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#0c111a]">
+      <div className="shrink-0 space-y-2 border-b border-[rgba(148,184,224,0.1)] p-3">
+        <div className="flex items-center gap-2 rounded-lg border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-2.5 py-1.5 transition-colors focus-within:border-[#22d3ee] focus-within:ring-2 focus-within:ring-[rgba(34,211,238,0.14)]">
+          <Search className="h-3.5 w-3.5 shrink-0 text-[#7c90ad]" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar widget..."
             aria-label="Buscar widget"
-            className="w-full bg-transparent text-xs text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none"
+            className="w-full bg-transparent text-xs text-[#eef4ff] placeholder-[#5e7491] outline-none"
           />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Limpiar búsqueda"
+              className="cursor-pointer text-[#7c90ad] hover:text-[#eef4ff]"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          ) : null}
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+              activeCategory === 'all'
+                ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                : 'border-transparent bg-[#131b29]/70 text-[#8ea1bd] hover:text-[#eef4ff]'
+            }`}
+          >
+            Todos
+          </button>
+          {CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                className={`cursor-pointer rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  active
+                    ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                    : 'border-transparent bg-[#131b29]/70 text-[#8ea1bd] hover:text-[#eef4ff]'
+                }`}
+              >
+                {cat.shortLabel}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-3">
-        {CATEGORIES.map((cat) => {
-          const items = filtered.filter((w) => w.category === cat.id);
-          if (items.length === 0) return null;
-          return (
-            <div key={cat.id} className="space-y-2">
-              <h3 className="hw-label-silk px-1 text-[10px] text-[var(--hw-accent)]">
-                {cat.label}
-              </h3>
-              <div className="grid grid-cols-2 gap-2">
-                {items.map((widget) => (
-                  <button
-                    key={widget.type}
-                    type="button"
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(
-                        'application/x-pb-node',
-                        JSON.stringify({ kind: 'new', type: widget.type })
-                      );
-                      e.dataTransfer.effectAllowed = 'copy';
-                    }}
-                    onClick={() => onInsertWidget(widget.type)}
-                    title={widget.description}
-                    className="hw-key group flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-center text-[11px] font-bold text-[var(--hw-ink)] hover:border-[rgba(34,211,238,0.55)]"
-                  >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--hw-well)] text-[var(--hw-accent)] transition group-hover:scale-105">
-                      <WidgetIcon type={widget.type} />
-                    </span>
-                    <span className="line-clamp-1 leading-tight">{widget.label}</span>
-                    <span className="hidden text-[9px] font-normal text-[var(--hw-ink-muted)] group-hover:inline-flex items-center gap-0.5">
-                      <Plus className="h-2.5 w-2.5" /> Añadir
-                    </span>
-                  </button>
-                ))}
+        {filtered.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[rgba(148,184,224,0.18)] bg-[#090d14]/60 px-4 py-8 text-center">
+            <p className="text-xs font-medium text-[#cbd5e1]">
+              Sin widgets coincidentes
+            </p>
+            <p className="mt-1 text-[11px] text-[#7c90ad]">
+              Prueba otra palabra clave o cambia de categoría.
+            </p>
+          </div>
+        ) : (
+          CATEGORIES.map((cat) => {
+            const items = filtered.filter((w) => w.category === cat.id);
+            if (items.length === 0) return null;
+            return (
+              <div key={cat.id} className="space-y-2">
+                <h3 className="px-0.5 text-[10px] font-semibold tracking-wider text-[#64748b] uppercase">
+                  {cat.label}
+                </h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {items.map((widget) => (
+                    <button
+                      key={widget.type}
+                      type="button"
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(
+                          'application/x-pb-node',
+                          JSON.stringify({ kind: 'new', type: widget.type })
+                        );
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      onClick={() => onInsertWidget(widget.type)}
+                      title={widget.description}
+                      className="group relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-[rgba(148,184,224,0.14)] bg-[#0e141f] px-2 py-3 text-center transition-colors hover:border-[#22d3ee]/40 hover:bg-[#131b29]"
+                    >
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#22d3ee] transition-colors group-hover:border-[#22d3ee]/30 group-hover:bg-[#22d3ee]/10">
+                        <WidgetIcon type={widget.type} />
+                      </span>
+                      <span className="line-clamp-1 text-[11px] font-medium leading-tight text-[#eef4ff]">
+                        {widget.label}
+                      </span>
+                      <span className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <Plus className="h-3 w-3 text-[#67e8f9]" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

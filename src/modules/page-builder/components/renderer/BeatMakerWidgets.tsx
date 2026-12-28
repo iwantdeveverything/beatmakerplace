@@ -839,9 +839,9 @@ export function BuilderCatalogWidget({
     catalogMode !== 'all';
 
   return (
-    <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+    <section className="@container mx-auto max-w-7xl px-4 @sm:px-6 @lg:px-8 w-full">
       {showToolbar && (
-        <div className="hw-rack flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="hw-rack flex flex-col gap-4 rounded-2xl p-4 @md:flex-row @md:items-center @md:justify-between">
           <div className="flex items-center gap-2.5">
             <div className="hw-well flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-accent)]">
               <Music2 className="h-4 w-4" />
@@ -966,7 +966,7 @@ export function BuilderCatalogWidget({
             ))}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
             {filteredBeats.map((beat) => (
               <BeatCard
                 key={beat.id}

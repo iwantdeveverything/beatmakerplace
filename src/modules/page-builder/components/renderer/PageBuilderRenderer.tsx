@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { BuilderPageDocument } from '../../domain/builder-page.entity';
 import type { ViewportMode } from '../../domain/builder-node.entity';
+import { collectFontsFromTree } from '../../domain/fonts-catalog';
 import { usePageBuilder } from '../../context/PageBuilderContext';
 import { getViewportFromWidth } from './style-resolver';
 import { GoogleFontsLoader } from './GoogleFontsLoader';
@@ -31,10 +32,17 @@ export function PageBuilderDocumentView({
 }) {
   const viewport = useLiveViewport();
   const tree = doc.publishedTree ?? doc.draftTree;
+  const fonts = useMemo(
+    () =>
+      Array.from(
+        new Set([...(doc.googleFonts ?? []), ...collectFontsFromTree(tree)])
+      ),
+    [doc.googleFonts, tree]
+  );
 
   return (
     <div className={className}>
-      <GoogleFontsLoader families={doc.googleFonts ?? []} />
+      <GoogleFontsLoader families={fonts} />
       <StorefrontCatalogFilterProvider>
         <BuilderNodeRenderer node={tree} viewport={viewport} />
       </StorefrontCatalogFilterProvider>

@@ -8,6 +8,7 @@ import {
   CssLengthUnit,
   switchCssMeasureUnit,
 } from '../../../domain/css-units';
+import { STUDIO_OPTION_BG } from '../StudioUiPrimitives';
 import { CssMeasureControl } from './CssMeasureControl';
 
 export type ActiveBoxLayer = 'margin' | 'padding' | 'content' | null;
@@ -123,18 +124,16 @@ export function BoxModelInspector({
     <div className="space-y-2">
       {/* Header controls */}
       <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1">
-          <span className="hw-label-silk text-[9px] text-[var(--hw-ink-muted)]">
-            Unidad
-          </span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-medium text-[#94a3b8]">Unidad</span>
           <select
             aria-label="Unidad rápida para Box Model"
             value={preferredUnit}
             onChange={(e) => applySharedUnit(e.target.value as CssLengthUnit)}
-            className="hw-well rounded border border-[var(--hw-bezel)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)] outline-none"
+            className="cursor-pointer rounded-md border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#67e8f9] outline-none focus:border-[#22d3ee]"
           >
             {CSS_LENGTH_UNITS.map((u) => (
-              <option key={u} value={u} className="bg-[var(--hw-chassis-deep)]">
+              <option key={u} value={u} className={STUDIO_OPTION_BG}>
                 {u}
               </option>
             ))}
@@ -147,16 +146,16 @@ export function BoxModelInspector({
             onClick={onToggleBoxOverlay}
             aria-pressed={showBoxOverlay}
             title="Mostrar/ocultar visor de margins y paddings en el lienzo"
-            className={`hw-key inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[9px] font-bold ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors ${
               showBoxOverlay
-                ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
-                : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
+                ? 'border-[#22d3ee]/40 bg-[#22d3ee]/12 text-[#67e8f9]'
+                : 'border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#8ea1bd] hover:text-[#eef4ff]'
             }`}
           >
             {showBoxOverlay ? (
-              <Eye className="h-2.5 w-2.5" />
+              <Eye className="h-3 w-3" />
             ) : (
-              <EyeOff className="h-2.5 w-2.5" />
+              <EyeOff className="h-3 w-3" />
             )}
             <span>Visor</span>
           </button>
@@ -167,10 +166,10 @@ export function BoxModelInspector({
       <div
         onMouseEnter={() => hover('margin')}
         onMouseLeave={() => hover(null)}
-        className="relative rounded-xl border border-amber-400/50 bg-amber-500/10 p-1.5 transition"
+        className="relative rounded-xl border border-amber-400/35 bg-amber-500/8 p-1.5 transition-colors"
       >
         <div className="mb-0.5 flex items-center justify-between px-1">
-          <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-amber-300">
+          <span className="font-mono text-[8px] font-semibold tracking-wider text-amber-300 uppercase">
             Margin
           </span>
           <button
@@ -181,9 +180,9 @@ export function BoxModelInspector({
                 ? 'Desvincular los 4 lados de margin'
                 : 'Vincular los 4 lados de margin'
             }
-            className={`rounded p-0.5 transition ${
+            className={`cursor-pointer rounded p-0.5 transition-colors ${
               linkMargin
-                ? 'bg-amber-400/25 text-amber-200'
+                ? 'bg-amber-400/20 text-amber-200'
                 : 'text-amber-300/60 hover:text-amber-200'
             }`}
           >
@@ -227,9 +226,9 @@ export function BoxModelInspector({
           </div>
 
           {/* Border Ring */}
-          <div className="min-w-0 flex-1 rounded-lg border border-dashed border-slate-400/45 bg-slate-900/55 p-1.5">
+          <div className="min-w-0 flex-1 rounded-lg border border-dashed border-[rgba(148,184,224,0.28)] bg-[#090d14]/65 p-1.5">
             <div className="mb-0.5 flex items-center justify-between px-1">
-              <span className="font-mono text-[7.5px] font-bold uppercase tracking-wider text-slate-300/80">
+              <span className="font-mono text-[7.5px] font-semibold tracking-wider text-[#94a3b8] uppercase">
                 Border
               </span>
               <CssMeasureControl
@@ -254,10 +253,10 @@ export function BoxModelInspector({
                 e.stopPropagation();
                 hover('margin');
               }}
-              className="rounded-lg border border-emerald-400/55 bg-emerald-500/12 p-1.5 transition"
+              className="rounded-lg border border-teal-400/40 bg-teal-500/8 p-1.5 transition-colors"
             >
               <div className="mb-0.5 flex items-center justify-between px-1">
-                <span className="font-mono text-[8px] font-bold uppercase tracking-wider text-emerald-300">
+                <span className="font-mono text-[8px] font-semibold tracking-wider text-teal-300 uppercase">
                   Padding
                 </span>
                 <button
@@ -268,10 +267,10 @@ export function BoxModelInspector({
                       ? 'Desvincular los 4 lados de padding'
                       : 'Vincular los 4 lados de padding'
                   }
-                  className={`rounded p-0.5 transition ${
+                  className={`cursor-pointer rounded p-0.5 transition-colors ${
                     linkPadding
-                      ? 'bg-emerald-400/25 text-emerald-200'
-                      : 'text-emerald-300/60 hover:text-emerald-200'
+                      ? 'bg-teal-400/20 text-teal-200'
+                      : 'text-teal-300/60 hover:text-teal-200'
                   }`}
                 >
                   {linkPadding ? (
@@ -321,12 +320,12 @@ export function BoxModelInspector({
                     e.stopPropagation();
                     hover('padding');
                   }}
-                  className="flex min-h-[34px] min-w-[44px] flex-1 flex-col items-center justify-center rounded-md border border-cyan-400/55 bg-cyan-500/14 px-1 py-1 text-center"
+                  className="flex min-h-[34px] min-w-[44px] flex-1 flex-col items-center justify-center rounded-md border border-[#22d3ee]/40 bg-[#22d3ee]/10 px-1 py-1 text-center"
                 >
-                  <span className="font-mono text-[9px] font-black text-[var(--hw-accent)] leading-tight whitespace-nowrap">
+                  <span className="font-mono text-[9px] font-semibold leading-tight text-[#67e8f9] whitespace-nowrap tabular-nums">
                     {dims ? `${dims.w} × ${dims.h}` : 'auto'}
                   </span>
-                  <span className="font-mono text-[7px] uppercase tracking-wider text-[var(--hw-ink-muted)]">
+                  <span className="font-mono text-[7px] tracking-wider text-[#7c90ad] uppercase">
                     px
                   </span>
                 </div>
@@ -394,8 +393,8 @@ export function BoxModelInspector({
         </div>
       </div>
 
-      <p className="text-center font-mono text-[9px] text-[var(--hw-ink-muted)]">
-        Arrastra ↑↓ · Flechas (Shift ×10) · Escribe manual
+      <p className="text-center text-[10px] text-[#7c90ad]">
+        Arrastra ↑↓ · Flechas (Shift ×10) · Escribe en tiempo real
       </p>
     </div>
   );

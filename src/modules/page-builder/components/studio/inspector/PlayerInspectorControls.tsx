@@ -27,11 +27,9 @@ interface PlayerInspectorControlsProps {
   onPreviewExit?: () => void;
 }
 
-const INPUT_CLS =
-  'hw-well w-full rounded-lg border border-[var(--hw-bezel)] px-2.5 py-1.5 text-xs text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none focus:border-[var(--hw-accent)]';
-const LABEL_CLS =
-  'hw-label-silk mb-1 block text-[10px] font-bold text-[var(--hw-ink-muted)]';
-const SECTION_CLS = 'space-y-2.5 border-t border-[var(--hw-bezel)] pt-3';
+const INPUT_CLS = 'w-full rounded-lg border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-2.5 py-1.5 text-xs text-[#eef4ff] placeholder-[#5e7491] transition-colors outline-none hover:border-[rgba(148,184,224,0.28)] focus:border-[#22d3ee] focus:ring-2 focus:ring-[rgba(34,211,238,0.16)] disabled:cursor-not-allowed disabled:opacity-50';
+const LABEL_CLS = 'mb-1 block text-[11px] font-medium text-[#94a3b8]';
+const SECTION_CLS = 'space-y-2.5 border-t border-[rgba(148,184,224,0.1)] pt-3';
 
 export function PlayerInspectorControls({
   props,
@@ -42,10 +40,10 @@ export function PlayerInspectorControls({
   const cfg = normalizePlayerAppearance(props);
 
   const chipClass = (active: boolean) =>
-    `hw-key rounded-lg px-2 py-1.5 text-[10px] font-bold ${
+    `cursor-pointer rounded-lg border px-2 py-1.5 text-[11px] font-medium transition-colors ${
       active
-        ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-        : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+        ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+        : 'border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#8ea1bd] hover:bg-[#131b29] hover:text-[#eef4ff]'
     }`;
 
   return (
@@ -53,8 +51,8 @@ export function PlayerInspectorControls({
       {/* Presets de Estilo */}
       <div className="space-y-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-          <span className="hw-label-silk text-[10px] font-bold text-[var(--hw-accent)]">
+          <Sparkles className="h-3.5 w-3.5 text-[#67e8f9]" />
+          <span className="text-[10px] font-bold text-[#67e8f9]">
             Presets de Estilo
           </span>
         </div>
@@ -65,12 +63,12 @@ export function PlayerInspectorControls({
               type="button"
               onClick={() => onUpdateProps({ ...preset.config })}
               title={preset.description}
-              className="hw-key flex flex-col items-start rounded-xl px-2.5 py-2 text-left transition-colors hover:border-cyan-400/50"
+              className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors flex flex-col items-start rounded-xl px-2.5 py-2 text-left transition-colors hover:border-cyan-400/50"
             >
-              <span className="text-[11px] font-extrabold text-[var(--hw-ink)]">
+              <span className="text-[11px] font-extrabold text-[#eef4ff]">
                 {preset.label}
               </span>
-              <span className="line-clamp-2 text-[9px] leading-snug text-[var(--hw-ink-muted)]">
+              <span className="line-clamp-2 text-[9px] leading-snug text-[#8ea1bd]">
                 {preset.description}
               </span>
             </button>
@@ -112,19 +110,19 @@ export function PlayerInspectorControls({
               }
               className={INPUT_CLS}
             >
-              <option value="classic-3zone" className="bg-[var(--hw-chassis-deep)]">
+              <option value="classic-3zone" className="bg-[#0e141f] text-[#eef4ff]">
                 3 Zonas Clásico
               </option>
-              <option value="centered-deck" className="bg-[var(--hw-chassis-deep)]">
+              <option value="centered-deck" className="bg-[#0e141f] text-[#eef4ff]">
                 Deck Centrado
               </option>
-              <option value="minimal-strip" className="bg-[var(--hw-chassis-deep)]">
+              <option value="minimal-strip" className="bg-[#0e141f] text-[#eef4ff]">
                 Franja Minimal
               </option>
-              <option value="studio-rack" className="bg-[var(--hw-chassis-deep)]">
+              <option value="studio-rack" className="bg-[#0e141f] text-[#eef4ff]">
                 Studio Rack
               </option>
-              <option value="compact-card" className="bg-[var(--hw-chassis-deep)]">
+              <option value="compact-card" className="bg-[#0e141f] text-[#eef4ff]">
                 Tarjeta Compacta
               </option>
             </select>
@@ -138,12 +136,12 @@ export function PlayerInspectorControls({
               }
               className={INPUT_CLS}
             >
-              <option value="full" className="bg-[var(--hw-chassis-deep)]">100% Full</option>
-              <option value="7xl" className="bg-[var(--hw-chassis-deep)]">1280px (7xl)</option>
-              <option value="6xl" className="bg-[var(--hw-chassis-deep)]">1152px (6xl)</option>
-              <option value="5xl" className="bg-[var(--hw-chassis-deep)]">1024px (5xl)</option>
-              <option value="4xl" className="bg-[var(--hw-chassis-deep)]">896px (4xl)</option>
-              <option value="compact" className="bg-[var(--hw-chassis-deep)]">Compacto (380px)</option>
+              <option value="full" className="bg-[#0e141f] text-[#eef4ff]">100% Full</option>
+              <option value="7xl" className="bg-[#0e141f] text-[#eef4ff]">1280px (7xl)</option>
+              <option value="6xl" className="bg-[#0e141f] text-[#eef4ff]">1152px (6xl)</option>
+              <option value="5xl" className="bg-[#0e141f] text-[#eef4ff]">1024px (5xl)</option>
+              <option value="4xl" className="bg-[#0e141f] text-[#eef4ff]">896px (4xl)</option>
+              <option value="compact" className="bg-[#0e141f] text-[#eef4ff]">Compacto (380px)</option>
             </select>
           </div>
         </div>
@@ -185,7 +183,7 @@ export function PlayerInspectorControls({
                 onChange={(e) =>
                   onUpdateProps({ bottomOffsetPx: Number(e.target.value) })
                 }
-                className="hw-slider w-full"
+                className="studio-range"
               />
             </div>
           </div>
@@ -203,22 +201,22 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="hardware" className="bg-[var(--hw-chassis-deep)]">
+            <option value="hardware" className="bg-[#0e141f] text-[#eef4ff]">
               Hardware Analog Synth
             </option>
-            <option value="frosted" className="bg-[var(--hw-chassis-deep)]">
+            <option value="frosted" className="bg-[#0e141f] text-[#eef4ff]">
               Frosted Glass (Vidrio esmerilado)
             </option>
-            <option value="dynamic-cover" className="bg-[var(--hw-chassis-deep)]">
+            <option value="dynamic-cover" className="bg-[#0e141f] text-[#eef4ff]">
               Dinámico (Colores de la portada)
             </option>
-            <option value="solid-dark" className="bg-[var(--hw-chassis-deep)]">
+            <option value="solid-dark" className="bg-[#0e141f] text-[#eef4ff]">
               Sólido Oscuro
             </option>
-            <option value="cyber-neon" className="bg-[var(--hw-chassis-deep)]">
+            <option value="cyber-neon" className="bg-[#0e141f] text-[#eef4ff]">
               Cyber Neón
             </option>
-            <option value="minimal-transparent" className="bg-[var(--hw-chassis-deep)]">
+            <option value="minimal-transparent" className="bg-[#0e141f] text-[#eef4ff]">
               Minimal Transparente
             </option>
           </select>
@@ -233,7 +231,7 @@ export function PlayerInspectorControls({
             step={1}
             value={cfg.blurPx}
             onChange={(e) => onUpdateProps({ blurPx: Number(e.target.value) })}
-            className="hw-slider w-full"
+            className="studio-range"
           />
         </div>
 
@@ -246,7 +244,7 @@ export function PlayerInspectorControls({
             step={1}
             value={cfg.bgOpacity}
             onChange={(e) => onUpdateProps({ bgOpacity: Number(e.target.value) })}
-            className="hw-slider w-full"
+            className="studio-range"
           />
         </div>
 
@@ -264,7 +262,7 @@ export function PlayerInspectorControls({
               onChange={(e) =>
                 onUpdateProps({ dynamicIntensity: Number(e.target.value) })
               }
-              className="hw-slider w-full"
+              className="studio-range"
             />
           </div>
         )}
@@ -276,7 +274,7 @@ export function PlayerInspectorControls({
               type="color"
               value={cfg.customBgColor}
               onChange={(e) => onUpdateProps({ customBgColor: e.target.value })}
-              className="h-8 w-14 cursor-pointer rounded border border-[var(--hw-bezel)] bg-transparent p-0.5"
+              className="h-8 w-14 cursor-pointer rounded border border-[rgba(148,184,224,0.14)] bg-transparent p-0.5"
             />
           </div>
         )}
@@ -293,19 +291,19 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="keycaps" className="bg-[var(--hw-chassis-deep)]">
+            <option value="keycaps" className="bg-[#0e141f] text-[#eef4ff]">
               Keycaps 3D Hardware
             </option>
-            <option value="pills" className="bg-[var(--hw-chassis-deep)]">
+            <option value="pills" className="bg-[#0e141f] text-[#eef4ff]">
               Pills (Circulares modernos)
             </option>
-            <option value="square" className="bg-[var(--hw-chassis-deep)]">
+            <option value="square" className="bg-[#0e141f] text-[#eef4ff]">
               Cuadrados (Rectos)
             </option>
-            <option value="minimal" className="bg-[var(--hw-chassis-deep)]">
+            <option value="minimal" className="bg-[#0e141f] text-[#eef4ff]">
               Minimal (Sin bordes)
             </option>
-            <option value="neon-outline" className="bg-[var(--hw-chassis-deep)]">
+            <option value="neon-outline" className="bg-[#0e141f] text-[#eef4ff]">
               Neón Outline
             </option>
           </select>
@@ -320,16 +318,16 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="hw-fader" className="bg-[var(--hw-chassis-deep)]">
+            <option value="hw-fader" className="bg-[#0e141f] text-[#eef4ff]">
               Fader Metálico
             </option>
-            <option value="sleek-bar" className="bg-[var(--hw-chassis-deep)]">
+            <option value="sleek-bar" className="bg-[#0e141f] text-[#eef4ff]">
               Barra Moderna Fina
             </option>
-            <option value="top-edge" className="bg-[var(--hw-chassis-deep)]">
+            <option value="top-edge" className="bg-[#0e141f] text-[#eef4ff]">
               Línea en el Borde Superior
             </option>
-            <option value="segmented" className="bg-[var(--hw-chassis-deep)]">
+            <option value="segmented" className="bg-[#0e141f] text-[#eef4ff]">
               LED Segmentado
             </option>
           </select>
@@ -348,16 +346,16 @@ export function PlayerInspectorControls({
               }
               className={INPUT_CLS}
             >
-              <option value="rounded" className="bg-[var(--hw-chassis-deep)]">
+              <option value="rounded" className="bg-[#0e141f] text-[#eef4ff]">
                 Redondeada
               </option>
-              <option value="square" className="bg-[var(--hw-chassis-deep)]">
+              <option value="square" className="bg-[#0e141f] text-[#eef4ff]">
                 Cuadrada
               </option>
-              <option value="circle" className="bg-[var(--hw-chassis-deep)]">
+              <option value="circle" className="bg-[#0e141f] text-[#eef4ff]">
                 Circular
               </option>
-              <option value="vinyl" className="bg-[var(--hw-chassis-deep)]">
+              <option value="vinyl" className="bg-[#0e141f] text-[#eef4ff]">
                 Vinilo
               </option>
             </select>
@@ -370,13 +368,13 @@ export function PlayerInspectorControls({
                 value={cfg.accentColor}
                 disabled={cfg.useDynamicAccent}
                 onChange={(e) => onUpdateProps({ accentColor: e.target.value })}
-                className="h-8 w-full cursor-pointer rounded border border-[var(--hw-bezel)] bg-transparent p-0.5 disabled:opacity-40"
+                className="h-8 w-full cursor-pointer rounded border border-[rgba(148,184,224,0.14)] bg-transparent p-0.5 disabled:opacity-40"
               />
             </div>
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--hw-ink)]">
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-[#eef4ff]">
           <input
             type="checkbox"
             checked={cfg.useDynamicAccent}
@@ -386,7 +384,7 @@ export function PlayerInspectorControls({
           <span>Acento automático desde portada</span>
         </label>
 
-        <div className="grid grid-cols-2 gap-2 text-xs text-[var(--hw-ink)]">
+        <div className="grid grid-cols-2 gap-2 text-xs text-[#eef4ff]">
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
@@ -465,13 +463,13 @@ export function PlayerInspectorControls({
               }
               className={INPUT_CLS}
             >
-              <option value="knob" className="bg-[var(--hw-chassis-deep)]">
+              <option value="knob" className="bg-[#0e141f] text-[#eef4ff]">
                 Perilla (Knob)
               </option>
-              <option value="slider" className="bg-[var(--hw-chassis-deep)]">
+              <option value="slider" className="bg-[#0e141f] text-[#eef4ff]">
                 Slider
               </option>
-              <option value="mute-only" className="bg-[var(--hw-chassis-deep)]">
+              <option value="mute-only" className="bg-[#0e141f] text-[#eef4ff]">
                 Solo Silencio
               </option>
             </select>
@@ -487,13 +485,13 @@ export function PlayerInspectorControls({
               }
               className={INPUT_CLS}
             >
-              <option value="pill" className="bg-[var(--hw-chassis-deep)]">
+              <option value="pill" className="bg-[#0e141f] text-[#eef4ff]">
                 Cápsula (Pill)
               </option>
-              <option value="orb" className="bg-[var(--hw-chassis-deep)]">
+              <option value="orb" className="bg-[#0e141f] text-[#eef4ff]">
                 Orbe Flotante
               </option>
-              <option value="tab" className="bg-[var(--hw-chassis-deep)]">
+              <option value="tab" className="bg-[#0e141f] text-[#eef4ff]">
                 Pestaña Inferior
               </option>
             </select>
@@ -511,7 +509,7 @@ export function PlayerInspectorControls({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs text-[var(--hw-ink)]">
+        <div className="grid grid-cols-2 gap-2 text-xs text-[#eef4ff]">
           <label className="flex cursor-pointer items-center gap-1.5">
             <input
               type="checkbox"
@@ -583,14 +581,14 @@ export function PlayerInspectorControls({
         <span className={LABEL_CLS}>Animaciones de Entrada y Salida</span>
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-[11px] font-semibold text-[var(--hw-accent)]">
+            <label className="text-[11px] font-semibold text-[#67e8f9]">
               Entrada
             </label>
             {onReplayEntrance && (
               <button
                 type="button"
                 onClick={onReplayEntrance}
-                className="hw-key inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[var(--hw-accent)]"
+                className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[#67e8f9]"
               >
                 <Play className="h-2.5 w-2.5 fill-current" /> Probar Entrada
               </button>
@@ -605,14 +603,14 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="none" className="bg-[var(--hw-chassis-deep)]">Ninguna</option>
-            <option value="fadeIn" className="bg-[var(--hw-chassis-deep)]">Fade In</option>
-            <option value="slideUp" className="bg-[var(--hw-chassis-deep)]">Slide Up</option>
-            <option value="zoomIn" className="bg-[var(--hw-chassis-deep)]">Zoom In</option>
-            <option value="bounceIn" className="bg-[var(--hw-chassis-deep)]">Bounce In</option>
-            <option value="elasticPop" className="bg-[var(--hw-chassis-deep)]">Elastic Pop</option>
-            <option value="blurIn" className="bg-[var(--hw-chassis-deep)]">Blur In</option>
-            <option value="flipX" className="bg-[var(--hw-chassis-deep)]">Flip X</option>
+            <option value="none" className="bg-[#0e141f] text-[#eef4ff]">Ninguna</option>
+            <option value="fadeIn" className="bg-[#0e141f] text-[#eef4ff]">Fade In</option>
+            <option value="slideUp" className="bg-[#0e141f] text-[#eef4ff]">Slide Up</option>
+            <option value="zoomIn" className="bg-[#0e141f] text-[#eef4ff]">Zoom In</option>
+            <option value="bounceIn" className="bg-[#0e141f] text-[#eef4ff]">Bounce In</option>
+            <option value="elasticPop" className="bg-[#0e141f] text-[#eef4ff]">Elastic Pop</option>
+            <option value="blurIn" className="bg-[#0e141f] text-[#eef4ff]">Blur In</option>
+            <option value="flipX" className="bg-[#0e141f] text-[#eef4ff]">Flip X</option>
           </select>
         </div>
 
@@ -625,7 +623,7 @@ export function PlayerInspectorControls({
               <button
                 type="button"
                 onClick={onPreviewExit}
-                className="hw-key inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-rose-300"
+                className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-rose-300"
               >
                 <RotateCcw className="h-2.5 w-2.5" /> Probar Salida
               </button>
@@ -640,11 +638,11 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="none" className="bg-[var(--hw-chassis-deep)]">Ninguna</option>
-            <option value="fadeOut" className="bg-[var(--hw-chassis-deep)]">Fade Out</option>
-            <option value="slideOutDown" className="bg-[var(--hw-chassis-deep)]">Slide Out Down</option>
-            <option value="zoomOut" className="bg-[var(--hw-chassis-deep)]">Zoom Out</option>
-            <option value="blurOut" className="bg-[var(--hw-chassis-deep)]">Blur Out</option>
+            <option value="none" className="bg-[#0e141f] text-[#eef4ff]">Ninguna</option>
+            <option value="fadeOut" className="bg-[#0e141f] text-[#eef4ff]">Fade Out</option>
+            <option value="slideOutDown" className="bg-[#0e141f] text-[#eef4ff]">Slide Out Down</option>
+            <option value="zoomOut" className="bg-[#0e141f] text-[#eef4ff]">Zoom Out</option>
+            <option value="blurOut" className="bg-[#0e141f] text-[#eef4ff]">Blur Out</option>
           </select>
         </div>
 
@@ -661,7 +659,7 @@ export function PlayerInspectorControls({
             onChange={(e) =>
               onUpdateProps({ animationDurationMs: Number(e.target.value) })
             }
-            className="hw-slider w-full"
+            className="studio-range"
           />
         </div>
 
@@ -676,11 +674,11 @@ export function PlayerInspectorControls({
             }
             className={INPUT_CLS}
           >
-            <option value="easeOut" className="bg-[var(--hw-chassis-deep)]">Ease Out</option>
-            <option value="spring" className="bg-[var(--hw-chassis-deep)]">Spring (Rebote)</option>
-            <option value="snappy" className="bg-[var(--hw-chassis-deep)]">Snappy</option>
-            <option value="ease" className="bg-[var(--hw-chassis-deep)]">Ease</option>
-            <option value="linear" className="bg-[var(--hw-chassis-deep)]">Linear</option>
+            <option value="easeOut" className="bg-[#0e141f] text-[#eef4ff]">Ease Out</option>
+            <option value="spring" className="bg-[#0e141f] text-[#eef4ff]">Spring (Rebote)</option>
+            <option value="snappy" className="bg-[#0e141f] text-[#eef4ff]">Snappy</option>
+            <option value="ease" className="bg-[#0e141f] text-[#eef4ff]">Ease</option>
+            <option value="linear" className="bg-[#0e141f] text-[#eef4ff]">Linear</option>
           </select>
         </div>
       </div>

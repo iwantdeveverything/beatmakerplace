@@ -23,6 +23,7 @@ import { extractYouTubeVideoId } from '../../../beats/domain/beat.entity';
 import { HwLed, HwRack, HwScreen } from '../../../../components/hardware';
 import { MotionNodeWrapper } from '../motion/MotionNodeWrapper';
 import {
+  getTypographyOverrideProps,
   getVisibilitySummaryLabel,
   isNodeHiddenOnViewport,
   resolveCascadedStyle,
@@ -46,7 +47,7 @@ import {
 
 export interface EditorCanvasCallbacks {
   selectedNodeId: string | null;
-  hoveredNodeId: string | null;
+  hoveredNodeId?: string | null;
   rootId: string;
   previewMode: boolean;
   replayNonce: number;
@@ -54,7 +55,7 @@ export interface EditorCanvasCallbacks {
   showBoxOverlay?: boolean;
   activeBoxLayer?: 'margin' | 'padding' | 'content' | null;
   onSelect: (nodeId: string) => void;
-  onHover: (nodeId: string | null) => void;
+  onHover?: (nodeId: string | null) => void;
   onMoveSibling: (nodeId: string, dir: 'up' | 'down') => void;
   onDuplicate: (nodeId: string) => void;
   onDelete: (nodeId: string) => void;
@@ -158,7 +159,7 @@ function SelectedBoxModelOverlay({
       window.cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  });
+  }, [targetRef, activeLayer, showAll]);
 
   if (!box) return null;
 
@@ -308,9 +309,15 @@ export function BuilderNodeRenderer({
   const { outerCss, innerCss } = splitNodeCss(cascadedStyle);
   const safeCustomClass = resolveSafeCustomClass(cascadedStyle);
   const isContainer = isContainerNodeType(node.type);
+  const isBeatMakerWidget = node.type.startsWith('bm-');
+  const typoOverride = getTypographyOverrideProps(cascadedStyle, isBeatMakerWidget);
+  const mergedClass = `${safeCustomClass} ${typoOverride.className}`.trim();
+  const mergedInnerCss: React.CSSProperties = {
+    ...innerCss,
+    ...typoOverride.cssVars,
+  };
 
   const isSelected = isEditorActive && editor?.selectedNodeId === node.id;
-  const isHovered = isEditorActive && editor?.hoveredNodeId === node.id && !isSelected;
   const isRoot = editor?.rootId === node.id;
 
   const handleDragStart = (e: React.DragEvent) => {
@@ -388,7 +395,7 @@ export function BuilderNodeRenderer({
             />
           ))}
           {isEditorActive && children.length === 0 && (
-            <div className="flex min-h-[96px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[rgba(34,211,238,0.38)] bg-[rgba(34,211,238,0.04)] px-4 py-6 text-center text-xs text-[var(--hw-ink-muted)]">
+            <div className="flex min-h-[96px] w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-[rgba(148,184,224,0.28)] bg-[#0c111a]/60 px-4 py-6 text-center text-xs text-[#8ea1bd]">
               <span>Arrastra un elemento o contenedor aquí</span>
               <button
                 type="button"
@@ -396,9 +403,9 @@ export function BuilderNodeRenderer({
                   e.stopPropagation();
                   editor?.onQuickAddInto(node.id);
                 }}
-                className="hw-key inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-[var(--hw-accent)]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#22d3ee]/35 bg-[#22d3ee]/10 px-3 py-1.5 text-[11px] font-semibold text-[#67e8f9] transition-colors hover:bg-[#22d3ee]/20"
               >
-                <Plus className="h-3 w-3" />
+                <Plus className="h-3.5 w-3.5" />
                 <span>Añadir bloque</span>
               </button>
             </div>
@@ -407,15 +414,15 @@ export function BuilderNodeRenderer({
       );
 
       if (node.type === 'hw-rack') {
-        const { shellCss, contentCss } = splitRackCss(innerCss);
+        const { shellCss, contentCss } = splitRackCss(mergedInnerCss);
         return (
           <HwRack
             trim={Boolean(p.trim)}
             screws={Boolean(p.screws)}
-            className={`w-full ${safeCustomClass}`.trim()}
+            className={`w-full ${mergedClass}`.trim()}
             style={shellCss}
           >
-            <div className="w-full" style={contentCss}>
+            <div className="min-w-0 w-full" style={contentCss}>
               {content}
             </div>
           </HwRack>
@@ -424,22 +431,32 @@ export function BuilderNodeRenderer({
 
       const layoutFallback: React.CSSProperties =
         node.type === 'row'
-          ? { display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '16px', ...innerCss }
+          ? { display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '16px', ...mergedInnerCss }
           : node.type === 'column'
-            ? { display: 'flex', flexDirection: 'column', gap: '12px', ...innerCss }
+            ? { display: 'flex', flexDirection: 'column', gap: '12px', ...mergedInnerCss }
             : node.type === 'grid'
-              ? { display: 'grid', gap: '20px', ...innerCss }
-              : innerCss;
+              ? { display: 'grid', gap: '20px', ...mergedInnerCss }
+              : mergedInnerCss;
 
       return (
         <div
-          className={`w-full ${safeCustomClass}`.trim()}
+          data-pb-layout={node.type}
+          className={`min-w-0 w-full ${mergedClass}`.trim()}
           style={layoutFallback}
         >
           {content}
         </div>
       );
     }
+
+    const wrapWidget = (element: React.ReactNode) => (
+      <div
+        className={`w-full ${mergedClass}`.trim()}
+        style={mergedInnerCss}
+      >
+        {element}
+      </div>
+    );
 
     switch (node.type) {
       case 'heading': {
@@ -451,8 +468,8 @@ export function BuilderNodeRenderer({
         return React.createElement(
           tag,
           {
-            className: `tracking-tight text-[var(--hw-ink)] outline-none ${safeCustomClass}`.trim(),
-            style: innerCss,
+            className: `min-w-0 max-w-full break-words [overflow-wrap:anywhere] tracking-tight text-[var(--hw-ink)] outline-none ${mergedClass}`.trim(),
+            style: mergedInnerCss,
             contentEditable: isEditorActive || undefined,
             suppressContentEditableWarning: true,
             onBlur: isEditorActive
@@ -468,8 +485,8 @@ export function BuilderNodeRenderer({
         const text = typeof p.text === 'string' ? p.text : '';
         return (
           <p
-            className={`leading-relaxed text-[var(--hw-ink-muted)] outline-none whitespace-pre-line ${safeCustomClass}`.trim()}
-            style={innerCss}
+            className={`min-w-0 max-w-full break-words leading-relaxed text-[var(--hw-ink-muted)] outline-none whitespace-pre-line ${mergedClass}`.trim()}
+            style={mergedInnerCss}
             contentEditable={isEditorActive || undefined}
             suppressContentEditableWarning
             onBlur={
@@ -489,8 +506,8 @@ export function BuilderNodeRenderer({
         const led = p.led === 'ok' || p.led === 'rec' || p.led === 'off' ? p.led : 'on';
         return (
           <HwScreen
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${safeCustomClass}`.trim()}
-            style={innerCss}
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${mergedClass}`.trim()}
+            style={mergedInnerCss}
           >
             <HwLed state={led} size="sm" pulse={Boolean(p.pulse)} />
             <span
@@ -528,8 +545,8 @@ export function BuilderNodeRenderer({
               target={openInNewTab ? '_blank' : undefined}
               rel={openInNewTab ? 'noopener noreferrer' : undefined}
               onClick={isEditorActive ? (e) => e.preventDefault() : undefined}
-              className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${safeCustomClass}`.trim()}
-              style={innerCss}
+              className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${mergedClass}`.trim()}
+              style={mergedInnerCss}
             >
               {label}
             </a>
@@ -539,8 +556,8 @@ export function BuilderNodeRenderer({
           <Link
             href={href}
             onClick={isEditorActive ? (e) => e.preventDefault() : undefined}
-            className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${safeCustomClass}`.trim()}
-            style={innerCss}
+            className={`${variantClass} inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-extrabold ${mergedClass}`.trim()}
+            style={mergedInnerCss}
           >
             {label}
           </Link>
@@ -661,28 +678,28 @@ export function BuilderNodeRenderer({
             props={p}
             isEditor={isEditorActive}
             viewport={viewport}
-            style={innerCss}
-            className={safeCustomClass}
+            style={mergedInnerCss}
+            className={mergedClass}
           />
         );
       case 'bm-hero':
-        return <BuilderHeroWidget />;
+        return wrapWidget(<BuilderHeroWidget />);
       case 'bm-search-filters':
-        return <BuilderSearchFiltersWidget props={p} />;
+        return wrapWidget(<BuilderSearchFiltersWidget props={p} />);
       case 'bm-vu-monitor':
-        return <BuilderVuMonitorWidget props={p} />;
+        return wrapWidget(<BuilderVuMonitorWidget props={p} />);
       case 'bm-catalog':
-        return <BuilderCatalogWidget props={p} />;
+        return wrapWidget(<BuilderCatalogWidget props={p} />);
       case 'bm-licenses':
-        return <BuilderLicensesWidget props={p} />;
+        return wrapWidget(<BuilderLicensesWidget props={p} />);
       case 'bm-faq':
-        return <BuilderFaqWidget props={p} />;
+        return wrapWidget(<BuilderFaqWidget props={p} />);
       case 'bm-brief-form':
-        return <BuilderBriefFormWidget />;
+        return wrapWidget(<BuilderBriefFormWidget />);
       case 'bm-footer':
-        return <BuilderFooterWidget props={p} isEditor={isEditorActive} />;
+        return wrapWidget(<BuilderFooterWidget props={p} isEditor={isEditorActive} />);
       case 'bm-player':
-        return (
+        return wrapWidget(
           <BuilderPlayerWidget
             props={p}
             isEditor={isEditorActive}
@@ -699,6 +716,7 @@ export function BuilderNodeRenderer({
         motion={node.motion}
         replayNonce={0}
         previewExit={false}
+        className="min-w-0 max-w-full"
         style={outerCss}
       >
         {renderInner()}
@@ -724,6 +742,7 @@ export function BuilderNodeRenderer({
     <div
       ref={wrapperRef}
       data-pb-node-id={node.id}
+      data-pb-selected={isSelected ? 'true' : undefined}
       style={outerCss}
       draggable={!isRoot && !node.locked}
       onDragStart={handleDragStart}
@@ -734,46 +753,36 @@ export function BuilderNodeRenderer({
         e.stopPropagation();
         editor.onSelect(node.id);
       }}
-      onMouseOver={(e) => {
-        e.stopPropagation();
-        editor.onHover(node.id);
-      }}
-      onMouseOut={(e) => {
-        e.stopPropagation();
-        editor.onHover(null);
-      }}
-      className={`relative transition-shadow ${
+      className={`min-w-0 max-w-full relative transition-shadow ${
         isSelected
-          ? 'outline-2 outline-[var(--hw-accent)] outline-offset-1 shadow-[0_0_24px_-6px_var(--hw-glow)]'
-          : isHovered
-            ? 'outline-1 outline-dashed outline-[rgba(34,211,238,0.55)]'
-            : ''
-      } ${dropPos === 'inside' ? 'ring-2 ring-cyan-400 bg-cyan-500/10' : ''}`}
+          ? 'outline-2 outline-[#22d3ee] outline-offset-1 shadow-[0_0_24px_-6px_rgba(34,211,238,0.4)]'
+          : ''
+      } ${dropPos === 'inside' ? 'ring-2 ring-[#22d3ee] bg-[#22d3ee]/10' : ''}`}
     >
       {dropPos === 'before' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-0.5 right-0 left-0 z-50 h-1 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.9)]"
+          className="pointer-events-none absolute -top-0.5 right-0 left-0 z-50 h-0.5 rounded-full bg-[#22d3ee] shadow-[0_0_10px_rgba(34,211,238,0.8)]"
         />
       )}
       {dropPos === 'after' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 -bottom-0.5 left-0 z-50 h-1 rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.9)]"
+          className="pointer-events-none absolute right-0 -bottom-0.5 left-0 z-50 h-0.5 rounded-full bg-[#22d3ee] shadow-[0_0_10px_rgba(34,211,238,0.8)]"
         />
       )}
       {isSelected && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`absolute z-50 flex items-center gap-0.5 border border-cyan-400/70 bg-[#071924] px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shadow-lg ${
+          className={`absolute z-50 flex items-center gap-0.5 border border-[#22d3ee]/45 bg-[#0e141f]/96 px-2 py-0.5 text-[10px] font-medium text-[#eef4ff] shadow-[0_10px_28px_rgba(0,0,0,0.65)] backdrop-blur-md ${
             node.type === 'bm-navbar'
               ? 'top-full left-2 mt-1 rounded-lg'
               : '-top-7 left-0 rounded-t-lg'
           }`}
         >
-          <span className="mr-1.5 whitespace-nowrap">{node.name || meta.label}</span>
+          <span className="mr-1.5 whitespace-nowrap text-[#67e8f9]">{node.name || meta.label}</span>
           {visibilityBadge && (
-            <span className="mr-1 whitespace-nowrap rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300">
+            <span className="mr-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[9px] font-medium text-[#fcd34d]">
               {visibilityBadge}
             </span>
           )}
@@ -782,7 +791,7 @@ export function BuilderNodeRenderer({
               type="button"
               title="Añadir elemento dentro"
               onClick={() => editor.onQuickAddInto(node.id)}
-              className="rounded p-0.5 text-[var(--hw-accent)] hover:bg-cyan-400/20"
+              className="cursor-pointer rounded p-0.5 text-[#67e8f9] transition-colors hover:bg-[#131b29]"
             >
               <Plus className="h-3 w-3" />
             </button>
@@ -793,7 +802,7 @@ export function BuilderNodeRenderer({
                 type="button"
                 title="Seleccionar padre"
                 onClick={() => editor.onSelectParent(node.id)}
-                className="rounded p-0.5 hover:bg-cyan-400/20"
+                className="cursor-pointer rounded p-0.5 text-[#94a3b8] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
               >
                 <CornerLeftUp className="h-3 w-3" />
               </button>
@@ -801,7 +810,7 @@ export function BuilderNodeRenderer({
                 type="button"
                 title="Mover arriba"
                 onClick={() => editor.onMoveSibling(node.id, 'up')}
-                className="rounded p-0.5 hover:bg-cyan-400/20"
+                className="cursor-pointer rounded p-0.5 text-[#94a3b8] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
               >
                 <ArrowUp className="h-3 w-3" />
               </button>
@@ -809,7 +818,7 @@ export function BuilderNodeRenderer({
                 type="button"
                 title="Mover abajo"
                 onClick={() => editor.onMoveSibling(node.id, 'down')}
-                className="rounded p-0.5 hover:bg-cyan-400/20"
+                className="cursor-pointer rounded p-0.5 text-[#94a3b8] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
               >
                 <ArrowDown className="h-3 w-3" />
               </button>
@@ -817,7 +826,7 @@ export function BuilderNodeRenderer({
                 type="button"
                 title="Duplicar"
                 onClick={() => editor.onDuplicate(node.id)}
-                className="rounded p-0.5 hover:bg-cyan-400/20"
+                className="cursor-pointer rounded p-0.5 text-[#94a3b8] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
               >
                 <Copy className="h-3 w-3" />
               </button>
@@ -826,7 +835,7 @@ export function BuilderNodeRenderer({
                   type="button"
                   title="Eliminar"
                   onClick={() => editor.onDelete(node.id)}
-                  className="rounded p-0.5 text-rose-400 hover:bg-rose-500/20"
+                  className="cursor-pointer rounded p-0.5 text-rose-400 transition-colors hover:bg-rose-500/15 hover:text-rose-200"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>

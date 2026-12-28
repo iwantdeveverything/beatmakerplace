@@ -187,6 +187,56 @@ export function resolveSafeCustomClass(spec: StyleProperties): string {
   return sanitizeCustomClassName(spec.customClassName);
 }
 
+/**
+ * Generates scoped CSS custom properties and override classes so typography
+ * and color edits propagate in real time across nested atomic elements and
+ * composite BeatMaker (`bm-*`) widgets whose internal Tailwind utilities would
+ * otherwise override simple inherited styles.
+ */
+export function getTypographyOverrideProps(
+  spec: StyleProperties,
+  isCompositeWidget: boolean
+): {
+  className: string;
+  cssVars: React.CSSProperties;
+} {
+  const classes: string[] = [];
+  const cssVars: Record<string, string | number> = {};
+
+  const resolvedFont = resolveFontCssStack(spec.fontFamily);
+  if (resolvedFont) {
+    classes.push('pb-font-override');
+    cssVars['--pb-font-family'] = resolvedFont;
+  }
+
+  if (isCompositeWidget) {
+    if (spec.fontSize) {
+      classes.push('pb-widget-font-size');
+      cssVars['--pb-widget-font-size'] = spec.fontSize;
+    }
+    if (spec.color) {
+      classes.push('pb-color-override');
+      cssVars['--pb-text-color'] = spec.color;
+    }
+    if (spec.fontWeight) {
+      classes.push('pb-weight-override');
+      cssVars['--pb-font-weight'] = spec.fontWeight;
+    }
+    if (spec.textAlign) {
+      cssVars.textAlign = spec.textAlign;
+    }
+    if (spec.textTransform) {
+      classes.push('pb-transform-override');
+      cssVars['--pb-text-transform'] = spec.textTransform;
+    }
+  }
+
+  return {
+    className: classes.join(' '),
+    cssVars: cssVars as React.CSSProperties,
+  };
+}
+
 export function getViewportFromWidth(width: number): ViewportMode {
   if (width < 640) return 'mobile';
   if (width < 1024) return 'tablet';

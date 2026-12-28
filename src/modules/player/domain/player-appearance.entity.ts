@@ -490,8 +490,17 @@ export function getSafeMediaUrl(
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
-    return trimmed;
+  if (
+    trimmed.startsWith('/') &&
+    !trimmed.startsWith('//') &&
+    !trimmed.startsWith('/\\')
+  ) {
+    try {
+      const parsed = new URL(trimmed, 'https://example.invalid');
+      return parsed.origin === 'https://example.invalid' ? trimmed : null;
+    } catch {
+      return null;
+    }
   }
   return getSafeExternalHref(trimmed);
 }

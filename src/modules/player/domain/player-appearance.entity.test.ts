@@ -132,6 +132,7 @@ describe('player-appearance domain', () => {
       'https://img.youtube.com/vi/abc12345678/hqdefault.jpg'
     );
     expect(getSafeMediaUrl('//evil.example.com/x.png')).toBeNull();
+    expect(getSafeMediaUrl('/\\evil.example.com/x.png')).toBeNull();
     expect(getSafeMediaUrl('javascript:alert(1)')).toBeNull();
     expect(getSafeMediaUrl('data:image/svg+xml,<svg onload=alert(1)>')).toBeNull();
   });

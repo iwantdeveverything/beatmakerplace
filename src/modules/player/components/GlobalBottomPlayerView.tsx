@@ -394,14 +394,58 @@ export function GlobalBottomPlayerView({
     contextMode === 'editor'
       ? undefined
       : {
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           paddingRight: 'calc(0.75rem + env(safe-area-inset-right, 0px))',
           paddingLeft: 'calc(0.75rem + env(safe-area-inset-left, 0px))',
         };
 
+  const tabInnerSafeAreaStyle: React.CSSProperties | undefined =
+    contextMode === 'editor'
+      ? undefined
+      : {
+          paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))',
+        };
+
+  const focusRing =
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--player-accent)]';
   const secBtn = (active = false) =>
-    `${getSecondaryButtonClasses(config.buttonStyle, active)} touch-manipulation`;
-  const priBtn = `${getPrimaryButtonClasses(config.buttonStyle)} touch-manipulation`;
+    `${getSecondaryButtonClasses(config.buttonStyle, active)} touch-manipulation ${focusRing}`;
+  const priBtn = `${getPrimaryButtonClasses(config.buttonStyle)} touch-manipulation ${focusRing}`;
+
+  const renderDynamicCoverBackdrop = (opacity: number, isExpanded = false) => {
+    if (config.surfaceStyle !== 'dynamic-cover' || !activeCoverUrl) return null;
+    return (
+      <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={activeCoverUrl}
+          alt=""
+          aria-hidden="true"
+          onError={handleCoverError}
+          className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+            isExpanded
+              ? 'scale-[1.85] blur-[42px] saturate-[2.15] transition-opacity duration-500'
+              : 'scale-150 blur-2xl saturate-200'
+          }`}
+          style={{ opacity }}
+        />
+        {isExpanded && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `linear-gradient(180deg, rgba(6,10,18,${(
+                0.62 -
+                dynamicAlpha * 0.12
+              ).toFixed(2)}) 0%, rgba(6,10,18,${(
+                0.82 -
+                dynamicAlpha * 0.1
+              ).toFixed(2)}) 100%)`,
+            }}
+          />
+        )}
+      </>
+    );
+  };
 
   // ============== MINIMIZED VIEW ==============
   if (isMinimized) {
@@ -428,23 +472,13 @@ export function GlobalBottomPlayerView({
             style={minSurface}
             className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-full border p-1.5 text-[var(--hw-ink)]"
           >
-            {config.surfaceStyle === 'dynamic-cover' && activeCoverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeCoverUrl}
-                alt=""
-                aria-hidden="true"
-                onError={handleCoverError}
-                className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl saturate-200"
-                style={{ opacity: dynamicAlpha * 0.65 }}
-              />
-            )}
+            {renderDynamicCoverBackdrop(dynamicAlpha * 0.65)}
             <button
               type="button"
               onClick={onExpand}
               title={`Expandir ${beat.title}`}
               aria-label={`Expandir reproductor: ${beat.title}`}
-              className="touch-manipulation relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/25"
+              className={`touch-manipulation ${focusRing} relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/25`}
             >
               {activeCoverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -461,12 +495,8 @@ export function GlobalBottomPlayerView({
                   <Music className="h-5 w-5" />
                 </div>
               )}
-              <span className="absolute inset-0 flex items-center justify-center bg-black/35">
-                {isPlaying ? (
-                  <Pause className="h-4 w-4 text-white drop-shadow" />
-                ) : (
-                  <Play className="ml-0.5 h-4 w-4 text-white drop-shadow" />
-                )}
+              <span className="absolute inset-0 flex items-center justify-center bg-black/40">
+                <ChevronUp className="h-4 w-4 text-white drop-shadow" aria-hidden="true" />
               </span>
             </button>
             <div className="relative flex flex-col gap-1.5 pr-0.5">
@@ -474,7 +504,7 @@ export function GlobalBottomPlayerView({
                 type="button"
                 onClick={onTogglePlay}
                 aria-label={isPlaying ? 'Pausar beat' : 'Reproducir beat'}
-                className={`${secBtn(isPlaying)} flex h-8 w-8 items-center justify-center rounded-full`}
+                className={`${secBtn(isPlaying)} flex h-9 w-9 items-center justify-center rounded-full`}
               >
                 {isPlaying ? (
                   <Pause className="h-3.5 w-3.5" />
@@ -487,7 +517,7 @@ export function GlobalBottomPlayerView({
                   type="button"
                   onClick={onClose}
                   aria-label="Cerrar reproductor"
-                  className={`${secBtn(false)} flex h-8 w-8 items-center justify-center rounded-full hover:text-rose-400`}
+                  className={`${secBtn(false)} flex h-9 w-9 items-center justify-center rounded-full hover:text-rose-400`}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -511,20 +541,10 @@ export function GlobalBottomPlayerView({
         >
           <aside
             aria-label="Reproductor minimizado"
-            style={minSurface}
-            className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-t-xl border border-b-0 px-3 py-2 text-[var(--hw-ink)]"
+            style={{ ...minSurface, ...tabInnerSafeAreaStyle }}
+            className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-t-xl border border-b-0 px-3 pt-2 text-[var(--hw-ink)]"
           >
-            {config.surfaceStyle === 'dynamic-cover' && activeCoverUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={activeCoverUrl}
-                alt=""
-                aria-hidden="true"
-                onError={handleCoverError}
-                className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl saturate-200"
-                style={{ opacity: dynamicAlpha * 0.55 }}
-              />
-            )}
+            {renderDynamicCoverBackdrop(dynamicAlpha * 0.55)}
             <button
               type="button"
               onClick={onTogglePlay}
@@ -541,7 +561,8 @@ export function GlobalBottomPlayerView({
             <button
               type="button"
               onClick={onExpand}
-              className="touch-manipulation relative flex min-w-0 flex-1 max-w-[180px] items-center gap-1.5 py-1.5 text-left"
+              aria-label={`Expandir reproductor: ${beat.title}`}
+              className={`touch-manipulation ${focusRing} relative flex min-w-0 flex-1 max-w-[180px] items-center gap-1.5 rounded-lg py-1.5 text-left`}
               title="Mostrar reproductor"
             >
               {config.showStatusLed && (
@@ -552,14 +573,14 @@ export function GlobalBottomPlayerView({
                 />
               )}
               <span className="truncate text-xs font-extrabold">{beat.title}</span>
-              <ChevronUp className="h-4 w-4 shrink-0 opacity-75" />
+              <ChevronUp className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
             </button>
             {config.allowClose && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar reproductor"
-                className="touch-manipulation relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-rose-400"
+                className={`touch-manipulation ${focusRing} relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-rose-400`}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -581,17 +602,7 @@ export function GlobalBottomPlayerView({
           style={minSurface}
           className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-full border p-1.5 pr-2 text-[var(--hw-ink)]"
         >
-          {config.surfaceStyle === 'dynamic-cover' && activeCoverUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={activeCoverUrl}
-              alt=""
-              aria-hidden="true"
-              onError={handleCoverError}
-              className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-2xl saturate-200"
-              style={{ opacity: dynamicAlpha * 0.55 }}
-            />
-          )}
+          {renderDynamicCoverBackdrop(dynamicAlpha * 0.55)}
           <button
             type="button"
             onClick={onTogglePlay}
@@ -611,7 +622,8 @@ export function GlobalBottomPlayerView({
           <button
             type="button"
             onClick={onExpand}
-            className="touch-manipulation relative flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
+            aria-label={`Expandir reproductor: ${beat.title}`}
+            className={`touch-manipulation ${focusRing} relative flex min-w-0 flex-1 items-center gap-2 rounded-full py-1 pr-1.5 text-left`}
             title="Expandir reproductor"
           >
             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white/25 bg-[#071924]">
@@ -643,16 +655,7 @@ export function GlobalBottomPlayerView({
                 </p>
               )}
             </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={onExpand}
-            aria-label="Mostrar reproductor"
-            title="Mostrar reproductor"
-            className={`${secBtn(false)} relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full`}
-          >
-            <ChevronUp className="h-4 w-4" />
+            <ChevronUp className="ml-auto h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
           </button>
 
           {config.allowClose && (
@@ -857,7 +860,7 @@ export function GlobalBottomPlayerView({
           <span className="w-9 shrink-0 text-right tabular-nums">
             {formatTime(currentTime)}
           </span>
-          <div className="relative flex h-8 min-w-0 flex-1 items-center">
+          <div className="relative flex h-8 min-w-0 flex-1 items-center rounded-md focus-within:ring-2 focus-within:ring-[var(--player-accent)]">
             <div
               className="pointer-events-none flex h-3 w-full items-center gap-0.5"
               aria-hidden="true"
@@ -889,7 +892,7 @@ export function GlobalBottomPlayerView({
               onChange={handleSeekInput}
               aria-label="Barra de progreso de audio"
               aria-valuetext={progressValueText}
-              className="touch-manipulation absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--player-accent)] focus-visible:outline-offset-2"
+              className="touch-manipulation absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
           <span className="w-9 shrink-0 text-left tabular-nums">
@@ -1035,8 +1038,14 @@ export function GlobalBottomPlayerView({
       </div>
     ) : null;
 
-  const ctaAndActions = (showMobileDismiss = false) => (
-    <div className="flex min-w-0 max-w-full items-center justify-between gap-2 md:shrink-0 md:justify-end md:gap-2.5">
+  const hasActions = Boolean(
+    config.showLicenseCta ||
+      (config.showWhatsAppButton && safeWhatsAppLink) ||
+      config.showVolumeControl
+  );
+
+  const ctaAndActions = () => (
+    <div className="flex min-w-0 max-w-full items-center justify-between gap-2 lg:shrink-0 lg:justify-end lg:gap-2.5">
       {volumeBlock}
 
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -1067,7 +1076,7 @@ export function GlobalBottomPlayerView({
             rel="noopener noreferrer"
             aria-label="Abrir WhatsApp directo"
             title="Consulta directa por WhatsApp"
-            className={`touch-manipulation hw-key-coral ${getButtonRadiusClass(
+            className={`touch-manipulation ${focusRing} hw-key-coral ${getButtonRadiusClass(
               config.buttonStyle
             )} flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center`}
           >
@@ -1077,9 +1086,7 @@ export function GlobalBottomPlayerView({
       </div>
 
       {dismissButtons && (
-        <div className={showMobileDismiss ? 'flex shrink-0' : 'hidden lg:flex shrink-0'}>
-          {dismissButtons}
-        </div>
+        <div className="hidden lg:flex shrink-0">{dismissButtons}</div>
       )}
     </div>
   );
@@ -1096,21 +1103,37 @@ export function GlobalBottomPlayerView({
           {renderInlineProgress()}
           <div className="flex flex-wrap items-center justify-between gap-2">
             {transportButtons}
-            {config.showLicenseCta && (
-              <button
-                type="button"
-                onClick={onOpenLicense}
-                aria-label={`${config.licenseCtaLabel} ${beat.title}`}
-                style={primaryInlineStyle}
-                className={`${priBtn} flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-2 text-xs font-extrabold`}
-              >
-                <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {currencySymbol}
-                  {beat.priceStandard}
-                </span>
-              </button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {config.showLicenseCta && (
+                <button
+                  type="button"
+                  onClick={onOpenLicense}
+                  aria-label={`${config.licenseCtaLabel} ${beat.title}`}
+                  style={primaryInlineStyle}
+                  className={`${priBtn} flex shrink-0 items-center gap-1 whitespace-nowrap px-2.5 py-2 text-xs font-extrabold`}
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {currencySymbol}
+                    {beat.priceStandard}
+                  </span>
+                </button>
+              )}
+              {config.showWhatsAppButton && safeWhatsAppLink && (
+                <a
+                  href={safeWhatsAppLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Abrir WhatsApp directo"
+                  title="Consulta directa por WhatsApp"
+                  className={`touch-manipulation ${focusRing} hw-key-coral ${getButtonRadiusClass(
+                    config.buttonStyle
+                  )} flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center`}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       );
@@ -1125,11 +1148,11 @@ export function GlobalBottomPlayerView({
             <div className="hidden lg:flex items-center justify-center">
               {transportButtons}
             </div>
-            <div className="hidden lg:flex">{ctaAndActions(false)}</div>
+            <div className="hidden lg:flex">{ctaAndActions()}</div>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:hidden">
             {transportButtons}
-            {ctaAndActions(false)}
+            {ctaAndActions()}
           </div>
           <div className="w-full max-w-3xl">{renderInlineProgress()}</div>
         </div>
@@ -1148,14 +1171,14 @@ export function GlobalBottomPlayerView({
             {eqBars}
             {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
           </div>
-          <div className="flex w-full min-w-0 items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-center">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-center">
             {transportButtons}
-            <div className="lg:hidden">{ctaAndActions(false)}</div>
+            <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>
           </div>
-          <div className="hidden min-w-[140px] flex-1 max-w-md lg:block">
+          <div className="w-full min-w-0 lg:min-w-[140px] lg:flex-1 lg:max-w-md">
             {renderInlineProgress()}
           </div>
-          <div className="hidden lg:flex">{ctaAndActions(false)}</div>
+          <div className="hidden lg:flex">{ctaAndActions()}</div>
         </div>
       );
     }
@@ -1170,14 +1193,19 @@ export function GlobalBottomPlayerView({
             </div>
             {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
           </div>
-          <div className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5 sm:gap-2 sm:px-3 sm:py-2">
-            {transportButtons}
+          <div className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5 sm:gap-2 sm:px-3 sm:py-2 [@media(max-height:500px)]:border-0 [@media(max-height:500px)]:bg-transparent [@media(max-height:500px)]:p-0">
+            <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-center">
+              {transportButtons}
+              {hasActions && <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>}
+            </div>
             {renderInlineProgress()}
           </div>
-          <div className="flex min-w-0 items-center justify-end gap-2">
-            {ctaAndActions(false)}
-            {config.showScrews && <HwScrew angle={-34} className="hidden xl:inline-block" />}
-          </div>
+          {(hasActions || dismissButtons) && (
+            <div className="hidden lg:flex min-w-0 items-center justify-end gap-2">
+              {ctaAndActions()}
+              {config.showScrews && <HwScrew angle={-34} className="hidden xl:inline-block" />}
+            </div>
+          )}
         </div>
       );
     }
@@ -1190,14 +1218,14 @@ export function GlobalBottomPlayerView({
           {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1 lg:max-w-xl">
-          <div className="flex w-full min-w-0 items-center justify-between gap-2 lg:w-auto lg:justify-center">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-center">
             {transportButtons}
-            <div className="min-w-0 shrink-0 lg:hidden">{ctaAndActions(false)}</div>
+            <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>
           </div>
           {renderInlineProgress()}
         </div>
         <div className="hidden lg:block lg:border-l lg:border-white/15 lg:pl-4">
-          {ctaAndActions(false)}
+          {ctaAndActions()}
         </div>
       </div>
     );
@@ -1224,32 +1252,7 @@ export function GlobalBottomPlayerView({
           } ${motionClass}`.trim()}
         >
           {/* Dynamic Cover-Art GPU-Blurred Backdrop (works on ANY host with zero CORS) */}
-          {config.surfaceStyle === 'dynamic-cover' && activeCoverUrl && (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={activeCoverUrl}
-                alt=""
-                aria-hidden="true"
-                onError={handleCoverError}
-                className="pointer-events-none absolute inset-0 h-full w-full scale-[1.85] object-cover blur-[42px] saturate-[2.15] transition-opacity duration-500"
-                style={{ opacity: dynamicAlpha }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background: `linear-gradient(180deg, rgba(6,10,18,${(
-                    0.62 -
-                    dynamicAlpha * 0.12
-                  ).toFixed(2)}) 0%, rgba(6,10,18,${(
-                    0.82 -
-                    dynamicAlpha * 0.1
-                  ).toFixed(2)}) 100%)`,
-                }}
-              />
-            </>
-          )}
+          {renderDynamicCoverBackdrop(dynamicAlpha, true)}
 
           {/* Subtle frosted inner highlight */}
           {config.surfaceStyle === 'frosted' && (
@@ -1259,17 +1262,19 @@ export function GlobalBottomPlayerView({
             />
           )}
 
-          {/* Interactive Top-Edge Progress Bar */}
+          {/* Interactive Top-Edge Progress Bar (full unclipped 24px touch target inside <aside>) */}
           {config.progressStyle === 'top-edge' && (
-            <div className="relative z-20 h-2 w-full bg-white/10">
-              <div
-                className="h-full transition-[width] duration-150"
-                style={{
-                  width: `${progressPercent}%`,
-                  backgroundColor: effectiveAccent,
-                  boxShadow: `0 0 10px ${effectiveAccentGlow}`,
-                }}
-              />
+            <div className="relative z-20 flex h-6 w-full items-start focus-within:ring-2 focus-within:ring-inset focus-within:ring-[var(--player-accent)]">
+              <div className="pointer-events-none h-2 w-full bg-white/10">
+                <div
+                  className="h-full transition-[width] duration-150"
+                  style={{
+                    width: `${progressPercent}%`,
+                    backgroundColor: effectiveAccent,
+                    boxShadow: `0 0 10px ${effectiveAccentGlow}`,
+                  }}
+                />
+              </div>
               <input
                 type="range"
                 min="0"
@@ -1279,7 +1284,7 @@ export function GlobalBottomPlayerView({
                 onChange={handleSeekInput}
                 aria-label="Barra de progreso de audio"
                 aria-valuetext={progressValueText}
-                className="touch-manipulation absolute -top-2 left-0 h-6 w-full cursor-pointer opacity-0 focus-visible:opacity-100"
+                className="touch-manipulation absolute inset-0 h-full w-full cursor-pointer opacity-0"
               />
             </div>
           )}

@@ -25,6 +25,7 @@ interface ViewportRulerProps {
   activeWidth: number;
   isFluid: boolean;
   viewportHeight: number | null;
+  effectiveScale?: number;
   onWidthChange: (width: number | null) => void;
   onHeightChange: (height: number | null) => void;
   showBoxOverlay: boolean;
@@ -42,6 +43,7 @@ export function ViewportRuler({
   activeWidth,
   isFluid,
   viewportHeight,
+  effectiveScale = 1,
   onWidthChange,
   onHeightChange,
   showBoxOverlay,
@@ -52,7 +54,11 @@ export function ViewportRuler({
   const widthInputRef = useRef<HTMLInputElement | null>(null);
 
   const safeWidth = Math.max(MIN_VIEWPORT_WIDTH, Math.round(activeWidth || 1280));
-  const rulerSpan = Math.max(640, Math.min(MAX_VIEWPORT_WIDTH, safeWidth));
+  const rulerSpan = Math.max(
+    MIN_VIEWPORT_WIDTH,
+    Math.min(MAX_VIEWPORT_WIDTH, safeWidth)
+  );
+  const scalePct = Math.round(effectiveScale * 100);
   const ticks = useMemo(() => {
     const list: number[] = [];
     for (let px = 0; px <= rulerSpan; px += 10) {
@@ -189,6 +195,7 @@ export function ViewportRuler({
                   setDraftWidth(null);
                   onWidthChange(clampViewportWidth(safeWidth + dir * step));
                 } else if (e.key === 'Enter') {
+                  e.preventDefault();
                   if (draftWidth !== null) {
                     commitWidthDraft(draftWidth);
                     setDraftWidth(null);
@@ -285,7 +292,12 @@ export function ViewportRuler({
         <div
           onClick={handleRulerClick}
           title="Haz clic en la regla para ajustar el ancho exacto del viewport"
-          style={{ width: isFluid ? '100%' : `${rulerSpan}px`, maxWidth: '100%' }}
+          style={{
+            width: isFluid
+              ? '100%'
+              : `${Math.round(safeWidth * effectiveScale)}px`,
+            maxWidth: '100%',
+          }}
           className="relative h-5 cursor-crosshair overflow-hidden rounded-t-lg border border-b-0 border-[rgba(148,184,224,0.16)] bg-[#0c111a]/95"
         >
           {ticks.map((px) => {
@@ -317,9 +329,14 @@ export function ViewportRuler({
           })}
 
           <div
-            className="pointer-events-none absolute top-0 right-0 bottom-0 flex items-center bg-gradient-to-l from-[#22d3ee]/15 to-transparent pr-1"
+            className="pointer-events-none absolute top-0 right-0 bottom-0 flex items-center gap-1 bg-gradient-to-l from-[#22d3ee]/15 to-transparent pr-1"
             aria-hidden="true"
           >
+            {effectiveScale < 0.99 && (
+              <span className="rounded border border-[rgba(148,184,224,0.22)] bg-[#090d14]/90 px-1 font-mono text-[8px] font-semibold text-[#94a3b8] tabular-nums">
+                {scalePct}%
+              </span>
+            )}
             <span className="rounded border border-[#22d3ee]/30 bg-[#090d14]/90 px-1 font-mono text-[8px] font-semibold text-[#67e8f9] tabular-nums">
               {safeWidth}
             </span>

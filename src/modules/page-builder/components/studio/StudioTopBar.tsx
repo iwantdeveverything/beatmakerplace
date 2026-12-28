@@ -144,7 +144,7 @@ export function StudioTopBar({
   return (
     <header className="relative z-40 flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[rgba(148,184,224,0.12)] bg-[#0c111a] px-3">
       {/* Left: Back to Admin + Page Selector + Global Parts + New Page */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
         <Link
           href="/admin"
           title="Volver al Panel Admin"
@@ -163,7 +163,7 @@ export function StudioTopBar({
             aria-label="Seleccionar página a editar"
             value={activePage.slug}
             onChange={(e) => onSelectPage(e.target.value)}
-            className="max-w-[170px] cursor-pointer bg-transparent text-xs font-semibold text-[#eef4ff] outline-none sm:max-w-[200px]"
+            className="w-full min-w-0 max-w-[125px] cursor-pointer truncate bg-transparent text-xs font-semibold text-[#eef4ff] outline-none md:max-w-[160px] xl:max-w-[200px]"
           >
             <optgroup label="Páginas de la Tienda" className={STUDIO_OPTION_BG}>
               {systemPages.map((p) => (
@@ -197,12 +197,12 @@ export function StudioTopBar({
           onClick={onNewPage}
           title="Crear nueva landing page"
           aria-label="Crear nueva landing page"
-          className="border-[rgba(148,184,224,0.14)] bg-[#090d14]"
+          className="shrink-0 border-[rgba(148,184,224,0.14)] bg-[#090d14]"
         >
           <FilePlus2 className="h-3.5 w-3.5" />
         </StudioIconButton>
 
-        <div className="hidden items-center gap-0.5 rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] p-0.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-0.5 rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] p-0.5 xl:flex">
           {(
             [
               { slug: 'header' as const, label: 'Header', icon: PanelTop },
@@ -238,7 +238,7 @@ export function StudioTopBar({
       </div>
 
       {/* Center: Viewport Switcher + Zoom + Undo/Redo + History */}
-      <div className="hidden items-center gap-1.5 sm:flex">
+      <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
         <StudioSegmentedControl
           size="xs"
           ariaLabel="Tamaño de pantalla"

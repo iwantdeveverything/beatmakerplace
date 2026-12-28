@@ -45,7 +45,7 @@ export default async function RootLayout({
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full flex flex-col hw-canvas text-[var(--hw-ink)] font-sans selection:bg-cyan-400 selection:text-slate-950">
+      <body className="min-h-full flex flex-col overflow-x-clip hw-canvas text-[var(--hw-ink)] font-sans selection:bg-cyan-400 selection:text-slate-950">
         <AuthProvider>
           <StoreSettingsProvider>
             <CookieConsentProvider>

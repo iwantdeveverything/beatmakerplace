@@ -57,7 +57,6 @@ import { useStorefrontCatalogFilter } from './StorefrontCatalogFilterContext';
 export function BuilderNavbarWidget({
   props,
   isEditor,
-  viewport,
   style,
   className = '',
 }: {
@@ -109,7 +108,9 @@ export function BuilderNavbarWidget({
       : props.radius === 'xl'
         ? 'rounded-xl'
         : props.radius === 'full'
-          ? 'rounded-full'
+          ? mobileMenuOpen
+            ? 'rounded-2xl'
+            : 'rounded-2xl @[768px]/navbar:rounded-full'
           : 'rounded-2xl';
   const blurPx =
     typeof props.blurPx === 'number' && Number.isFinite(props.blurPx)
@@ -195,13 +196,8 @@ export function BuilderNavbarWidget({
   };
 
   const isFloatingLike = variant === 'floating' || variant === 'cyber';
-  const isForcedMobile = viewport === 'mobile';
-  const desktopNavClass = isForcedMobile
-    ? 'hidden'
-    : 'hidden md:flex items-center gap-1';
-  const mobileToggleClass = isForcedMobile
-    ? 'flex'
-    : 'flex md:hidden';
+  const desktopNavClass = 'hidden @[768px]/navbar:flex items-center gap-1';
+  const mobileToggleClass = 'flex @[768px]/navbar:hidden';
 
   const barSurfaceStyle: React.CSSProperties = {
     backdropFilter: blurPx > 0 ? `blur(${blurPx}px) saturate(160%)` : undefined,
@@ -263,7 +259,7 @@ export function BuilderNavbarWidget({
 
   const brandNode = (
     <div className="flex min-w-0 items-center gap-3">
-      {showScrews && <HwScrew angle={28} className="hidden xl:inline-block" />}
+      {showScrews && <HwScrew angle={28} className="hidden @[1280px]/navbar:inline-block" />}
       <Link href="/" onClick={stopIfEditor} className="group flex min-w-0 items-center gap-2.5">
         {safeLogoUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -278,11 +274,11 @@ export function BuilderNavbarWidget({
           </div>
         )}
         <div className="min-w-0 leading-tight">
-          <span className="block truncate text-sm font-black tracking-tight text-[var(--hw-ink)] sm:text-base">
+          <span className="block truncate text-sm font-black tracking-tight text-[var(--hw-ink)] @[640px]/navbar:text-base">
             {brandOverride}
           </span>
           {showTagline && (
-            <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[var(--hw-ink-muted)] xl:inline-flex">
+            <span className="hidden items-center gap-1.5 font-mono text-[11px] text-[var(--hw-ink-muted)] @[1280px]/navbar:inline-flex">
               <HwLed state="ok" size="sm" pulse />
               <span className="max-w-[180px] truncate">{taglineOverride}</span>
             </span>
@@ -315,23 +311,23 @@ export function BuilderNavbarWidget({
 
   const actionsNode = (
     <div className="flex shrink-0 items-center gap-2">
-      {showProfile && !isForcedMobile && (
+      {showProfile && (
         <Link
           href="/perfil"
           onClick={stopIfEditor}
-          className="hw-key flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
+          className="hw-key hidden @[768px]/navbar:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
         >
           {profile ? (
             <>
               <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span className="hidden max-w-[96px] truncate sm:inline">
+              <span className="hidden max-w-[96px] truncate @[640px]/navbar:inline">
                 {profile.displayName}
               </span>
             </>
           ) : (
             <>
               <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span className="hidden sm:inline">Mi Perfil</span>
+              <span className="hidden @[640px]/navbar:inline">Mi Perfil</span>
             </>
           )}
           {favoriteBeatIds.length > 0 && (
@@ -343,15 +339,15 @@ export function BuilderNavbarWidget({
         </Link>
       )}
 
-      {showAdmin && !isForcedMobile && (
+      {showAdmin && (
         <Link
           href="/admin"
           onClick={stopIfEditor}
           aria-label="Admin CMS"
-          className="hw-key flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] sm:px-3"
+          className="hw-key hidden @[768px]/navbar:flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] @[640px]/navbar:px-3"
         >
           <Sliders className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">Admin</span>
+          <span className="hidden @[1024px]/navbar:inline">Admin</span>
         </Link>
       )}
 
@@ -362,10 +358,10 @@ export function BuilderNavbarWidget({
             target="_blank"
             rel="noopener noreferrer"
             onClick={stopIfEditor}
-            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold sm:px-3.5`}
+            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold @[640px]/navbar:px-3.5`}
           >
             <MessageCircle className="h-3.5 w-3.5" />
-            <span className={isForcedMobile ? 'hidden' : 'hidden sm:inline'}>
+            <span className="hidden @[640px]/navbar:inline">
               {ctaLabel}
             </span>
           </a>
@@ -373,9 +369,9 @@ export function BuilderNavbarWidget({
           <Link
             href={finalCtaHref}
             onClick={stopIfEditor}
-            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold sm:px-3.5`}
+            className={`${ctaVariantClass} flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold @[640px]/navbar:px-3.5`}
           >
-            <span className={isForcedMobile ? 'text-[11px]' : ''}>
+            <span className="text-xs">
               {ctaLabel}
             </span>
           </Link>
@@ -399,8 +395,8 @@ export function BuilderNavbarWidget({
 
   return (
     <header
-      className={`relative z-40 w-full ${
-        isFloatingLike ? 'px-3 pt-2.5 pb-1 sm:px-6' : ''
+      className={`@container/navbar relative z-40 w-full ${
+        isFloatingLike ? 'px-3 pt-2.5 pb-1 @[640px]/navbar:px-6' : ''
       } ${className}`.trim()}
     >
       <div className={barSurfaceClass} style={barSurfaceStyle}>
@@ -409,9 +405,9 @@ export function BuilderNavbarWidget({
           style={{ minHeight: `${heightPx}px` }}
           className={`mx-auto flex ${
             isFloatingLike ? 'w-full' : maxWidthClass
-          } items-center gap-3 px-4 sm:px-6 lg:px-8 ${
+          } items-center gap-3 px-4 @[640px]/navbar:px-6 @[1024px]/navbar:px-8 ${
             layout === 'centered'
-              ? 'flex-wrap justify-center py-2 md:flex-nowrap md:justify-between'
+              ? 'flex-wrap justify-center py-2 @[768px]/navbar:flex-nowrap @[768px]/navbar:justify-between'
               : 'justify-between'
           }`}
         >
@@ -431,11 +427,7 @@ export function BuilderNavbarWidget({
 
         {/* Responsive Mobile Menu Drawer */}
         {mobileMenuOpen && (
-          <div
-            className={`border-t border-[var(--hw-bezel)] bg-[#0c111a]/95 px-4 py-3 ${
-              isForcedMobile ? 'block' : 'md:hidden'
-            }`}
-          >
+          <div className="border-t border-[var(--hw-bezel)] bg-[#0c111a]/95 px-4 py-3 @[768px]/navbar:hidden">
             <nav className="flex flex-col gap-1.5" aria-label="Menú móvil">
               {links.map((item, idx) => (
                 <Link

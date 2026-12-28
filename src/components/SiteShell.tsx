@@ -73,7 +73,8 @@ function SiteShellInner({ children }: { children: React.ReactNode }) {
   const publishedFooter = getPublishedPage('footer');
   const headerBehavior = publishedHeader
     ? getHeaderScrollBehavior(
-        publishedHeader.publishedTree ?? publishedHeader.draftTree
+        publishedHeader.publishedTree ?? publishedHeader.draftTree,
+        viewport
       )
     : null;
 

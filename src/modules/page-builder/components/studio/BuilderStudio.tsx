@@ -727,7 +727,7 @@ export function BuilderStudio() {
     setPendingAction({ type: 'create_page', slug: cleanSlug, title: cleanTitle });
   };
 
-  // Called by AdminSecurityConfirmModal ONLY AFTER Turnstile token is verified once
+  // Called by AdminSecurityConfirmModal after user confirms the action
   const executePendingAction = async () => {
     if (!pendingAction) return;
     if (pendingAction.type !== 'create_page' && !effectiveDoc) return;
@@ -1467,7 +1467,7 @@ export function BuilderStudio() {
         </div>
       )}
 
-      {/* Turnstile Security Gate Modal (Reused from /admin) */}
+      {/* Action Confirmation Modal (Reused from /admin) */}
       <AdminSecurityConfirmModal
         open={Boolean(pendingAction)}
         action="admin_page_builder_save"
@@ -1487,10 +1487,10 @@ export function BuilderStudio() {
           pendingAction?.type === 'delete_page'
             ? `Se eliminará permanentemente /p/${effectiveDoc.slug}.`
             : pendingAction?.type === 'create_page'
-              ? `Completa la verificación de seguridad para crear /p/${pendingAction.slug}.`
+              ? `Confirma para crear la nueva página /p/${pendingAction.slug}.`
               : pendingAction?.type === 'reset_template'
                 ? 'Se reemplazará el borrador y la versión publicada por la plantilla original de Analog Synth Lab.'
-                : `Completa la verificación de seguridad para aplicar los cambios en "${effectiveDoc.title}".`
+                : `Confirma para aplicar los cambios en "${effectiveDoc.title}".`
         }
         confirmLabel={
           pendingAction?.type === 'delete_page'

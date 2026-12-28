@@ -3,15 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ShieldCheck, Trash2, X } from 'lucide-react';
 import type { TurnstileAction } from '../../security/domain/turnstile.validation';
-import {
-  TurnstileField,
-  verifyTurnstileOrThrow,
-} from '../../security/components/TurnstileField';
 import { AdminButton } from './ui/AdminPrimitives';
 
 export interface AdminSecurityConfirmModalProps {
   open: boolean;
-  action: TurnstileAction;
+  action?: TurnstileAction;
   title: string;
   description: string;
   confirmLabel?: string;
@@ -24,14 +20,13 @@ export function AdminSecurityConfirmModal(props: AdminSecurityConfirmModalProps)
   if (!props.open) return null;
   return (
     <AdminSecurityConfirmModalInner
-      key={`${props.action}-${props.title}`}
+      key={`${props.action ?? 'confirm'}-${props.title}`}
       {...props}
     />
   );
 }
 
 function AdminSecurityConfirmModalInner({
-  action,
   title,
   description,
   confirmLabel = 'Confirmar y guardar',
@@ -39,8 +34,6 @@ function AdminSecurityConfirmModalInner({
   onCancel,
   onVerified,
 }: AdminSecurityConfirmModalProps) {
-  const [token, setToken] = useState('');
-  const [resetKey, setResetKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +52,6 @@ function AdminSecurityConfirmModalInner({
     setError(null);
     setSubmitting(true);
     try {
-      await verifyTurnstileOrThrow(token, action);
       await onVerified();
     } catch (err) {
       setError(
@@ -67,7 +59,6 @@ function AdminSecurityConfirmModalInner({
           ? err.message
           : 'No se pudo completar la operación. Inténtalo de nuevo.'
       );
-      setResetKey((prev) => prev + 1);
     } finally {
       setSubmitting(false);
     }
@@ -139,12 +130,6 @@ function AdminSecurityConfirmModalInner({
           </div>
         ) : null}
 
-        <TurnstileField
-          action={action}
-          onTokenChange={setToken}
-          resetKey={resetKey}
-        />
-
         <div className="flex items-center justify-end gap-2 border-t border-[rgba(148,184,224,0.1)] pt-4">
           <AdminButton variant="secondary" onClick={onCancel} disabled={submitting}>
             Cancelar
@@ -152,9 +137,9 @@ function AdminSecurityConfirmModalInner({
           <AdminButton
             variant={variant}
             onClick={handleConfirm}
-            disabled={submitting || !token.trim()}
+            disabled={submitting}
           >
-            {submitting ? 'Verificando...' : confirmLabel}
+            {submitting ? 'Procesando...' : confirmLabel}
           </AdminButton>
         </div>
       </div>

@@ -62,6 +62,8 @@ export interface GlobalBottomPlayerViewProps {
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  // Guard against YouTube 24/7 live streams returning huge elapsed durations (e.g. > 24h)
+  if (seconds > 86400) return 'LIVE';
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -859,7 +861,7 @@ export function GlobalBottomPlayerView({
       const activeCount = Math.round((progressPercent / 100) * segments);
       return (
         <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-          <span className="w-9 shrink-0 text-right tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
             {formatTime(currentTime)}
           </span>
           <div className="relative flex h-8 min-w-0 flex-1 items-center rounded-md focus-within:ring-2 focus-within:ring-[var(--player-accent)]">
@@ -897,7 +899,7 @@ export function GlobalBottomPlayerView({
               className="touch-manipulation absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
-          <span className="w-9 shrink-0 text-left tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
             {formatTime(duration)}
           </span>
         </div>
@@ -907,7 +909,7 @@ export function GlobalBottomPlayerView({
     if (config.progressStyle === 'sleek-bar') {
       return (
         <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-          <span className="w-9 shrink-0 text-right tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
             {formatTime(currentTime)}
           </span>
           <div className="relative flex h-8 min-w-0 flex-1 items-center">
@@ -926,7 +928,7 @@ export function GlobalBottomPlayerView({
               }}
             />
           </div>
-          <span className="w-9 shrink-0 text-left tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
             {formatTime(duration)}
           </span>
         </div>
@@ -936,7 +938,7 @@ export function GlobalBottomPlayerView({
     // Default: hw-fader
     return (
       <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-        <span className="w-9 shrink-0 text-right tabular-nums">
+        <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
           {formatTime(currentTime)}
         </span>
         <div className="relative flex h-8 min-w-0 flex-1 items-center">
@@ -952,7 +954,7 @@ export function GlobalBottomPlayerView({
             className="hw-slider w-full"
           />
         </div>
-        <span className="w-9 shrink-0 text-left tabular-nums">
+        <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
           {formatTime(duration)}
         </span>
       </div>

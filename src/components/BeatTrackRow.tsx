@@ -80,12 +80,12 @@ export function BeatTrackRow({
     <div className="@container/track-row w-full">
     <article
       aria-label={`Instrumental ${beat.title}`}
-      className={`hw-rack hw-rack-interactive group grid grid-cols-12 items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-200 @[580px]/track-row:px-4 @[580px]/track-row:py-3 ${
+      className={`hw-rack hw-rack-interactive group flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 transition-all duration-200 @[580px]/track-row:px-4 @[580px]/track-row:py-3 @[700px]/track-row:grid @[700px]/track-row:grid-cols-12 @[700px]/track-row:gap-3 ${
         isActive ? 'border-[rgba(34,211,238,0.55)] shadow-[0_0_24px_-12px_var(--hw-glow)]' : ''
       }`}
     >
       {/* Channel LED + Index + Cover Play Button */}
-      <div className="col-span-8 flex items-center gap-3 @[700px]/track-row:col-span-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 @[580px]/track-row:gap-3 @[700px]/track-row:col-span-4">
         <div className="hidden shrink-0 items-center gap-2 @[580px]/track-row:flex">
           <HwLed
             state={isTrackPlaying ? 'on' : isActive ? 'ok' : 'off'}
@@ -195,7 +195,7 @@ export function BeatTrackRow({
       </div>
 
       {/* Actions */}
-      <div className="col-span-4 flex items-center justify-end gap-2 @[700px]/track-row:col-span-4 @[920px]/track-row:col-span-2">
+      <div className="flex shrink-0 items-center justify-end gap-1.5 @[580px]/track-row:gap-2 @[700px]/track-row:col-span-4 @[920px]/track-row:col-span-2">
         <button
           type="button"
           onClick={handleFavorite}
@@ -221,9 +221,9 @@ export function BeatTrackRow({
             });
             onSelectLicense(beat);
           }}
-          className="hw-key-accent inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold"
+          className="hw-key-accent inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-2 text-xs font-extrabold @[580px]/track-row:px-3"
         >
-          <ShoppingBag className="h-3.5 w-3.5" />
+          <ShoppingBag className="hidden h-3.5 w-3.5 @[580px]/track-row:block" />
           <span className="font-mono">
             {currencySymbol}
             {beat.priceStandard}

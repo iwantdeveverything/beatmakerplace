@@ -1260,20 +1260,20 @@ export function BuilderFooterWidget({
         <div className="hw-rack relative rounded-2xl p-6 @[640px]/footer:p-8">
           <HwScrew angle={18} className="absolute top-3.5 left-3.5 hidden @[640px]/footer:inline-block" />
           <HwScrew angle={124} className="absolute top-3.5 right-3.5 hidden @[640px]/footer:inline-block" />
-          <div className="grid grid-cols-1 gap-8 pt-2 @[768px]/footer:grid-cols-4">
-            <div className="space-y-3 @[768px]/footer:col-span-1">
+          <div className="grid grid-cols-1 gap-8 pt-2 @[768px]/footer:grid-cols-2 @[1024px]/footer:grid-cols-4">
+            <div className="space-y-3 @[1024px]/footer:col-span-1">
               <Link href="/" onClick={stopIfEditor} className="group flex items-center gap-2.5">
-                <div className="hw-key-accent flex h-9 w-9 items-center justify-center rounded-xl">
+                <div className="hw-key-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                   <Disc3 className="h-4 w-4 transition-transform duration-500 group-hover:rotate-180" />
                 </div>
-                <span className="text-base font-black tracking-tight text-[var(--hw-ink)]">
+                <span className="truncate text-base font-black tracking-tight text-[var(--hw-ink)]">
                   {settings.brandName}
                 </span>
               </Link>
               <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
                 {bioOverride}
               </p>
-              <HwScreen className="inline-flex items-center gap-2 whitespace-nowrap px-3 py-2 text-[11px] font-bold">
+              <HwScreen className="inline-flex max-w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-[10px] font-bold @[1280px]/footer:text-[11px]">
                 <HwLed state="ok" size="sm" pulse />
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 <span>{statusText}</span>

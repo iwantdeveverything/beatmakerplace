@@ -356,7 +356,7 @@ export function StudioCanvas({
               style={frameStyle}
               onMouseOver={handleCanvasMouseOver}
               onMouseLeave={handleCanvasMouseLeave}
-              className={`@container/page relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
+              className={`@container/page relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl ring-1 ring-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
                 resizing ? '' : 'transition-[width,transform] duration-200'
               } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
             >

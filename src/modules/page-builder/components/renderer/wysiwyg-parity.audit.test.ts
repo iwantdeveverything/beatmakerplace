@@ -143,6 +143,7 @@ describe('WYSIWYG vs live web container-query parity guardrails', () => {
     const globalsCss = readRepoFile('src/app/globals.css');
 
     expect(studioCanvas).toContain('@container/page');
+    expect(studioCanvas).not.toContain('hw-canvas rounded-b-2xl border border-');
     expect(pageRenderer).toContain('@container/page');
     expect(globalsCss).toContain('@container page (max-width: 639px)');
     expect(globalsCss).not.toContain('@container (max-width: 720px)');

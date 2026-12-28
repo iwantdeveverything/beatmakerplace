@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import type { BuilderNode, ViewportMode } from '../../domain/builder-node.entity';
 import type { BuilderPageKind } from '../../domain/builder-page.entity';
 import { getHeaderScrollBehavior } from '../../domain/default-templates';
 import { collectFontsFromTree } from '../../domain/fonts-catalog';
+import { getNodeAncestorPath, getWidgetMeta } from '../../domain/tree-operations';
 import { GoogleFontsLoader } from '../renderer/GoogleFontsLoader';
 import { StickyHeaderShell } from '../renderer/StickyHeaderShell';
 import { StorefrontCatalogFilterProvider } from '../renderer/StorefrontCatalogFilterContext';
@@ -61,21 +63,48 @@ export function StudioCanvas({
   const isEditingPlayer = activePageSlug === 'player';
   const showGlobalChrome =
     activePageKind !== 'global-part' && editor.previewMode;
-  const fonts = Array.from(
-    new Set([
-      ...collectFontsFromTree(root),
-      ...(showGlobalChrome && headerTree
-        ? collectFontsFromTree(headerTree)
-        : []),
-      ...(showGlobalChrome && footerTree
-        ? collectFontsFromTree(footerTree)
-        : []),
-    ])
+  const fonts = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...collectFontsFromTree(root),
+          ...(showGlobalChrome && headerTree
+            ? collectFontsFromTree(headerTree)
+            : []),
+          ...(showGlobalChrome && footerTree
+            ? collectFontsFromTree(footerTree)
+            : []),
+        ])
+      ),
+    [root, showGlobalChrome, headerTree, footerTree]
   );
+
+  const breadcrumbPath = useMemo(() => {
+    if (editor.previewMode || !editor.selectedNodeId) return [];
+    return getNodeAncestorPath(root, editor.selectedNodeId);
+  }, [root, editor.selectedNodeId, editor.previewMode]);
+
   const outerScrollRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const breadcrumbNavRef = useRef<HTMLElement | null>(null);
+  const hoveredElRef = useRef<HTMLElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
   const [resizing, setResizing] = useState(false);
+
+  // Auto-scroll breadcrumb bar so the active (rightmost) crumb stays visible
+  useEffect(() => {
+    const nav = breadcrumbNavRef.current;
+    if (!nav) return;
+    nav.scrollLeft = nav.scrollWidth;
+  }, [editor.selectedNodeId, breadcrumbPath.length]);
+
+  // Clean up stale hover attribute when switching to preview mode
+  useEffect(() => {
+    if (editor.previewMode && hoveredElRef.current) {
+      hoveredElRef.current.removeAttribute('data-pb-hovered');
+      hoveredElRef.current = null;
+    }
+  }, [editor.previewMode]);
 
   useEffect(() => {
     const el = frameRef.current;
@@ -88,6 +117,30 @@ export function StudioCanvas({
     observer.observe(el);
     return () => observer.disconnect();
   }, [viewport, zoom, viewportWidth]);
+
+  const handleCanvasMouseOver = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (editor.previewMode) return;
+    const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+      '[data-pb-node-id]'
+    );
+    if (hoveredElRef.current === target) return;
+    if (hoveredElRef.current) {
+      hoveredElRef.current.removeAttribute('data-pb-hovered');
+    }
+    if (target) {
+      target.setAttribute('data-pb-hovered', 'true');
+      hoveredElRef.current = target;
+    } else {
+      hoveredElRef.current = null;
+    }
+  };
+
+  const handleCanvasMouseLeave = () => {
+    if (hoveredElRef.current) {
+      hoveredElRef.current.removeAttribute('data-pb-hovered');
+      hoveredElRef.current = null;
+    }
+  };
 
   const isFluid = viewportWidth === null;
   const isScaled =
@@ -219,12 +272,8 @@ export function StudioCanvas({
   const activeScrollRef = viewportHeight !== null ? frameRef : outerScrollRef;
 
   return (
-    <div
-      ref={outerScrollRef}
-      onClick={() => editor.onSelect(root.id)}
-      className="min-w-0 flex-1 overflow-auto bg-[radial-gradient(circle_at_top,#131b29_0%,#06090f_70%)] p-3 sm:p-5"
-    >
-      <GoogleFontsLoader families={fonts} />
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden studio-canvas-backdrop">
+      <GoogleFontsLoader families={fonts} preloadAll />
 
       <ViewportRuler
         viewport={viewport}
@@ -237,94 +286,84 @@ export function StudioCanvas({
         onToggleBoxOverlay={onToggleBoxOverlay}
       />
 
-      <div className="flex w-full justify-center pb-12">
-        <div
-          ref={frameRef}
-          style={frameStyle}
-          className={`relative min-h-[calc(100vh-190px)] shrink-0 hw-canvas rounded-b-2xl border border-[var(--hw-bezel)] shadow-[0_24px_70px_rgba(0,0,0,0.8)] overflow-x-clip ${
-            resizing ? '' : 'transition-[width,max-width,transform] duration-200'
-          } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
-        >
-          {/* Floating live dimensions tooltip while dragging */}
-          {resizing && (
-            <div className="pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-cyan-400/70 bg-[#071924]/95 px-3 py-1.5 font-mono text-xs font-black text-[var(--hw-accent)] shadow-2xl">
-              {activeWidth}px × {viewportHeight !== null ? `${viewportHeight}px` : 'Auto'} · {vpLabel}
+      <div
+        ref={outerScrollRef}
+        onClick={() => editor.onSelect(root.id)}
+        className="min-h-0 flex-1 overflow-auto px-3 pb-6 sm:px-5"
+      >
+        <div className="flex w-full justify-center pb-8">
+          <div
+            ref={frameRef}
+            style={frameStyle}
+            onMouseOver={handleCanvasMouseOver}
+            onMouseLeave={handleCanvasMouseLeave}
+            className={`@container relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
+              resizing ? '' : 'transition-[width,max-width,transform] duration-200'
+            } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
+          >
+            {/* Floating live dimensions tooltip while dragging */}
+            {resizing && (
+              <div className="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[#22d3ee]/50 bg-[#0e141f]/95 px-3 py-1 font-mono text-xs font-semibold text-[#67e8f9] shadow-2xl">
+                {activeWidth}px × {viewportHeight !== null ? `${viewportHeight}px` : 'Auto'} · {vpLabel}
+              </div>
+            )}
+
+            {/* Left viewport resize grip */}
+            <div
+              onPointerDown={(e) => startResize(e, 'left')}
+              onDoubleClick={() => onViewportWidthChange(null)}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Redimensionar ancho del viewport desde la izquierda"
+              title="Arrastra para redimensionar · Doble clic para 100%"
+              className={`group absolute top-0 bottom-4 left-0 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
+                resizing ? 'bg-[#22d3ee]/20' : 'hover:bg-[#22d3ee]/12'
+              }`}
+            >
+              <span className="h-12 w-1 rounded-full bg-slate-500/40 transition-colors group-hover:bg-[#22d3ee]" />
             </div>
-          )}
 
-          {/* Left viewport resize grip */}
-          <div
-            onPointerDown={(e) => startResize(e, 'left')}
-            onDoubleClick={() => onViewportWidthChange(null)}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Redimensionar ancho del viewport desde la izquierda"
-            title="Arrastra para redimensionar · Doble clic para 100%"
-            className={`group absolute top-0 bottom-4 left-0 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
-              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
-            }`}
-          >
-            <span className="h-12 w-1 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
-          </div>
+            {/* Right viewport resize grip */}
+            <div
+              onPointerDown={(e) => startResize(e, 'right')}
+              onDoubleClick={() => onViewportWidthChange(null)}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Redimensionar ancho del viewport desde la derecha"
+              title="Arrastra para redimensionar · Doble clic para 100%"
+              className={`group absolute top-0 right-0 bottom-4 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
+                resizing ? 'bg-[#22d3ee]/20' : 'hover:bg-[#22d3ee]/12'
+              }`}
+            >
+              <span className="h-12 w-1 rounded-full bg-slate-500/40 transition-colors group-hover:bg-[#22d3ee]" />
+            </div>
 
-          {/* Right viewport resize grip */}
-          <div
-            onPointerDown={(e) => startResize(e, 'right')}
-            onDoubleClick={() => onViewportWidthChange(null)}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Redimensionar ancho del viewport desde la derecha"
-            title="Arrastra para redimensionar · Doble clic para 100%"
-            className={`group absolute top-0 right-0 bottom-4 z-40 flex w-2.5 cursor-ew-resize touch-none items-center justify-center transition-colors ${
-              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
-            }`}
-          >
-            <span className="h-12 w-1 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
-          </div>
+            {/* Bottom viewport height resize grip */}
+            <div
+              onPointerDown={(e) => startResize(e, 'bottom')}
+              onDoubleClick={() => onViewportHeightChange(null)}
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label="Redimensionar alto del viewport"
+              title="Arrastra para cambiar alto · Doble clic para Auto"
+              className={`group absolute right-4 bottom-0 left-4 z-40 flex h-2.5 cursor-ns-resize touch-none items-center justify-center transition-colors ${
+                resizing ? 'bg-[#22d3ee]/20' : 'hover:bg-[#22d3ee]/12'
+              }`}
+            >
+              <span className="h-1 w-14 rounded-full bg-slate-500/40 transition-colors group-hover:bg-[#22d3ee]" />
+            </div>
 
-          {/* Bottom viewport height resize grip */}
-          <div
-            onPointerDown={(e) => startResize(e, 'bottom')}
-            onDoubleClick={() => onViewportHeightChange(null)}
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label="Redimensionar alto del viewport"
-            title="Arrastra para cambiar alto · Doble clic para Auto"
-            className={`group absolute right-4 bottom-0 left-4 z-40 flex h-2.5 cursor-ns-resize touch-none items-center justify-center transition-colors ${
-              resizing ? 'bg-cyan-400/20' : 'hover:bg-cyan-400/15'
-            }`}
-          >
-            <span className="h-1 w-14 rounded-full bg-slate-500/45 transition group-hover:bg-cyan-400" />
-          </div>
+            {/* Bottom-right corner resize grip */}
+            <div
+              onPointerDown={(e) => startResize(e, 'corner')}
+              title="Redimensionar ancho y alto del viewport"
+              aria-label="Redimensionar esquina del viewport"
+              className="absolute right-0 bottom-0 z-50 h-4 w-4 cursor-nwse-resize touch-none rounded-br-2xl bg-[linear-gradient(135deg,transparent_48%,rgba(148,184,224,0.45)_50%,transparent_54%,transparent_72%,rgba(34,211,238,0.8)_74%)]"
+            />
 
-          {/* Bottom-right corner resize grip */}
-          <div
-            onPointerDown={(e) => startResize(e, 'corner')}
-            title="Redimensionar ancho y alto del viewport"
-            aria-label="Redimensionar esquina del viewport"
-            className="absolute right-0 bottom-0 z-50 h-4 w-4 cursor-nwse-resize touch-none rounded-br-2xl bg-[linear-gradient(135deg,transparent_45%,rgba(34,211,238,0.65)_46%,rgba(34,211,238,0.65)_60%,transparent_61%,transparent_75%,rgba(34,211,238,0.85)_76%)]"
-          />
-
-          <div className={showGlobalChrome && footerTree ? '' : 'pb-12'}>
-            <StorefrontCatalogFilterProvider>
-              {/* Global Header preview on normal pages (only in Preview mode) */}
-              {showGlobalChrome && headerTree && (
-                <StickyHeaderShell
-                  positionMode={headerBehavior.positionMode}
-                  hideOnScroll={headerBehavior.hideOnScroll}
-                  heightPx={headerBehavior.heightPx}
-                  scrollContainerRef={activeScrollRef}
-                  zIndexClass="z-30"
-                >
-                  <div className="pointer-events-none">
-                    <BuilderNodeRenderer node={headerTree} viewport={viewport} />
-                  </div>
-                </StickyHeaderShell>
-              )}
-
-              {/* Editable Page / Global Part */}
-              {isEditingHeader ? (
-                <>
+            <div className={showGlobalChrome && footerTree ? '' : 'pb-12'}>
+              <StorefrontCatalogFilterProvider>
+                {showGlobalChrome && headerTree && (
                   <StickyHeaderShell
                     positionMode={headerBehavior.positionMode}
                     hideOnScroll={headerBehavior.hideOnScroll}
@@ -332,82 +371,128 @@ export function StudioCanvas({
                     scrollContainerRef={activeScrollRef}
                     zIndexClass="z-30"
                   >
-                    <BuilderNodeRenderer
-                      node={root}
-                      viewport={viewport}
-                      editor={editor}
-                    />
+                    <div className="pointer-events-none">
+                      <BuilderNodeRenderer node={headerTree} viewport={viewport} />
+                    </div>
                   </StickyHeaderShell>
-                  {homePreviewTree && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none relative select-none opacity-80"
+                )}
+
+                {isEditingHeader ? (
+                  <>
+                    <StickyHeaderShell
+                      positionMode={headerBehavior.positionMode}
+                      hideOnScroll={headerBehavior.hideOnScroll}
+                      heightPx={headerBehavior.heightPx}
+                      scrollContainerRef={activeScrollRef}
+                      zIndexClass="z-30"
                     >
-                      <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2">
-                        <span className="whitespace-nowrap rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)] shadow">
-                          Vista previa (haz scroll para probar Sticky / Auto-ocultar / Frosted)
-                        </span>
-                      </div>
                       <BuilderNodeRenderer
-                        node={homePreviewTree}
+                        node={root}
                         viewport={viewport}
+                        editor={editor}
+                      />
+                    </StickyHeaderShell>
+                    {homePreviewTree && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none relative select-none opacity-80"
+                      >
+                        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2">
+                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                            Vista previa (haz scroll para probar Sticky / Auto-ocultar / Frosted)
+                          </span>
+                        </div>
+                        <BuilderNodeRenderer
+                          node={homePreviewTree}
+                          viewport={viewport}
+                        />
+                      </div>
+                    )}
+                  </>
+                ) : isEditingPlayer ? (
+                  <div className="relative flex min-h-[600px] w-full flex-col">
+                    {homePreviewTree && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none relative flex-1 select-none opacity-85"
+                      >
+                        <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
+                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                            Fondo de tienda en vivo (prueba Frosted Glass, Cápsula y Cover Dinámico)
+                          </span>
+                        </div>
+                        <BuilderNodeRenderer
+                          node={homePreviewTree}
+                          viewport={viewport}
+                        />
+                      </div>
+                    )}
+                    <div className="sticky bottom-0 z-30 mt-auto w-full pt-8">
+                      <BuilderNodeRenderer
+                        node={root}
+                        viewport={viewport}
+                        editor={editor}
                       />
                     </div>
-                  )}
-                </>
-              ) : isEditingPlayer ? (
-                <div className="relative flex min-h-[600px] w-full flex-col">
-                  {homePreviewTree && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none relative flex-1 select-none opacity-85"
-                    >
-                      <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
-                        <span className="whitespace-nowrap rounded-full border border-[var(--hw-bezel)] bg-[#071924]/90 px-3 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ink-muted)] shadow">
-                          Fondo de tienda en vivo (prueba Frosted Glass, Cápsula y Cover Dinámico)
-                        </span>
-                      </div>
-                      <BuilderNodeRenderer
-                        node={homePreviewTree}
-                        viewport={viewport}
-                      />
-                    </div>
-                  )}
-                  <div className="sticky bottom-0 z-30 mt-auto w-full pt-8">
+                  </div>
+                ) : (
+                  <div className={isEditingFooter ? 'pt-7 w-full' : 'w-full'}>
                     <BuilderNodeRenderer
                       node={root}
                       viewport={viewport}
                       editor={editor}
                     />
                   </div>
-                </div>
-              ) : (
-                <div className={isEditingFooter ? 'pt-7 w-full' : 'w-full'}>
-                  <BuilderNodeRenderer
-                    node={root}
-                    viewport={viewport}
-                    editor={editor}
-                  />
-                </div>
-              )}
+                )}
 
-              {/* Global Footer preview on normal pages (only in Preview mode) */}
-              {showGlobalChrome && footerTree && (
-                <div className="pointer-events-none">
-                  <BuilderNodeRenderer node={footerTree} viewport={viewport} />
-                </div>
-              )}
+                {showGlobalChrome && footerTree && (
+                  <div className="pointer-events-none">
+                    <BuilderNodeRenderer node={footerTree} viewport={viewport} />
+                  </div>
+                )}
 
-              {/* Global Player preview on normal pages (only in Preview mode) */}
-              {showGlobalChrome && playerTree && (
-                <div className="sticky bottom-0 z-30 w-full pt-4">
-                  <BuilderNodeRenderer node={playerTree} viewport={viewport} />
-                </div>
-              )}
-            </StorefrontCatalogFilterProvider>
+                {showGlobalChrome && playerTree && (
+                  <div className="sticky bottom-0 z-30 w-full pt-4">
+                    <BuilderNodeRenderer node={playerTree} viewport={viewport} />
+                  </div>
+                )}
+              </StorefrontCatalogFilterProvider>
+            </div>
           </div>
         </div>
       </div>
+
+      {/* Sleek Bottom Canvas Breadcrumb Bar */}
+      {breadcrumbPath.length > 0 ? (
+        <nav
+          ref={breadcrumbNavRef}
+          aria-label="Ruta del elemento seleccionado"
+          className="flex h-8 shrink-0 items-center gap-1 overflow-x-auto border-t border-[rgba(148,184,224,0.12)] bg-[#0c111a] px-3 text-[11px]"
+        >
+          {breadcrumbPath.map((item, idx) => {
+            const isLast = idx === breadcrumbPath.length - 1;
+            const label = item.name || getWidgetMeta(item.type).label;
+            return (
+              <React.Fragment key={item.id}>
+                {idx > 0 ? (
+                  <ChevronRight className="h-3 w-3 shrink-0 text-[#475569]" />
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => editor.onSelect(item.id)}
+                  className={`shrink-0 cursor-pointer rounded px-1.5 py-0.5 transition-colors ${
+                    isLast
+                      ? 'bg-[#22d3ee]/12 font-medium text-[#67e8f9]'
+                      : 'text-[#8ea1bd] hover:bg-[#131b29] hover:text-[#eef4ff]'
+                  }`}
+                >
+                  {label}
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
+      ) : null}
     </div>
   );
 }

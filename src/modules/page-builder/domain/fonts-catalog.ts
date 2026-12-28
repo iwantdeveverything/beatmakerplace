@@ -132,6 +132,10 @@ const FONT_MAP = new Map<string, FontCatalogEntry>(
   FONTS_CATALOG.map((entry) => [entry.family, entry])
 );
 
+export const ALL_EXTERNAL_FONT_FAMILIES: string[] = FONTS_CATALOG.filter(
+  (entry) => !entry.isSystemLoaded
+).map((entry) => entry.family);
+
 export function getFontEntry(family: string | undefined): FontCatalogEntry | undefined {
   if (!family) return undefined;
   return FONT_MAP.get(family);
@@ -172,6 +176,20 @@ export function collectFontsFromTree(root: BuilderNode): string[] {
 
   walk(root);
   return Array.from(fonts).sort();
+}
+
+/**
+ * Builds a Google Fonts CSS2 stylesheet URL for a single font family.
+ * Returns null if the family is unknown or already system-loaded.
+ */
+export function buildSingleGoogleFontUrl(family: string): string | null {
+  const entry = FONT_MAP.get(family);
+  if (!entry || entry.isSystemLoaded) return null;
+  const encodedFamily = entry.family.replace(/\s+/g, '+');
+  const weightList = Array.from(new Set(entry.weights))
+    .sort((a, b) => a - b)
+    .join(';');
+  return `https://fonts.googleapis.com/css2?family=${encodedFamily}:wght@${weightList}&display=swap`;
 }
 
 /**

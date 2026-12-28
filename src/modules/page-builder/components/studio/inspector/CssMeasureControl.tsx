@@ -10,6 +10,7 @@ import {
   stepCssMeasure,
   switchCssMeasureUnit,
 } from '../../../domain/css-units';
+import { STUDIO_OPTION_BG } from '../StudioUiPrimitives';
 
 interface CssMeasureControlProps {
   label?: string;
@@ -26,6 +27,8 @@ interface CssMeasureControlProps {
   onBlurLayer?: () => void;
 }
 
+const LIVE_COMPLETE_MEASURE_RE = /^-?\d+(?:\.\d+)?\s*(px|rem|em|%|vw|vh)?$/i;
+
 export function CssMeasureControl({
   label,
   value,
@@ -41,6 +44,7 @@ export function CssMeasureControl({
   onBlurLayer,
 }: CssMeasureControlProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const preFocusValueRef = useRef<string | undefined>(value);
   const [draft, setDraft] = useState<string | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
 
@@ -74,15 +78,48 @@ export function CssMeasureControl({
       if (allowAuto) onChange('auto');
       return;
     }
-    const nextParsed = parseCssMeasure(trimmed, activeUnit === 'auto' ? safeDefaultUnit : activeUnit);
+    const nextParsed = parseCssMeasure(
+      trimmed,
+      activeUnit === 'auto' ? safeDefaultUnit : activeUnit
+    );
     if (nextParsed.value !== null) {
-      const clamped = !allowNegative && nextParsed.value < 0 ? 0 : nextParsed.value;
+      const clamped =
+        !allowNegative && nextParsed.value < 0 ? 0 : nextParsed.value;
       const unitToUse =
         nextParsed.unit === 'auto' ? safeDefaultUnit : nextParsed.unit;
       onChange(formatCssMeasure(clamped, unitToUse));
       return;
     }
     onChange(trimmed);
+  };
+
+  const handleLiveChange = (rawText: string) => {
+    setDraft(rawText);
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      onChange(undefined);
+      return;
+    }
+    if (trimmed.toLowerCase() === 'auto') {
+      if (allowAuto) onChange('auto');
+      return;
+    }
+    if (LIVE_COMPLETE_MEASURE_RE.test(trimmed)) {
+      const nextParsed = parseCssMeasure(
+        trimmed,
+        activeUnit === 'auto' ? safeDefaultUnit : activeUnit
+      );
+      if (nextParsed.value !== null) {
+        const clamped =
+          !allowNegative && nextParsed.value < 0 ? 0 : nextParsed.value;
+        const unitToUse =
+          nextParsed.unit === 'auto' ? safeDefaultUnit : nextParsed.unit;
+        const formatted = formatCssMeasure(clamped, unitToUse);
+        if (formatted !== value) {
+          onChange(formatted);
+        }
+      }
+    }
   };
 
   const applyStep = (
@@ -111,6 +148,7 @@ export function CssMeasureControl({
       }
       inputRef.current?.blur();
     } else if (e.key === 'Escape') {
+      onChange(preFocusValueRef.current);
       setDraft(null);
       inputRef.current?.blur();
     }
@@ -140,7 +178,7 @@ export function CssMeasureControl({
         moved = true;
         setScrubbing(true);
       }
-      const dy = startY - ev.clientY; // drag UP increases value
+      const dy = startY - ev.clientY;
       const stepPx = ev.altKey ? 6 : 3;
       const steps = Math.trunc(dy / stepPx);
       if (steps === lastSteps) return;
@@ -185,10 +223,10 @@ export function CssMeasureControl({
       <div
         onMouseEnter={onFocusLayer}
         onMouseLeave={onBlurLayer}
-        className={`group/cell inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 transition ${
+        className={`group/cell inline-flex items-center gap-0.5 rounded-md border px-1 py-0.5 transition-colors ${
           scrubbing
-            ? 'border-[var(--hw-accent)] bg-cyan-500/20 shadow-[0_0_10px_rgba(34,211,238,0.4)]'
-            : 'border-transparent hover:border-[var(--hw-accent)]/60 hover:bg-[#080d16]/85 focus-within:border-[var(--hw-accent)] focus-within:bg-[#080d16]/95'
+            ? 'border-[#22d3ee] bg-[#22d3ee]/15'
+            : 'border-transparent hover:border-[rgba(148,184,224,0.3)] hover:bg-[#090d14]/85 focus-within:border-[#22d3ee] focus-within:bg-[#090d14]'
         } ${className}`.trim()}
       >
         <button
@@ -197,7 +235,7 @@ export function CssMeasureControl({
           onClick={() => applyStep(-1)}
           title="Restar"
           aria-label={`Restar ${label || 'medida'}`}
-          className="hidden h-3.5 w-3 items-center justify-center rounded text-[9px] text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)] group-hover/cell:flex group-focus-within/cell:flex"
+          className="hidden h-3.5 w-3 cursor-pointer items-center justify-center rounded text-[9px] text-[#8ea1bd] hover:text-[#67e8f9] group-hover/cell:flex group-focus-within/cell:flex"
         >
           −
         </button>
@@ -214,18 +252,16 @@ export function CssMeasureControl({
             aria-label={label || 'Medida CSS'}
             value={draft !== null ? draft : displayNumeric}
             onPointerDown={(e) => {
-              // If already focused, let user place caret normally; otherwise allow drag scrub or click-to-focus.
               if (document.activeElement === e.currentTarget) {
                 e.stopPropagation();
               }
             }}
             onFocus={() => {
+              preFocusValueRef.current = value;
               setDraft(displayNumeric);
               onFocusLayer?.();
             }}
-            onChange={(e) => {
-              setDraft(e.target.value);
-            }}
+            onChange={(e) => handleLiveChange(e.target.value)}
             onBlur={() => {
               if (draft !== null) {
                 commitRawText(draft);
@@ -235,7 +271,7 @@ export function CssMeasureControl({
             }}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            className="w-8 cursor-ns-resize bg-transparent text-center font-mono text-[10px] font-bold text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none focus:cursor-text"
+            className="w-8 cursor-ns-resize bg-transparent text-center font-mono text-[10px] font-medium text-[#eef4ff] placeholder-[#5e7491] outline-none focus:cursor-text"
           />
         </div>
 
@@ -245,7 +281,7 @@ export function CssMeasureControl({
             tabIndex={-1}
             onClick={handleCycleUnit}
             title={`Cambiar unidad (${activeUnit})`}
-            className="rounded px-0.5 font-mono text-[8px] font-bold text-[var(--hw-ink-muted)] hover:bg-white/10 hover:text-[var(--hw-accent)]"
+            className="cursor-pointer rounded px-0.5 font-mono text-[8px] font-medium text-[#7c90ad] hover:bg-[#131b29] hover:text-[#67e8f9]"
           >
             {activeUnit}
           </button>
@@ -257,7 +293,7 @@ export function CssMeasureControl({
           onClick={() => applyStep(1)}
           title="Sumar"
           aria-label={`Sumar ${label || 'medida'}`}
-          className="hidden h-3.5 w-3 items-center justify-center rounded text-[9px] text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)] group-hover/cell:flex group-focus-within/cell:flex"
+          className="hidden h-3.5 w-3 cursor-pointer items-center justify-center rounded text-[9px] text-[#8ea1bd] hover:text-[#67e8f9] group-hover/cell:flex group-focus-within/cell:flex"
         >
           +
         </button>
@@ -271,24 +307,22 @@ export function CssMeasureControl({
         <div
           onPointerDown={handleScrubStart}
           title="Arrastra arriba/abajo para ajustar (Shift ×10, Alt fino)"
-          className={`hw-label-silk mb-1 flex cursor-ns-resize touch-none select-none items-center justify-between text-[9px] font-bold ${
-            scrubbing ? 'text-[var(--hw-accent)]' : 'text-[var(--hw-ink-muted)]'
+          className={`mb-1 flex cursor-ns-resize touch-none items-center justify-between text-[11px] font-medium select-none ${
+            scrubbing ? 'text-[#67e8f9]' : 'text-[#94a3b8]'
           }`}
         >
           <span>{label}</span>
           {scrubbing && (
-            <span className="font-mono text-[8px] text-[var(--hw-accent)]">
-              ↕
-            </span>
+            <span className="font-mono text-[9px] text-[#67e8f9]">↕</span>
           )}
         </div>
       )}
 
       <div
-        className={`hw-well flex items-center overflow-hidden rounded-lg border transition ${
+        className={`flex items-center overflow-hidden rounded-lg border bg-[#090d14] transition-colors ${
           scrubbing
-            ? 'border-[var(--hw-accent)] shadow-[0_0_12px_-4px_rgba(34,211,238,0.5)]'
-            : 'border-[var(--hw-bezel)] focus-within:border-[var(--hw-accent)]'
+            ? 'border-[#22d3ee] ring-2 ring-[rgba(34,211,238,0.18)]'
+            : 'border-[rgba(148,184,224,0.16)] hover:border-[rgba(148,184,224,0.28)] focus-within:border-[#22d3ee] focus-within:ring-2 focus-within:ring-[rgba(34,211,238,0.16)]'
         }`}
       >
         <button
@@ -296,7 +330,7 @@ export function CssMeasureControl({
           onClick={(e) => applyStep(-1, e.shiftKey ? 'coarse' : 'normal')}
           title="Restar (Shift ×10)"
           aria-label={`Restar ${label || 'medida'}`}
-          className="flex h-7 w-5 shrink-0 items-center justify-center text-[var(--hw-ink-muted)] hover:bg-white/5 hover:text-[var(--hw-accent)]"
+          className="flex h-7 w-5 shrink-0 cursor-pointer items-center justify-center text-[#7c90ad] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
         >
           <Minus className="h-2.5 w-2.5" />
         </button>
@@ -308,10 +342,11 @@ export function CssMeasureControl({
           aria-label={label || 'Valor CSS'}
           value={draft !== null ? draft : displayNumeric}
           onFocus={() => {
+            preFocusValueRef.current = value;
             setDraft(displayNumeric);
             onFocusLayer?.();
           }}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => handleLiveChange(e.target.value)}
           onBlur={() => {
             if (draft !== null) {
               commitRawText(draft);
@@ -321,7 +356,7 @@ export function CssMeasureControl({
           }}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="min-w-0 flex-1 bg-transparent px-1 py-1 text-center font-mono text-[11px] font-bold text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/55 outline-none"
+          className="min-w-0 flex-1 bg-transparent px-1 py-1 text-center font-mono text-[11px] font-medium text-[#eef4ff] placeholder-[#5e7491] outline-none tabular-nums"
         />
 
         <button
@@ -329,7 +364,7 @@ export function CssMeasureControl({
           onClick={(e) => applyStep(1, e.shiftKey ? 'coarse' : 'normal')}
           title="Sumar (Shift ×10)"
           aria-label={`Sumar ${label || 'medida'}`}
-          className="flex h-7 w-5 shrink-0 items-center justify-center text-[var(--hw-ink-muted)] hover:bg-white/5 hover:text-[var(--hw-accent)]"
+          className="flex h-7 w-5 shrink-0 cursor-pointer items-center justify-center text-[#7c90ad] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
         >
           <Plus className="h-2.5 w-2.5" />
         </button>
@@ -346,10 +381,10 @@ export function CssMeasureControl({
               )
             )
           }
-          className="h-7 shrink-0 border-l border-[var(--hw-bezel)] bg-[#0b1019] px-1 font-mono text-[9px] font-bold text-[var(--hw-accent)] outline-none"
+          className="h-7 shrink-0 cursor-pointer border-l border-[rgba(148,184,224,0.14)] bg-[#0c111a] px-1 font-mono text-[10px] font-medium text-[#67e8f9] outline-none"
         >
           {units.map((u) => (
-            <option key={u} value={u} className="bg-[var(--hw-chassis-deep)]">
+            <option key={u} value={u} className={STUDIO_OPTION_BG}>
               {u}
             </option>
           ))}

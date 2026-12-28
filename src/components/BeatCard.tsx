@@ -135,15 +135,19 @@ export function BeatCard({
 
             {/* Featured Badge */}
             {beat.isFeatured && (
-              <div className="absolute left-2 top-2 z-10 flex items-center gap-1 rounded-md border border-cyan-300/50 bg-[#041820]/85 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-cyan-300 backdrop-blur-sm shadow-[0_0_12px_rgba(34,211,238,0.25)]">
-                <Sparkles className="h-3 w-3" />
+              <div className="absolute left-2 top-2 z-10 flex items-center gap-1 whitespace-nowrap rounded-md border border-cyan-300/50 bg-[#041820]/85 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-cyan-300 backdrop-blur-sm shadow-[0_0_12px_rgba(34,211,238,0.25)]">
+                <Sparkles className="h-3 w-3 shrink-0" />
                 <span>Destacado</span>
               </div>
             )}
 
             {/* Genre Badge & Favorite Hardware Pad */}
-            <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
-              <span className="rounded-md border border-white/15 bg-[#05080f]/80 px-2 py-0.5 text-[11px] font-bold text-[var(--hw-ink)] backdrop-blur-sm">
+            <div
+              className={`absolute right-2 top-2 z-10 flex items-center justify-end gap-1.5 ${
+                beat.isFeatured ? 'max-w-[49%]' : 'max-w-[calc(100%-16px)]'
+              }`}
+            >
+              <span className="min-w-0 truncate whitespace-nowrap rounded-md border border-white/15 bg-[#05080f]/80 px-1.5 py-0.5 text-[11px] font-bold text-[var(--hw-ink)] backdrop-blur-sm">
                 {beat.genre}
               </span>
               <button
@@ -162,7 +166,7 @@ export function BeatCard({
                     ? 'Quitar de mis favoritos'
                     : 'Guardar en mis favoritos'
                 }
-                className={`flex h-7 w-7 items-center justify-center rounded-lg border backdrop-blur-sm transition-transform active:scale-90 cursor-pointer ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border backdrop-blur-sm transition-transform active:scale-90 cursor-pointer ${
                   isFavorite
                     ? 'border-rose-400/75 bg-rose-500/30 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
                     : 'border-white/15 bg-[#05080f]/75 text-slate-300 hover:border-rose-400/55 hover:text-rose-300'

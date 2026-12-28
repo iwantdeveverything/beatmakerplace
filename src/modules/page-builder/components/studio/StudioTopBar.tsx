@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   FilePlus2,
   History,
   Monitor,
+  MoreHorizontal,
   PanelBottom,
   PanelLeft,
   PanelRight,
@@ -30,19 +31,20 @@ import {
   BuilderPageDocument,
   getPageLiveHref,
 } from '../../domain/builder-page.entity';
-import type {
-  ResponsiveEditScope,
-  ViewportMode,
-} from '../../domain/builder-node.entity';
+import type { ViewportMode } from '../../domain/builder-node.entity';
+import { AdminButton } from '../../../admin/components/ui/AdminPrimitives';
+import {
+  STUDIO_OPTION_BG,
+  StudioIconButton,
+  StudioSegmentedControl,
+} from './StudioUiPrimitives';
 import type { CanvasZoom, PanelMode } from './panel-layout';
-import { HwLed } from '../../../../components/hardware';
 
 interface StudioTopBarProps {
   pages: BuilderPageDocument[];
   activePage: BuilderPageDocument;
   dirty: boolean;
   viewport: ViewportMode;
-  editScope: ResponsiveEditScope;
   canvasZoom: CanvasZoom;
   leftMode: PanelMode;
   rightMode: PanelMode;
@@ -56,7 +58,6 @@ interface StudioTopBarProps {
   onNewPage: () => void;
   onDeletePage: () => void;
   onViewportChange: (v: ViewportMode) => void;
-  onEditScopeChange: (scope: ResponsiveEditScope) => void;
   onCanvasZoomChange: (zoom: CanvasZoom) => void;
   onToggleLeftPanel: () => void;
   onToggleRightPanel: () => void;
@@ -76,7 +77,6 @@ export function StudioTopBar({
   activePage,
   dirty,
   viewport,
-  editScope,
   canvasZoom,
   leftMode,
   rightMode,
@@ -90,7 +90,6 @@ export function StudioTopBar({
   onNewPage,
   onDeletePage,
   onViewportChange,
-  onEditScopeChange,
   onCanvasZoomChange,
   onToggleLeftPanel,
   onToggleRightPanel,
@@ -104,422 +103,389 @@ export function StudioTopBar({
   onSaveDraft,
   onPublish,
 }: StudioTopBarProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+
   const systemPages = pages.filter((p) => p.kind === 'system');
   const globalParts = pages.filter((p) => p.kind === 'global-part');
   const customPages = pages.filter((p) => p.kind === 'custom');
   const liveHref = getPageLiveHref(activePage);
   const bothFloating = leftMode === 'floating' && rightMode === 'floating';
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onOutside = (event: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(event.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [moreOpen]);
+
+  const statusDotClass = dirty
+    ? 'bg-amber-400'
+    : activePage.status === 'published'
+      ? 'bg-teal-400'
+      : 'bg-[#64748b]';
+  const statusDotTitle = dirty
+    ? 'Cambios sin guardar'
+    : activePage.status === 'published'
+      ? 'Publicada'
+      : 'Borrador';
+
   return (
-    <header className="relative z-40 shrink-0 border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#1a2230_0%,#0f1520_100%)] shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
-      <div className="hw-trim h-0.5 w-full" aria-hidden="true" />
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-        {/* Left: Back + Page Selector */}
-        <div className="flex min-w-0 items-center gap-2">
-          <Link
-            href="/admin"
-            title="Volver al Panel Admin"
-            className="hw-key flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Admin</span>
-          </Link>
+    <header className="relative z-40 flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[rgba(148,184,224,0.12)] bg-[#0c111a] px-3">
+      {/* Left: Back to Admin + Page Selector + Global Parts + New Page */}
+      <div className="flex min-w-0 items-center gap-2">
+        <Link
+          href="/admin"
+          title="Volver al Panel Admin"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[rgba(148,184,224,0.16)] bg-[#131b29] px-2.5 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[rgba(148,184,224,0.3)] hover:text-[#eef4ff]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Admin</span>
+        </Link>
 
-          <div className="hw-well flex items-center gap-2 rounded-lg border border-[var(--hw-bezel)] px-2 py-1">
-            <HwLed
-              state={
-                dirty ? 'on' : activePage.status === 'published' ? 'ok' : 'rec'
-              }
-              size="sm"
-              pulse={dirty}
-            />
-            <select
-              aria-label="Seleccionar página a editar"
-              value={activePage.slug}
-              onChange={(e) => onSelectPage(e.target.value)}
-              className="bg-transparent text-xs font-extrabold text-[var(--hw-ink)] outline-none max-w-[180px]"
-            >
-              <optgroup label="Páginas de la Tienda" className="bg-[#0b0f17]">
-                {systemPages.map((p) => (
-                  <option key={p.slug} value={p.slug}>
-                    {p.title} ({p.slug === 'home' ? '/' : `/${p.slug}`})
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Partes Globales" className="bg-[#0b0f17]">
-                {globalParts.map((p) => (
-                  <option key={p.slug} value={p.slug}>
-                    {p.title}
-                  </option>
-                ))}
-              </optgroup>
-              {customPages.length > 0 && (
-                <optgroup label="Landing Pages (/p/...)" className="bg-[#0b0f17]">
-                  {customPages.map((p) => (
-                    <option key={p.slug} value={p.slug}>
-                      {p.title} (/p/{p.slug})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={onNewPage}
-            title="Crear nueva landing page"
-            className="hw-key flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-accent)]"
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">Nueva</span>
-          </button>
-
-          <div className="hw-well hidden items-center gap-0.5 rounded-lg p-0.5 sm:flex" role="group" aria-label="Partes globales">
-            <button
-              type="button"
-              onClick={() => onToggleGlobalPart('header')}
-              aria-pressed={activePage.slug === 'header'}
-              title={
-                activePage.slug === 'header'
-                  ? 'Volver a la página anterior'
-                  : 'Editar Header / Navbar Global'
-              }
-              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
-                activePage.slug === 'header'
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
-              }`}
-            >
-              <PanelTop className="h-3 w-3" />
-              <span className="hidden lg:inline">Header</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleGlobalPart('footer')}
-              aria-pressed={activePage.slug === 'footer'}
-              title={
-                activePage.slug === 'footer'
-                  ? 'Volver a la página anterior'
-                  : 'Editar Footer Global'
-              }
-              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
-                activePage.slug === 'footer'
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
-              }`}
-            >
-              <PanelBottom className="h-3 w-3" />
-              <span className="hidden lg:inline">Footer</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleGlobalPart('player')}
-              aria-pressed={activePage.slug === 'player'}
-              title={
-                activePage.slug === 'player'
-                  ? 'Volver a la página anterior'
-                  : 'Editar Reproductor Global'
-              }
-              className={`hw-key flex h-7 items-center gap-1 rounded-md px-2 text-[10px] font-bold ${
-                activePage.slug === 'player'
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
-              }`}
-            >
-              <Disc3 className="h-3 w-3" />
-              <span className="hidden lg:inline">Player</span>
-            </button>
-          </div>
-
-          {activePage.kind === 'custom' && (
-            <button
-              type="button"
-              onClick={onDeletePage}
-              title="Eliminar esta landing page"
-              className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-rose-400 hover:bg-rose-500/15"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Center: Panels, Viewport, Zoom & Undo/Redo */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Panel layout controls */}
-          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5">
-            <button
-              type="button"
-              onClick={onToggleLeftPanel}
-              title="Mostrar/Ocultar Widgets y Capas (Ctrl+[)"
-              aria-label="Mostrar u ocultar panel izquierdo"
-              aria-pressed={leftMode !== 'hidden'}
-              className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 ${
-                leftMode === 'docked'
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : leftMode === 'floating'
-                    ? 'is-down border-teal-400/60 text-teal-300'
-                    : 'text-[var(--hw-ink-muted)]'
-              }`}
-            >
-              <HwLed
-                state={
-                  leftMode === 'docked'
-                    ? 'on'
-                    : leftMode === 'floating'
-                      ? 'ok'
-                      : 'off'
-                }
-                size="sm"
-              />
-              <PanelLeft className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleFloatBoth}
-              title={
-                bothFloating
-                  ? 'Acoplar ambos paneles'
-                  : 'Flotar ambos paneles sobre el lienzo'
-              }
-              aria-label="Alternar paneles flotantes"
-              aria-pressed={bothFloating}
-              className={`hw-key flex h-7 w-7 items-center justify-center rounded-md ${
-                bothFloating
-                  ? 'is-down border-teal-400/60 text-teal-300'
-                  : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]'
-              }`}
-            >
-              <PictureInPicture2 className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onToggleRightPanel}
-              title="Mostrar/Ocultar Inspector (Ctrl+])"
-              aria-label="Mostrar u ocultar panel derecho"
-              aria-pressed={rightMode !== 'hidden'}
-              className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 ${
-                rightMode === 'docked'
-                  ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                  : rightMode === 'floating'
-                    ? 'is-down border-teal-400/60 text-teal-300'
-                    : 'text-[var(--hw-ink-muted)]'
-              }`}
-            >
-              <PanelRight className="h-3.5 w-3.5" />
-              <HwLed
-                state={
-                  rightMode === 'docked'
-                    ? 'on'
-                    : rightMode === 'floating'
-                      ? 'ok'
-                      : 'off'
-                }
-                size="sm"
-              />
-            </button>
-          </div>
-
-          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5">
-            {(
-              [
-                { id: 'desktop', icon: Monitor, title: 'Desktop' },
-                { id: 'tablet', icon: Tablet, title: 'Tablet (768px)' },
-                { id: 'mobile', icon: Smartphone, title: 'Móvil (390px)' },
-              ] as const
-            ).map((vp) => {
-              const Icon = vp.icon;
-              const active = viewport === vp.id;
-              return (
-                <button
-                  key={vp.id}
-                  type="button"
-                  title={vp.title}
-                  aria-pressed={active}
-                  onClick={() => onViewportChange(vp.id)}
-                  className={`hw-key flex h-7 w-7 items-center justify-center rounded-md ${
-                    active
-                      ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                      : 'text-[var(--hw-ink-muted)]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="hw-well flex items-center gap-0.5 rounded-lg p-0.5" role="group" aria-label="Alcance de edición responsive">
-            {(
-              [
-                {
-                  id: 'current',
-                  label: 'Solo',
-                  led: 'rec' as const,
-                  title: 'Solo este dispositivo: los cambios no afectan a los otros tamaños',
-                },
-                {
-                  id: 'cascade',
-                  label: 'Cascada',
-                  led: 'on' as const,
-                  title: 'Cascada estándar: Desktop → Tablet → Móvil',
-                },
-                {
-                  id: 'all',
-                  label: 'Todos',
-                  led: 'ok' as const,
-                  title: 'Todos los dispositivos: los cambios se aplican a Desktop, Tablet y Móvil',
-                },
-              ] as const
-            ).map((sc) => {
-              const active = editScope === sc.id;
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  title={sc.title}
-                  aria-pressed={active}
-                  onClick={() => onEditScopeChange(sc.id)}
-                  className={`hw-key flex h-7 items-center gap-1 rounded-md px-1.5 font-mono text-[10px] font-bold ${
-                    active
-                      ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                      : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
-                  }`}
-                >
-                  <HwLed state={active ? sc.led : 'off'} size="sm" />
-                  <span className="hidden lg:inline">{sc.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
+        <div className="flex h-8 min-w-0 items-center gap-2 rounded-lg border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-2.5 transition-colors focus-within:border-[#22d3ee]">
+          <span
+            title={statusDotTitle}
+            className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass}`}
+          />
           <select
-            aria-label="Zoom del lienzo"
-            title="Zoom del lienzo"
-            value={canvasZoom}
-            onChange={(e) => onCanvasZoomChange(e.target.value as CanvasZoom)}
-            className="hw-well h-8 rounded-lg border border-[var(--hw-bezel)] px-2 font-mono text-[11px] font-bold text-[var(--hw-accent)] outline-none"
+            aria-label="Seleccionar página a editar"
+            value={activePage.slug}
+            onChange={(e) => onSelectPage(e.target.value)}
+            className="max-w-[170px] cursor-pointer bg-transparent text-xs font-semibold text-[#eef4ff] outline-none sm:max-w-[200px]"
           >
-            <option value="auto" className="bg-[#0b0f17]">Auto</option>
-            <option value="100" className="bg-[#0b0f17]">100%</option>
-            <option value="75" className="bg-[#0b0f17]">75%</option>
-            <option value="50" className="bg-[#0b0f17]">50%</option>
+            <optgroup label="Páginas de la Tienda" className={STUDIO_OPTION_BG}>
+              {systemPages.map((p) => (
+                <option key={p.slug} value={p.slug} className={STUDIO_OPTION_BG}>
+                  {p.title} ({p.slug === 'home' ? '/' : `/${p.slug}`})
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Partes Globales" className={STUDIO_OPTION_BG}>
+              {globalParts.map((p) => (
+                <option key={p.slug} value={p.slug} className={STUDIO_OPTION_BG}>
+                  {p.title}
+                </option>
+              ))}
+            </optgroup>
+            {customPages.length > 0 && (
+              <optgroup label="Landing Pages (/p/...)" className={STUDIO_OPTION_BG}>
+                {customPages.map((p) => (
+                  <option key={p.slug} value={p.slug} className={STUDIO_OPTION_BG}>
+                    {p.title} (/p/{p.slug})
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
+        </div>
 
-          <button
-            type="button"
-            disabled={!canUndo}
-            onClick={onUndo}
-            title="Deshacer (Ctrl+Z)"
-            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] disabled:opacity-35"
-          >
-            <Undo2 className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={!canRedo}
-            onClick={onRedo}
-            title="Rehacer (Ctrl+Shift+Z)"
-            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] disabled:opacity-35"
-          >
-            <Redo2 className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onOpenHistory}
-            aria-pressed={historyOpen}
-            title="Abrir Historial de modificaciones (Ctrl+H)"
-            aria-label="Abrir Historial de modificaciones"
-            className={`hw-key flex h-8 items-center gap-1 rounded-lg px-2 text-[var(--hw-ink-muted)] ${
-              historyOpen
-                ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                : 'hover:text-[var(--hw-accent)]'
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            {historyCount > 0 && (
-              <span className="rounded bg-cyan-500/20 px-1 py-0.5 font-mono text-[9px] font-bold leading-none text-[var(--hw-accent)]">
-                {historyCount}
-              </span>
-            )}
-          </button>
+        <StudioIconButton
+          size="md"
+          tone="cyan"
+          onClick={onNewPage}
+          title="Crear nueva landing page"
+          aria-label="Crear nueva landing page"
+          className="border-[rgba(148,184,224,0.14)] bg-[#090d14]"
+        >
+          <FilePlus2 className="h-3.5 w-3.5" />
+        </StudioIconButton>
 
-          <button
-            type="button"
-            onClick={onReplayAnimations}
-            title="Reproducir todas las animaciones"
-            className="hw-key flex h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-accent)]"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-          </button>
+        <div className="hidden items-center gap-0.5 rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] p-0.5 md:flex">
+          {(
+            [
+              { slug: 'header' as const, label: 'Header', icon: PanelTop },
+              { slug: 'footer' as const, label: 'Footer', icon: PanelBottom },
+              { slug: 'player' as const, label: 'Player', icon: Disc3 },
+            ]
+          ).map((part) => {
+            const Icon = part.icon;
+            const active = activePage.slug === part.slug;
+            return (
+              <button
+                key={part.slug}
+                type="button"
+                onClick={() => onToggleGlobalPart(part.slug)}
+                aria-pressed={active}
+                title={
+                  active
+                    ? 'Volver a la página anterior'
+                    : `Editar ${part.label} global`
+                }
+                className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors ${
+                  active
+                    ? 'border-[#22d3ee]/30 bg-[#131b29] text-[#67e8f9]'
+                    : 'border-transparent text-[#8ea1bd] hover:bg-[#131b29]/60 hover:text-[#eef4ff]'
+                }`}
+              >
+                <Icon className="h-3 w-3" />
+                <span className="hidden xl:inline">{part.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-          <button
-            type="button"
-            onClick={onTogglePreview}
-            title={previewMode ? 'Salir de vista previa' : 'Vista previa limpia'}
-            className={`hw-key flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
-              previewMode
-                ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                : 'text-[var(--hw-ink-muted)]'
-            }`}
-          >
-            {previewMode ? (
-              <EyeOff className="h-3.5 w-3.5" />
-            ) : (
-              <Eye className="h-3.5 w-3.5" />
-            )}
-            <span className="hidden xl:inline">
-              {previewMode ? 'Editar' : 'Preview'}
+      {/* Center: Viewport Switcher + Zoom + Undo/Redo + History */}
+      <div className="hidden items-center gap-1.5 sm:flex">
+        <StudioSegmentedControl
+          size="xs"
+          ariaLabel="Tamaño de pantalla"
+          value={viewport}
+          onChange={onViewportChange}
+          options={[
+            {
+              id: 'desktop',
+              icon: <Monitor className="h-3.5 w-3.5" />,
+              title: 'Desktop',
+              ariaLabel: 'Vista Desktop',
+            },
+            {
+              id: 'tablet',
+              icon: <Tablet className="h-3.5 w-3.5" />,
+              title: 'Tablet (768px)',
+              ariaLabel: 'Vista Tablet',
+            },
+            {
+              id: 'mobile',
+              icon: <Smartphone className="h-3.5 w-3.5" />,
+              title: 'Móvil (390px)',
+              ariaLabel: 'Vista Móvil',
+            },
+          ]}
+        />
+
+        <select
+          aria-label="Zoom del lienzo"
+          title="Zoom del lienzo"
+          value={canvasZoom}
+          onChange={(e) => onCanvasZoomChange(e.target.value as CanvasZoom)}
+          className="h-7 cursor-pointer rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] px-2 font-mono text-[11px] font-medium text-[#cbd5e1] outline-none focus:border-[#22d3ee]"
+        >
+          <option value="auto" className={STUDIO_OPTION_BG}>
+            Auto
+          </option>
+          <option value="100" className={STUDIO_OPTION_BG}>
+            100%
+          </option>
+          <option value="75" className={STUDIO_OPTION_BG}>
+            75%
+          </option>
+          <option value="50" className={STUDIO_OPTION_BG}>
+            50%
+          </option>
+        </select>
+
+        <div className="mx-0.5 h-5 w-px bg-[rgba(148,184,224,0.12)]" aria-hidden="true" />
+
+        <StudioIconButton
+          size="sm"
+          disabled={!canUndo}
+          onClick={onUndo}
+          title="Deshacer (Ctrl+Z)"
+          aria-label="Deshacer"
+        >
+          <Undo2 className="h-3.5 w-3.5" />
+        </StudioIconButton>
+        <StudioIconButton
+          size="sm"
+          disabled={!canRedo}
+          onClick={onRedo}
+          title="Rehacer (Ctrl+Shift+Z)"
+          aria-label="Rehacer"
+        >
+          <Redo2 className="h-3.5 w-3.5" />
+        </StudioIconButton>
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          aria-pressed={historyOpen}
+          title="Historial de cambios (Ctrl+H)"
+          aria-label="Abrir historial de cambios"
+          className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+            historyOpen
+              ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+              : 'border-transparent text-[#8ea1bd] hover:bg-[#131b29] hover:text-[#eef4ff]'
+          }`}
+        >
+          <History className="h-3.5 w-3.5" />
+          {historyCount > 0 ? (
+            <span className="rounded bg-[#22d3ee]/15 px-1 py-0.5 font-mono text-[9px] font-semibold leading-none text-[#67e8f9] tabular-nums">
+              {historyCount}
             </span>
-          </button>
+          ) : null}
+        </button>
+      </div>
 
-          {activePage.kind !== 'custom' && (
-            <button
-              type="button"
-              onClick={onResetTemplate}
-              title="Restablecer plantilla original"
-              className="hw-key hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--hw-ink-muted)] hover:text-amber-300 md:flex"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          )}
+      {/* Right: Panel toggles + Preview + More menu + Draft + Publish */}
+      <div className="flex shrink-0 items-center gap-1.5">
+        <div className="hidden items-center gap-0.5 lg:flex">
+          <StudioIconButton
+            size="sm"
+            active={leftMode !== 'hidden'}
+            onClick={onToggleLeftPanel}
+            title="Mostrar/ocultar panel izquierdo (Ctrl+[)"
+            aria-label="Mostrar u ocultar panel izquierdo"
+            aria-pressed={leftMode !== 'hidden'}
+          >
+            <PanelLeft className="h-3.5 w-3.5" />
+          </StudioIconButton>
+          <StudioIconButton
+            size="sm"
+            active={rightMode !== 'hidden'}
+            onClick={onToggleRightPanel}
+            title="Mostrar/ocultar inspector (Ctrl+])"
+            aria-label="Mostrar u ocultar inspector"
+            aria-pressed={rightMode !== 'hidden'}
+          >
+            <PanelRight className="h-3.5 w-3.5" />
+          </StudioIconButton>
         </div>
 
-        {/* Right: Live Link, Save Draft, Publish */}
-        <div className="flex items-center gap-1.5">
-          {activePage.status === 'published' && (
-            <a
-              href={liveHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Abrir página publicada"
-              className="hw-key hidden h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-[var(--hw-ok)] sm:inline-flex"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Ver</span>
-            </a>
+        <button
+          type="button"
+          onClick={onTogglePreview}
+          aria-pressed={previewMode}
+          title={previewMode ? 'Volver a edición' : 'Vista previa limpia'}
+          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+            previewMode
+              ? 'border-[#22d3ee]/40 bg-[#22d3ee]/14 text-[#67e8f9]'
+              : 'border-[rgba(148,184,224,0.14)] bg-[#090d14] text-[#cbd5e1] hover:bg-[#131b29] hover:text-[#eef4ff]'
+          }`}
+        >
+          {previewMode ? (
+            <EyeOff className="h-3.5 w-3.5" />
+          ) : (
+            <Eye className="h-3.5 w-3.5" />
           )}
+          <span className="hidden xl:inline">
+            {previewMode ? 'Editar' : 'Preview'}
+          </span>
+        </button>
 
-          <button
-            type="button"
-            onClick={onSaveDraft}
-            className="hw-key flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[var(--hw-ink)]"
+        {/* More actions dropdown */}
+        <div ref={moreRef} className="relative">
+          <StudioIconButton
+            size="md"
+            active={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+            title="Más opciones"
+            aria-label="Más opciones"
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            className="border-[rgba(148,184,224,0.14)] bg-[#090d14]"
           >
-            <Save className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Borrador</span>
-          </button>
+            <MoreHorizontal className="h-4 w-4" />
+          </StudioIconButton>
 
-          <button
-            type="button"
-            onClick={onPublish}
-            className="hw-key-accent flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs font-extrabold"
-          >
-            <Rocket className="h-3.5 w-3.5" />
-            <span>Publicar</span>
-          </button>
+          {moreOpen ? (
+            <div
+              role="menu"
+              className="absolute right-0 z-50 mt-1.5 w-56 overflow-hidden rounded-xl border border-[rgba(148,184,224,0.2)] bg-[#0e141f] p-1 shadow-[0_18px_48px_rgba(0,0,0,0.75)]"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onReplayAnimations();
+                  setMoreOpen(false);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[#cbd5e1] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
+              >
+                <Play className="h-3.5 w-3.5 text-[#22d3ee]" />
+                <span>Reproducir animaciones</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onToggleFloatBoth();
+                  setMoreOpen(false);
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[#cbd5e1] transition-colors hover:bg-[#131b29] hover:text-[#eef4ff]"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5 text-[#8ea1bd]" />
+                <span>
+                  {bothFloating ? 'Acoplar paneles' : 'Flotar ambos paneles'}
+                </span>
+              </button>
+              {activePage.status === 'published' ? (
+                <a
+                  href={liveHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  role="menuitem"
+                  onClick={() => setMoreOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[#5eead4] transition-colors hover:bg-[#131b29]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Ver página publicada</span>
+                </a>
+              ) : null}
+
+              <div className="my-1 border-t border-[rgba(148,184,224,0.1)]" />
+
+              {activePage.kind !== 'custom' ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onResetTemplate();
+                    setMoreOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-[#fcd34d] transition-colors hover:bg-amber-500/10"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Restablecer plantilla</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onDeletePage();
+                    setMoreOpen(false);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-rose-300 transition-colors hover:bg-rose-500/12"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Eliminar landing page</span>
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
+
+        <AdminButton
+          variant="secondary"
+          size="sm"
+          onClick={onSaveDraft}
+          className="px-2.5 sm:px-3"
+        >
+          <Save className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Borrador</span>
+        </AdminButton>
+
+        <AdminButton
+          variant="primary"
+          size="sm"
+          onClick={onPublish}
+          className="px-3 sm:px-3.5"
+        >
+          <Rocket className="h-3.5 w-3.5" />
+          <span>Publicar</span>
+        </AdminButton>
       </div>
     </header>
   );

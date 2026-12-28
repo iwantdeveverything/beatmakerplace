@@ -11,7 +11,7 @@ import {
   Pin,
   Sliders,
 } from 'lucide-react';
-import { HwLed } from '../../../../components/hardware';
+import { StudioIconButton } from './StudioUiPrimitives';
 import {
   BubblePos,
   FloatingRect,
@@ -105,7 +105,9 @@ export function StudioDockPanel({
 
   if (state.mode === 'hidden') {
     const BubbleIcon = side === 'left' ? LayoutGrid : Sliders;
-    const handleBubblePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const handleBubblePointerDown = (
+      e: React.PointerEvent<HTMLButtonElement>
+    ) => {
       const base = state.bubblePos;
       startPointerSession(
         e,
@@ -131,22 +133,23 @@ export function StudioDockPanel({
         type="button"
         onPointerDown={handleBubblePointerDown}
         onClick={(e) => {
-          // Pointer clicks/drags are handled on pointerup; e.detail === 0 handles keyboard Enter/Space.
           if (e.detail === 0) onRestore();
         }}
-        style={{ position: 'fixed', left: state.bubblePos.x, top: state.bubblePos.y }}
+        style={{
+          position: 'fixed',
+          left: state.bubblePos.x,
+          top: state.bubblePos.y,
+        }}
         title={`${title} · Clic para restaurar · Arrastra para mover`}
         aria-label={`Restaurar panel ${title}`}
-        className="hw-key fixed z-40 flex h-12 w-12 cursor-grab touch-none items-center justify-center rounded-full border-[rgba(34,211,238,0.55)] shadow-[0_12px_32px_rgba(0,0,0,0.8),0_0_20px_-4px_rgba(34,211,238,0.45)] active:cursor-grabbing"
+        className="fixed z-40 flex h-11 w-11 cursor-grab touch-none items-center justify-center rounded-full border border-[#22d3ee]/40 bg-[#0e141f] text-[#22d3ee] shadow-[0_12px_32px_rgba(0,0,0,0.65)] transition-colors hover:border-[#22d3ee]/70 hover:bg-[#131b29] active:cursor-grabbing"
       >
-        <BubbleIcon className="h-5 w-5 text-[var(--hw-accent)]" />
-        <span className="pointer-events-none absolute top-1.5 right-1.5">
-          <HwLed
-            state={state.previousMode === 'floating' ? 'ok' : 'on'}
-            size="sm"
-            pulse
-          />
-        </span>
+        <BubbleIcon className="h-4.5 w-4.5" />
+        <span
+          className={`pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 rounded-full ${
+            state.previousMode === 'floating' ? 'bg-teal-400' : 'bg-[#22d3ee]'
+          }`}
+        />
       </button>
     );
   }
@@ -216,58 +219,57 @@ export function StudioDockPanel({
       <aside
         onPointerDown={onFocus}
         style={{ left: x, top: y, width, height, zIndex }}
-        className="fixed flex flex-col overflow-hidden rounded-2xl border border-[rgba(34,211,238,0.45)] bg-[#0c111a]/95 shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_24px_-8px_rgba(34,211,238,0.35)] backdrop-blur-xl"
+        className="fixed flex flex-col overflow-hidden rounded-2xl border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/96 shadow-[0_24px_64px_rgba(0,0,0,0.75)] backdrop-blur-xl"
         aria-label={`Panel flotante ${title}`}
       >
-        <div className="hw-trim h-0.5 w-full shrink-0" aria-hidden="true" />
         <div
           onPointerDown={handleDragTitle}
           onDoubleClick={onMinimize}
-          title="Arrastra para mover · Doble clic para minimizar a bolita"
-          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#1a2230_0%,#111621_100%)] px-2.5 py-1.5 active:cursor-grabbing"
+          title="Arrastra para mover · Doble clic para minimizar"
+          className="flex shrink-0 cursor-grab items-center justify-between gap-2 border-b border-[rgba(148,184,224,0.12)] bg-[#0c111a] px-3 py-1.5 active:cursor-grabbing"
         >
           <div className="flex min-w-0 items-center gap-1.5">
-            <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--hw-accent)]" />
-            <span className="hw-label-silk truncate text-[10px] font-bold text-[var(--hw-ink)]">
+            <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-[#7c90ad]" />
+            <span className="truncate text-[11px] font-semibold text-[#cbd5e1]">
               {title}
             </span>
           </div>
           <div
             onPointerDown={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
-            className="flex items-center gap-1"
+            className="flex items-center gap-0.5"
           >
-            <button
-              type="button"
+            <StudioIconButton
+              size="xs"
               onClick={onMinimize}
-              title="Minimizar a bolita"
+              title="Minimizar"
               aria-label={`Minimizar panel ${title}`}
-              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
             >
               <Minus className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
+            </StudioIconButton>
+            <StudioIconButton
+              size="xs"
+              active
               onClick={() => onModeChange('docked')}
               title="Acoplar panel"
               aria-label={`Acoplar panel ${title}`}
-              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-accent)]"
             >
               <Pin className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
+            </StudioIconButton>
+            <StudioIconButton
+              size="xs"
               onClick={onMinimize}
               title="Ocultar panel"
               aria-label={`Ocultar panel ${title}`}
-              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
             >
               <CloseIcon className="h-3 w-3" />
-            </button>
+            </StudioIconButton>
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </div>
 
         {/* Right resize handle */}
         <div
@@ -276,7 +278,7 @@ export function StudioDockPanel({
           aria-orientation="vertical"
           aria-label={`Redimensionar ancho de ${title}`}
           className={`absolute top-8 right-0 bottom-3 w-1 cursor-ew-resize transition-colors ${
-            dragging ? 'bg-cyan-400/60' : 'hover:bg-cyan-400/40'
+            dragging ? 'bg-[#22d3ee]/60' : 'hover:bg-[#22d3ee]/40'
           }`}
         />
         {/* Bottom resize handle */}
@@ -286,7 +288,7 @@ export function StudioDockPanel({
           aria-orientation="horizontal"
           aria-label={`Redimensionar alto de ${title}`}
           className={`absolute right-3 bottom-0 left-2 h-1.5 cursor-ns-resize transition-colors ${
-            dragging ? 'bg-cyan-400/60' : 'hover:bg-cyan-400/40'
+            dragging ? 'bg-[#22d3ee]/60' : 'hover:bg-[#22d3ee]/40'
           }`}
         />
         {/* Bottom-right corner resize grip */}
@@ -294,7 +296,7 @@ export function StudioDockPanel({
           onPointerDown={handleResizeCorner}
           title="Redimensionar panel"
           aria-label={`Redimensionar esquina de ${title}`}
-          className="absolute right-0 bottom-0 h-3.5 w-3.5 cursor-nwse-resize rounded-br-2xl bg-[linear-gradient(135deg,transparent_45%,rgba(34,211,238,0.65)_46%,rgba(34,211,238,0.65)_60%,transparent_61%,transparent_75%,rgba(34,211,238,0.85)_76%)]"
+          className="absolute right-0 bottom-0 h-3.5 w-3.5 cursor-nwse-resize rounded-br-2xl bg-[linear-gradient(135deg,transparent_48%,rgba(148,184,224,0.45)_50%,transparent_54%,transparent_72%,rgba(34,211,238,0.75)_74%)]"
         />
       </aside>
     );
@@ -314,34 +316,32 @@ export function StudioDockPanel({
       style={{ width: state.dockedWidth }}
       className={`relative flex shrink-0 flex-col bg-[#0c111a] ${
         side === 'left'
-          ? 'border-r border-[var(--hw-bezel)]'
-          : 'border-l border-[var(--hw-bezel)]'
+          ? 'border-r border-[rgba(148,184,224,0.12)]'
+          : 'border-l border-[rgba(148,184,224,0.12)]'
       }`}
       aria-label={`Panel ${title}`}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--hw-bezel)] bg-[#0f1520] px-2.5 py-1">
-        <span className="hw-label-silk truncate text-[9px] font-bold text-[var(--hw-ink-muted)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[rgba(148,184,224,0.1)] px-3 py-1.5">
+        <span className="truncate text-[10px] font-semibold tracking-wider text-[#7c90ad] uppercase">
           {title}
         </span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
+        <div className="flex items-center gap-0.5">
+          <StudioIconButton
+            size="xs"
             onClick={() => onModeChange('floating')}
             title="Hacer flotante"
             aria-label={`Hacer flotante panel ${title}`}
-            className="hw-key flex h-5 w-5 items-center justify-center rounded text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
           >
             <PictureInPicture2 className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
+          </StudioIconButton>
+          <StudioIconButton
+            size="xs"
             onClick={onMinimize}
             title="Ocultar panel"
             aria-label={`Ocultar panel ${title}`}
-            className="hw-key flex h-5 w-5 items-center justify-center rounded text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
           >
             <CloseIcon className="h-3 w-3" />
-          </button>
+          </StudioIconButton>
         </div>
       </div>
 
@@ -359,7 +359,7 @@ export function StudioDockPanel({
         title="Arrastra para redimensionar · Doble clic para restablecer"
         className={`group absolute top-0 bottom-0 z-20 w-1.5 cursor-col-resize transition-colors ${
           side === 'left' ? '-right-[3px]' : '-left-[3px]'
-        } ${dragging ? 'bg-cyan-400/75' : 'hover:bg-cyan-400/45'}`}
+        } ${dragging ? 'bg-[#22d3ee]/70' : 'hover:bg-[#22d3ee]/40'}`}
       />
     </aside>
   );

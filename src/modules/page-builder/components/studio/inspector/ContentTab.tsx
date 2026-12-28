@@ -42,10 +42,8 @@ interface ContentTabProps {
   onPreviewExit?: () => void;
 }
 
-const INPUT_CLS =
-  'hw-well w-full rounded-lg border border-[var(--hw-bezel)] px-2.5 py-1.5 text-xs text-[var(--hw-ink)] placeholder-[var(--hw-ink-muted)]/60 outline-none focus:border-[var(--hw-accent)]';
-const LABEL_CLS =
-  'hw-label-silk mb-1 block text-[10px] font-bold text-[var(--hw-ink-muted)]';
+const INPUT_CLS = 'w-full rounded-lg border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-2.5 py-1.5 text-xs text-[#eef4ff] placeholder-[#5e7491] transition-colors outline-none hover:border-[rgba(148,184,224,0.28)] focus:border-[#22d3ee] focus:ring-2 focus:ring-[rgba(34,211,238,0.16)] disabled:cursor-not-allowed disabled:opacity-50';
+const LABEL_CLS = 'mb-1 block text-[11px] font-medium text-[#94a3b8]';
 
 function LicenseManagerControl() {
   const { settings, updateSettings } = useStoreSettings();
@@ -124,15 +122,15 @@ function LicenseManagerControl() {
   };
 
   return (
-    <div className="space-y-3 border-t border-[var(--hw-bezel)] pt-4">
+    <div className="space-y-3 border-t border-[rgba(148,184,224,0.14)] pt-4">
       <div className="flex items-center justify-between">
-        <span className="hw-label-silk text-[10px] text-[var(--hw-accent)]">
+        <span className="text-[10px] text-[#67e8f9]">
           Gestor Vivo de Licencias ({tiersDraft.length})
         </span>
         <button
           type="button"
           onClick={handleAdd}
-          className="hw-key inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-[var(--hw-accent)]"
+          className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-[#67e8f9]"
         >
           <Plus className="h-3 w-3" /> Añadir
         </button>
@@ -153,17 +151,17 @@ function LicenseManagerControl() {
         {tiersDraft.map((tier, idx) => (
           <div
             key={tier.id}
-            className="hw-well space-y-2 rounded-xl border border-[var(--hw-bezel)] p-2.5"
+            className="space-y-2 rounded-xl border bg-[#090d14] border-[rgba(148,184,224,0.14)] p-2.5"
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate font-mono text-[10px] font-bold text-[var(--hw-accent)]">
+              <span className="truncate font-mono text-[10px] font-bold text-[#67e8f9]">
                 {tier.id}
               </span>
               <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => handleMove(idx, 'up')}
-                  className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10"
+                  className="rounded p-0.5 text-[#8ea1bd] hover:bg-white/10"
                   title="Subir"
                 >
                   <ArrowUp className="h-3 w-3" />
@@ -171,7 +169,7 @@ function LicenseManagerControl() {
                 <button
                   type="button"
                   onClick={() => handleMove(idx, 'down')}
-                  className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10"
+                  className="rounded p-0.5 text-[#8ea1bd] hover:bg-white/10"
                   title="Bajar"
                 >
                   <ArrowDown className="h-3 w-3" />
@@ -247,7 +245,7 @@ function LicenseManagerControl() {
               placeholder="Un beneficio por línea"
               className={INPUT_CLS}
             />
-            <label className="flex items-center gap-1.5 text-[11px] text-[var(--hw-ink-muted)] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-[11px] text-[#8ea1bd] cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(tier.isPopular)}
@@ -272,7 +270,7 @@ function LicenseManagerControl() {
         type="button"
         disabled={saving}
         onClick={handleSave}
-        className="hw-key-accent flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold disabled:opacity-50"
+        className="border border-[#67e8f9]/40 bg-[#22d3ee] text-[#041820] hover:bg-[#38dcf4] cursor-pointer transition-colors flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold disabled:opacity-50"
       >
         <Save className="h-3.5 w-3.5" />
         <span>{saving ? 'Guardando...' : 'Guardar Licencias en Tienda'}</span>
@@ -321,8 +319,8 @@ export function ContentTab({
   return (
     <div className="space-y-4">
       {(hasOverrides || editScope === 'current' || editScope === 'all') && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-1.5">
-          <span className="font-mono text-[9px] font-bold text-[var(--hw-accent)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] px-2.5 py-1.5">
+          <span className="font-mono text-[9px] font-bold text-[#67e8f9]">
             {editScope === 'current'
               ? `Editando contenido solo para ${vpLabel}`
               : editScope === 'all'
@@ -333,7 +331,7 @@ export function ContentTab({
             <button
               type="button"
               onClick={onResetViewportProps}
-              className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)] hover:bg-cyan-500/20"
+              className="rounded border border-cyan-400/40 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#67e8f9] hover:bg-cyan-500/20"
             >
               Heredar de Desktop
             </button>
@@ -370,7 +368,7 @@ export function ContentTab({
               className={INPUT_CLS}
             >
               {['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((tag) => (
-                <option key={tag} value={tag} className="bg-[var(--hw-chassis-deep)]">
+                <option key={tag} value={tag} className="bg-[#0e141f] text-[#eef4ff]">
                   {tag.toUpperCase()}
                 </option>
               ))}
@@ -410,13 +408,13 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ led: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="on" className="bg-[var(--hw-chassis-deep)]">Cian</option>
-                <option value="ok" className="bg-[var(--hw-chassis-deep)]">Verde OK</option>
-                <option value="rec" className="bg-[var(--hw-chassis-deep)]">Coral REC</option>
-                <option value="off" className="bg-[var(--hw-chassis-deep)]">Apagado</option>
+                <option value="on" className="bg-[#0e141f] text-[#eef4ff]">Cian</option>
+                <option value="ok" className="bg-[#0e141f] text-[#eef4ff]">Verde OK</option>
+                <option value="rec" className="bg-[#0e141f] text-[#eef4ff]">Coral REC</option>
+                <option value="off" className="bg-[#0e141f] text-[#eef4ff]">Apagado</option>
               </select>
             </div>
-            <label className="mt-5 flex items-center gap-1.5 text-xs text-[var(--hw-ink)] cursor-pointer">
+            <label className="mt-5 flex items-center gap-1.5 text-xs text-[#eef4ff] cursor-pointer">
               <input
                 type="checkbox"
                 checked={Boolean(p.pulse)}
@@ -457,12 +455,12 @@ export function ContentTab({
               onChange={(e) => onUpdateProps({ variant: e.target.value })}
               className={INPUT_CLS}
             >
-              <option value="accent" className="bg-[var(--hw-chassis-deep)]">Cian Accent</option>
-              <option value="coral" className="bg-[var(--hw-chassis-deep)]">Coral Synth</option>
-              <option value="key" className="bg-[var(--hw-chassis-deep)]">Keycap Neutro</option>
+              <option value="accent" className="bg-[#0e141f] text-[#eef4ff]">Cian Accent</option>
+              <option value="coral" className="bg-[#0e141f] text-[#eef4ff]">Coral Synth</option>
+              <option value="key" className="bg-[#0e141f] text-[#eef4ff]">Keycap Neutro</option>
             </select>
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(p.openInNewTab)}
@@ -487,7 +485,7 @@ export function ContentTab({
             />
           </div>
           <div>
-            <label className="hw-key flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold text-[var(--hw-accent)]">
+            <label className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold text-[#67e8f9]">
               <ImagePlus className="h-4 w-4" />
               <span>Subir imagen local (máx. 1.5 MB)</span>
               <input
@@ -518,9 +516,9 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ objectFit: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="cover" className="bg-[var(--hw-chassis-deep)]">Cover</option>
-                <option value="contain" className="bg-[var(--hw-chassis-deep)]">Contain</option>
-                <option value="fill" className="bg-[var(--hw-chassis-deep)]">Fill</option>
+                <option value="cover" className="bg-[#0e141f] text-[#eef4ff]">Cover</option>
+                <option value="contain" className="bg-[#0e141f] text-[#eef4ff]">Contain</option>
+                <option value="fill" className="bg-[#0e141f] text-[#eef4ff]">Fill</option>
               </select>
             </div>
             <div>
@@ -530,11 +528,11 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ aspectRatio: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="" className="bg-[var(--hw-chassis-deep)]">Automática</option>
-                <option value="16/9" className="bg-[var(--hw-chassis-deep)]">16:9</option>
-                <option value="4/3" className="bg-[var(--hw-chassis-deep)]">4:3</option>
-                <option value="1/1" className="bg-[var(--hw-chassis-deep)]">1:1</option>
-                <option value="9/16" className="bg-[var(--hw-chassis-deep)]">9:16</option>
+                <option value="" className="bg-[#0e141f] text-[#eef4ff]">Automática</option>
+                <option value="16/9" className="bg-[#0e141f] text-[#eef4ff]">16:9</option>
+                <option value="4/3" className="bg-[#0e141f] text-[#eef4ff]">4:3</option>
+                <option value="1/1" className="bg-[#0e141f] text-[#eef4ff]">1:1</option>
+                <option value="9/16" className="bg-[#0e141f] text-[#eef4ff]">9:16</option>
               </select>
             </div>
           </div>
@@ -582,8 +580,8 @@ export function ContentTab({
             onChange={(e) => onUpdateProps({ variant: e.target.value })}
             className={INPUT_CLS}
           >
-            <option value="trim" className="bg-[var(--hw-chassis-deep)]">Riel Neón Synth</option>
-            <option value="subtle" className="bg-[var(--hw-chassis-deep)]">Línea Sutil</option>
+            <option value="trim" className="bg-[#0e141f] text-[#eef4ff]">Riel Neón Synth</option>
+            <option value="subtle" className="bg-[#0e141f] text-[#eef4ff]">Línea Sutil</option>
           </select>
         </div>
       )}
@@ -599,14 +597,14 @@ export function ContentTab({
             max={240}
             value={typeof p.heightPx === 'number' ? p.heightPx : 48}
             onChange={(e) => onUpdateProps({ heightPx: Number(e.target.value) })}
-            className="hw-slider w-full"
+            className="studio-range"
           />
         </div>
       )}
 
       {node.type === 'hw-rack' && (
         <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(p.trim)}
@@ -615,7 +613,7 @@ export function ContentTab({
             />
             <span>Riel superior neón</span>
           </label>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(p.screws)}
@@ -633,7 +631,7 @@ export function ContentTab({
         node.type === 'grid' ||
         node.type === 'section' ||
         node.type === 'hw-rack') && (
-        <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+        <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
           <span className={LABEL_CLS}>Presets rápidos de Layout</span>
           <div className="grid grid-cols-2 gap-1.5">
             <button
@@ -641,7 +639,7 @@ export function ContentTab({
               onClick={() =>
                 onUpdateStyle({ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: '20px', gridCols: undefined })
               }
-              className="hw-key rounded-lg py-1.5 text-[11px] font-bold"
+              className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg py-1.5 text-[11px] font-bold"
             >
               Flex Fila
             </button>
@@ -650,21 +648,21 @@ export function ContentTab({
               onClick={() =>
                 onUpdateStyle({ display: 'flex', flexDirection: 'column', gap: '16px', gridCols: undefined })
               }
-              className="hw-key rounded-lg py-1.5 text-[11px] font-bold"
+              className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg py-1.5 text-[11px] font-bold"
             >
               Flex Columna
             </button>
             <button
               type="button"
               onClick={() => onUpdateStyle({ display: 'grid', gridCols: 2, gap: '20px' })}
-              className="hw-key rounded-lg py-1.5 text-[11px] font-bold"
+              className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg py-1.5 text-[11px] font-bold"
             >
               Grid 2 cols
             </button>
             <button
               type="button"
               onClick={() => onUpdateStyle({ display: 'grid', gridCols: 3, gap: '20px' })}
-              className="hw-key rounded-lg py-1.5 text-[11px] font-bold"
+              className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg py-1.5 text-[11px] font-bold"
             >
               Grid 3 cols
             </button>
@@ -673,7 +671,7 @@ export function ContentTab({
       )}
 
       {node.type === 'bm-search-filters' && (
-        <div className="space-y-3 border-t border-[var(--hw-bezel)] pt-3">
+        <div className="space-y-3 border-t border-[rgba(148,184,224,0.14)] pt-3">
           <div>
             <label className={LABEL_CLS}>Placeholder del buscador</label>
             <input
@@ -704,7 +702,7 @@ export function ContentTab({
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-3 text-xs text-[var(--hw-ink)]">
+          <div className="flex flex-wrap gap-3 text-xs text-[#eef4ff]">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -737,7 +735,7 @@ export function ContentTab({
       )}
 
       {node.type === 'bm-vu-monitor' && (
-        <div className="space-y-3 border-t border-[var(--hw-bezel)] pt-3">
+        <div className="space-y-3 border-t border-[rgba(148,184,224,0.14)] pt-3">
           <div>
             <label className={LABEL_CLS}>Etiqueta del bus</label>
             <input
@@ -766,7 +764,7 @@ export function ContentTab({
               className={INPUT_CLS}
             />
           </div>
-          <div className="flex flex-wrap gap-3 text-xs text-[var(--hw-ink)]">
+          <div className="flex flex-wrap gap-3 text-xs text-[#eef4ff]">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -808,8 +806,8 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ defaultView: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="vinyl" className="bg-[var(--hw-chassis-deep)]">Vinilos</option>
-                <option value="rack" className="bg-[var(--hw-chassis-deep)]">Rack Lista</option>
+                <option value="vinyl" className="bg-[#0e141f] text-[#eef4ff]">Vinilos</option>
+                <option value="rack" className="bg-[#0e141f] text-[#eef4ff]">Rack Lista</option>
               </select>
             </div>
             <div>
@@ -823,7 +821,7 @@ export function ContentTab({
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={p.showToolbar !== false}
@@ -832,7 +830,7 @@ export function ContentTab({
             />
             <span>Mostrar barra de filtros</span>
           </label>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(p.featuredOnly)}
@@ -864,7 +862,7 @@ export function ContentTab({
               className={INPUT_CLS}
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={Boolean(p.showComparisonTable)}
@@ -897,7 +895,7 @@ export function ContentTab({
               className={INPUT_CLS}
             />
           </div>
-          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+          <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
             <div className="flex items-center justify-between">
               <span className={LABEL_CLS}>Preguntas personalizadas</span>
               <button
@@ -913,7 +911,7 @@ export function ContentTab({
                     ],
                   });
                 }}
-                className="hw-key inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[var(--hw-accent)]"
+                className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[#67e8f9]"
               >
                 <Plus className="h-3 w-3" /> Añadir
               </button>
@@ -924,7 +922,7 @@ export function ContentTab({
             ).map((item, idx, arr) => (
               <div
                 key={idx}
-                className="hw-well space-y-1.5 rounded-xl border border-[var(--hw-bezel)] p-2"
+                className="space-y-1.5 rounded-xl border bg-[#090d14] border-[rgba(148,184,224,0.14)] p-2"
               >
                 <div className="flex items-center gap-1">
                   <input
@@ -1039,12 +1037,12 @@ export function ContentTab({
                     type="button"
                     onClick={() => onUpdateProps({ ...preset.patch })}
                     aria-pressed={active}
-                    className={`hw-key rounded-lg px-2 py-1.5 text-[10px] font-bold ${
+                    className={`border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg px-2 py-1.5 text-[10px] font-bold ${
                       preset.id === 'cyber' ? 'col-span-2' : ''
                     } ${
                       active
-                        ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                        : 'text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+                        ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                        : 'text-[#8ea1bd] hover:text-[#eef4ff]'
                     }`}
                   >
                     {preset.label}
@@ -1072,10 +1070,10 @@ export function ContentTab({
                     type="button"
                     onClick={() => onUpdateProps({ positionMode: pos.id })}
                     aria-pressed={active}
-                    className={`hw-key rounded-lg py-1.5 font-mono text-[9px] font-bold ${
+                    className={`border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg py-1.5 font-mono text-[9px] font-bold ${
                       active
-                        ? 'is-down border-[rgba(34,211,238,0.68)] text-[var(--hw-accent)]'
-                        : 'text-[var(--hw-ink-muted)]'
+                        ? 'border-[#22d3ee]/35 bg-[#22d3ee]/12 text-[#67e8f9]'
+                        : 'text-[#8ea1bd]'
                     }`}
                   >
                     {pos.label}
@@ -1084,7 +1082,7 @@ export function ContentTab({
               })}
             </div>
             {(p.positionMode || 'sticky') !== 'static' && (
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2.5 py-2 text-[11px] font-semibold text-[var(--hw-ink)]">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[rgba(148,184,224,0.14)] bg-[#090d14] px-2.5 py-2 text-[11px] font-semibold text-[#eef4ff]">
                 <input
                   type="checkbox"
                   checked={Boolean(p.hideOnScroll)}
@@ -1107,10 +1105,10 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ layout: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="spread" className="bg-[var(--hw-chassis-deep)]">3 Zonas</option>
-                <option value="left" className="bg-[var(--hw-chassis-deep)]">Izquierda</option>
-                <option value="centered" className="bg-[var(--hw-chassis-deep)]">Centrado</option>
-                <option value="compact" className="bg-[var(--hw-chassis-deep)]">Compacto</option>
+                <option value="spread" className="bg-[#0e141f] text-[#eef4ff]">3 Zonas</option>
+                <option value="left" className="bg-[#0e141f] text-[#eef4ff]">Izquierda</option>
+                <option value="centered" className="bg-[#0e141f] text-[#eef4ff]">Centrado</option>
+                <option value="compact" className="bg-[#0e141f] text-[#eef4ff]">Compacto</option>
               </select>
             </div>
             <div>
@@ -1120,9 +1118,9 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ navStyle: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="keycaps" className="bg-[var(--hw-chassis-deep)]">Keycaps</option>
-                <option value="pills" className="bg-[var(--hw-chassis-deep)]">Pills</option>
-                <option value="underline" className="bg-[var(--hw-chassis-deep)]">Limpio</option>
+                <option value="keycaps" className="bg-[#0e141f] text-[#eef4ff]">Keycaps</option>
+                <option value="pills" className="bg-[#0e141f] text-[#eef4ff]">Pills</option>
+                <option value="underline" className="bg-[#0e141f] text-[#eef4ff]">Limpio</option>
               </select>
             </div>
             <div>
@@ -1132,10 +1130,10 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ maxWidth: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="full" className="bg-[var(--hw-chassis-deep)]">100% (Full)</option>
-                <option value="7xl" className="bg-[var(--hw-chassis-deep)]">1280px (7xl)</option>
-                <option value="6xl" className="bg-[var(--hw-chassis-deep)]">1152px (6xl)</option>
-                <option value="5xl" className="bg-[var(--hw-chassis-deep)]">1024px (5xl)</option>
+                <option value="full" className="bg-[#0e141f] text-[#eef4ff]">100% (Full)</option>
+                <option value="7xl" className="bg-[#0e141f] text-[#eef4ff]">1280px (7xl)</option>
+                <option value="6xl" className="bg-[#0e141f] text-[#eef4ff]">1152px (6xl)</option>
+                <option value="5xl" className="bg-[#0e141f] text-[#eef4ff]">1024px (5xl)</option>
               </select>
             </div>
             <div>
@@ -1145,16 +1143,16 @@ export function ContentTab({
                 onChange={(e) => onUpdateProps({ radius: e.target.value })}
                 className={INPUT_CLS}
               >
-                <option value="none" className="bg-[var(--hw-chassis-deep)]">Recto</option>
-                <option value="xl" className="bg-[var(--hw-chassis-deep)]">Suave (xl)</option>
-                <option value="2xl" className="bg-[var(--hw-chassis-deep)]">Isla (2xl)</option>
-                <option value="full" className="bg-[var(--hw-chassis-deep)]">Cápsula (full)</option>
+                <option value="none" className="bg-[#0e141f] text-[#eef4ff]">Recto</option>
+                <option value="xl" className="bg-[#0e141f] text-[#eef4ff]">Suave (xl)</option>
+                <option value="2xl" className="bg-[#0e141f] text-[#eef4ff]">Isla (2xl)</option>
+                <option value="full" className="bg-[#0e141f] text-[#eef4ff]">Cápsula (full)</option>
               </select>
             </div>
           </div>
 
           {/* Sliders: Height, Blur, Opacity */}
-          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+          <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
             <div>
               <label className={LABEL_CLS}>
                 Altura ({typeof p.heightPx === 'number' ? p.heightPx : 64}px)
@@ -1166,7 +1164,7 @@ export function ContentTab({
                 step={2}
                 value={typeof p.heightPx === 'number' ? p.heightPx : 64}
                 onChange={(e) => onUpdateProps({ heightPx: Number(e.target.value) })}
-                className="hw-slider w-full"
+                className="studio-range"
               />
             </div>
             <div>
@@ -1180,7 +1178,7 @@ export function ContentTab({
                 step={1}
                 value={typeof p.blurPx === 'number' ? p.blurPx : 16}
                 onChange={(e) => onUpdateProps({ blurPx: Number(e.target.value) })}
-                className="hw-slider w-full"
+                className="studio-range"
               />
             </div>
             <div>
@@ -1194,13 +1192,13 @@ export function ContentTab({
                 step={2}
                 value={typeof p.bgOpacity === 'number' ? p.bgOpacity : 92}
                 onChange={(e) => onUpdateProps({ bgOpacity: Number(e.target.value) })}
-                className="hw-slider w-full"
+                className="studio-range"
               />
             </div>
           </div>
 
           {/* Brand & Logo */}
-          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+          <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
             <div>
               <label className={LABEL_CLS}>Nombre de marca (override)</label>
               <input
@@ -1235,13 +1233,13 @@ export function ContentTab({
                     type="button"
                     onClick={() => onUpdateProps({ logoImageUrl: '' })}
                     title="Quitar logo"
-                    className="hw-key rounded-lg px-2 text-rose-400"
+                    className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors rounded-lg px-2 text-rose-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
-              <label className="hw-key mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-[10px] font-bold text-[var(--hw-accent)]">
+              <label className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-[10px] font-bold text-[#67e8f9]">
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>Subir logo (máx. 1.5 MB)</span>
                 <input
@@ -1277,7 +1275,7 @@ export function ContentTab({
           </div>
 
           {/* CTA Customization */}
-          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+          <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className={LABEL_CLS}>Texto CTA</label>
@@ -1295,9 +1293,9 @@ export function ContentTab({
                   onChange={(e) => onUpdateProps({ ctaVariant: e.target.value })}
                   className={INPUT_CLS}
                 >
-                  <option value="accent" className="bg-[var(--hw-chassis-deep)]">Cian</option>
-                  <option value="coral" className="bg-[var(--hw-chassis-deep)]">Coral</option>
-                  <option value="key" className="bg-[var(--hw-chassis-deep)]">Neutro</option>
+                  <option value="accent" className="bg-[#0e141f] text-[#eef4ff]">Cian</option>
+                  <option value="coral" className="bg-[#0e141f] text-[#eef4ff]">Coral</option>
+                  <option value="key" className="bg-[#0e141f] text-[#eef4ff]">Neutro</option>
                 </select>
               </div>
             </div>
@@ -1314,7 +1312,7 @@ export function ContentTab({
           </div>
 
           {/* Visibility & Hardware Toggles */}
-          <div className="grid grid-cols-2 gap-2 border-t border-[var(--hw-bezel)] pt-3 text-xs text-[var(--hw-ink)]">
+          <div className="grid grid-cols-2 gap-2 border-t border-[rgba(148,184,224,0.14)] pt-3 text-xs text-[#eef4ff]">
             <label className="flex items-center gap-1.5 cursor-pointer">
               <input
                 type="checkbox"
@@ -1381,7 +1379,7 @@ export function ContentTab({
           </div>
 
           {/* Menu Links List with reorder */}
-          <div className="space-y-2 border-t border-[var(--hw-bezel)] pt-3">
+          <div className="space-y-2 border-t border-[rgba(148,184,224,0.14)] pt-3">
             <div className="flex items-center justify-between">
               <span className={LABEL_CLS}>Enlaces del menú</span>
               <button
@@ -1394,7 +1392,7 @@ export function ContentTab({
                     links: [...prev, { label: 'Nuevo Link', href: '/' }],
                   });
                 }}
-                className="hw-key inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[var(--hw-accent)]"
+                className="border border-[rgba(148,184,224,0.14)] bg-[#0e141f] hover:bg-[#131b29] cursor-pointer transition-colors inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold text-[#67e8f9]"
               >
                 <Plus className="h-3 w-3" /> Añadir
               </button>
@@ -1415,7 +1413,7 @@ export function ContentTab({
                       onUpdateProps({ links: next });
                     }}
                     title="Subir"
-                    className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10 disabled:opacity-25"
+                    className="rounded p-0.5 text-[#8ea1bd] hover:bg-white/10 disabled:opacity-25"
                   >
                     <ArrowUp className="h-2.5 w-2.5" />
                   </button>
@@ -1429,7 +1427,7 @@ export function ContentTab({
                       onUpdateProps({ links: next });
                     }}
                     title="Bajar"
-                    className="rounded p-0.5 text-[var(--hw-ink-muted)] hover:bg-white/10 disabled:opacity-25"
+                    className="rounded p-0.5 text-[#8ea1bd] hover:bg-white/10 disabled:opacity-25"
                   >
                     <ArrowDown className="h-2.5 w-2.5" />
                   </button>
@@ -1504,7 +1502,7 @@ export function ContentTab({
               className={INPUT_CLS}
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-[var(--hw-ink)] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#eef4ff] cursor-pointer">
             <input
               type="checkbox"
               checked={p.showCta !== false}

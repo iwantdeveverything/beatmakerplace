@@ -19,7 +19,8 @@ import type {
   HistoryCategory,
   HistoryLedger,
 } from '../../domain/history-ledger';
-import { HwLed } from '../../../../components/hardware';
+import { AdminBadge } from '../../../admin/components/ui/AdminPrimitives';
+import { StudioIconButton } from './StudioUiPrimitives';
 
 interface HistoryPanelProps {
   ledger: HistoryLedger;
@@ -83,7 +84,7 @@ export function HistoryPanel({
 
   const summary =
     ledger.entries.length === 0
-      ? 'Sin modificaciones aún'
+      ? 'Sin cambios aún'
       : skippedCount > 0
         ? `${activeCount} activo${activeCount === 1 ? '' : 's'} · ${skippedCount} omitido${skippedCount === 1 ? '' : 's'}`
         : `${activeCount} activo${activeCount === 1 ? '' : 's'} de ${ledger.entries.length}`;
@@ -93,46 +94,43 @@ export function HistoryPanel({
     .reverse();
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[#0c111a]">
       {/* Header summary & quick actions */}
-      <div className="shrink-0 space-y-2 border-b border-[var(--hw-bezel)] p-2.5">
+      <div className="shrink-0 space-y-2 border-b border-[rgba(148,184,224,0.1)] p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <HwLed
-              state={
+          <div className="flex min-w-0 items-center gap-2">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
                 ledger.entries.length === 0
-                  ? 'off'
+                  ? 'bg-[#475569]'
                   : skippedCount > 0
-                    ? 'on'
-                    : 'ok'
-              }
-              size="sm"
+                    ? 'bg-amber-400'
+                    : 'bg-teal-400'
+              }`}
             />
-            <span className="truncate font-mono text-[10px] font-bold text-[var(--hw-ink)]">
+            <span className="truncate text-[11px] font-medium text-[#cbd5e1]">
               {summary}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
+          <div className="flex shrink-0 items-center gap-0.5">
+            <StudioIconButton
+              size="xs"
               disabled={!canUndo}
               onClick={onUndo}
               title="Deshacer (Ctrl+Z)"
               aria-label="Deshacer último paso"
-              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] disabled:opacity-35"
             >
               <Undo2 className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
+            </StudioIconButton>
+            <StudioIconButton
+              size="xs"
               disabled={!canRedo}
               onClick={onRedo}
               title="Rehacer (Ctrl+Shift+Z)"
               aria-label="Rehacer paso"
-              className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] disabled:opacity-35"
             >
               <Redo2 className="h-3 w-3" />
-            </button>
+            </StudioIconButton>
           </div>
         </div>
 
@@ -143,7 +141,7 @@ export function HistoryPanel({
                 type="button"
                 onClick={() => onJumpTo(-1)}
                 title="Volver al estado inicial sin perder el historial"
-                className="hw-key rounded-md px-2 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)]"
+                className="cursor-pointer rounded-md border border-[rgba(148,184,224,0.16)] bg-[#090d14] px-2 py-0.5 text-[10px] font-medium text-[#67e8f9] hover:bg-[#131b29]"
               >
                 Ir a Base
               </button>
@@ -153,7 +151,7 @@ export function HistoryPanel({
                 type="button"
                 onClick={onPruneDisabled}
                 title="Eliminar definitivamente los pasos omitidos"
-                className="hw-key rounded-md px-2 py-0.5 font-mono text-[9px] font-bold text-rose-300"
+                className="cursor-pointer rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-300 hover:bg-rose-500/20"
               >
                 Limpiar omitidos ({skippedCount})
               </button>
@@ -161,22 +159,23 @@ export function HistoryPanel({
           </div>
         )}
 
-        <p className="text-[10px] leading-snug text-[var(--hw-ink-muted)]">
-          Clic para viajar a un punto · Omitir para saltar solo ese paso
+        <p className="text-[10px] leading-snug text-[#7c90ad]">
+          Clic para viajar a un punto · Omitir salta solo ese paso
         </p>
       </div>
 
       {/* Scrollable timeline */}
       <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2.5">
         {reversedEntries.length === 0 ? (
-          <div className="hw-well flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--hw-bezel)] px-4 py-8 text-center">
-            <History className="mb-2 h-6 w-6 text-[var(--hw-accent)] opacity-70" />
-            <p className="text-xs font-bold text-[var(--hw-ink)]">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[rgba(148,184,224,0.18)] bg-[#090d14]/60 px-4 py-8 text-center">
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl border border-[rgba(148,184,224,0.16)] bg-[#131b29] text-[#22d3ee]">
+              <History className="h-4 w-4" />
+            </div>
+            <p className="text-xs font-semibold text-[#eef4ff]">
               Sin cambios todavía
             </p>
-            <p className="mt-1 text-[11px] text-[var(--hw-ink-muted)]">
-              Cada edición de texto, estilo, layout o bloque aparecerá aquí para
-              deshacer, omitir o recuperar de forma puntual.
+            <p className="mt-1 text-[11px] leading-relaxed text-[#7c90ad]">
+              Cada edición aparecerá aquí para deshacer, omitir o recuperar.
             </p>
           </div>
         ) : (
@@ -188,21 +187,21 @@ export function HistoryPanel({
               isPastOrCurrent && entry.enabled && noopIds.has(entry.id);
             const isFuture = idx > ledger.cursor;
 
-            const ledState = isFuture
-              ? 'off'
+            const dotCls = isFuture
+              ? 'bg-[#475569]'
               : isSkipped
-                ? 'rec'
+                ? 'bg-rose-400'
                 : isNoop
-                  ? 'on'
-                  : 'ok';
+                  ? 'bg-amber-400'
+                  : 'bg-teal-400';
 
             const rowClasses = isCurrent
-              ? 'border-[rgba(34,211,238,0.75)] bg-cyan-500/12 shadow-[0_0_16px_-6px_rgba(34,211,238,0.45)]'
+              ? 'border-[#22d3ee]/45 bg-[#22d3ee]/8'
               : isSkipped
-                ? 'border-rose-500/35 bg-rose-950/20 opacity-70'
+                ? 'border-rose-500/25 bg-rose-950/15 opacity-75'
                 : isFuture
-                  ? 'border-dashed border-[var(--hw-bezel)] bg-[var(--hw-well)]/50 opacity-60 hover:opacity-90'
-                  : 'border-[var(--hw-bezel)] bg-[var(--hw-well)] hover:border-[rgba(34,211,238,0.4)]';
+                  ? 'border-dashed border-[rgba(148,184,224,0.14)] bg-[#090d14]/40 opacity-60 hover:opacity-90'
+                  : 'border-[rgba(148,184,224,0.12)] bg-[#0e141f] hover:border-[rgba(148,184,224,0.26)]';
 
             return (
               <div
@@ -220,20 +219,20 @@ export function HistoryPanel({
                     onSelectNode(entry.nodeId);
                   }
                 }}
-                className={`group cursor-pointer rounded-xl border p-2 transition ${rowClasses}`}
+                className={`group cursor-pointer rounded-xl border p-2 transition-colors ${rowClasses}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-start gap-2">
-                    <span className="mt-1 shrink-0">
-                      <HwLed state={ledState} size="sm" />
-                    </span>
+                    <span
+                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dotCls}`}
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[var(--hw-accent)]">
+                        <span className="text-[#22d3ee]">
                           <CategoryIcon category={entry.category} />
                         </span>
                         <span
-                          className={`truncate text-[11px] font-bold text-[var(--hw-ink)] ${
+                          className={`truncate text-[11px] font-medium text-[#eef4ff] ${
                             isSkipped ? 'line-through opacity-75' : ''
                           }`}
                           title={entry.label}
@@ -242,8 +241,8 @@ export function HistoryPanel({
                         </span>
                       </div>
 
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9px] text-[var(--hw-ink-muted)]">
-                        <span className="truncate max-w-[110px]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[9px] text-[#7c90ad]">
+                        <span className="max-w-[110px] truncate">
                           {entry.nodeName}
                         </span>
                         {entry.detail && (
@@ -253,33 +252,32 @@ export function HistoryPanel({
                           </>
                         )}
                         <span>·</span>
-                        <span>{formatTime(entry.timestamp)}</span>
+                        <span className="tabular-nums">
+                          {formatTime(entry.timestamp)}
+                        </span>
                       </div>
 
                       {(isSkipped || isNoop || isFuture || isCurrent) && (
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                           {isCurrent && (
-                            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)]">
+                            <AdminBadge tone="cyan" className="px-1.5 py-0 text-[9px]">
                               Actual
-                            </span>
+                            </AdminBadge>
                           )}
                           {isSkipped && (
-                            <span className="rounded bg-rose-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-rose-300">
+                            <AdminBadge tone="rose" className="px-1.5 py-0 text-[9px]">
                               Omitido
-                            </span>
+                            </AdminBadge>
                           )}
                           {isNoop && (
-                            <span
-                              title="El elemento destino fue omitido o eliminado en un paso previo"
-                              className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300"
-                            >
+                            <AdminBadge tone="amber" className="px-1.5 py-0 text-[9px]">
                               Sin efecto
-                            </span>
+                            </AdminBadge>
                           )}
                           {isFuture && (
-                            <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-ink-muted)]">
+                            <AdminBadge tone="neutral" className="px-1.5 py-0 text-[9px]">
                               Deshecho
-                            </span>
+                            </AdminBadge>
                           )}
                         </div>
                       )}
@@ -292,8 +290,9 @@ export function HistoryPanel({
                     className="flex shrink-0 items-center gap-0.5"
                   >
                     {isPastOrCurrent ? (
-                      <button
-                        type="button"
+                      <StudioIconButton
+                        size="xs"
+                        tone={entry.enabled ? 'neutral' : 'cyan'}
                         onClick={() => onToggleEntry(entry.id)}
                         title={
                           entry.enabled
@@ -305,39 +304,34 @@ export function HistoryPanel({
                             ? `Omitir ${entry.label}`
                             : `Reactivar ${entry.label}`
                         }
-                        className={`hw-key flex h-6 w-6 items-center justify-center rounded-md ${
-                          entry.enabled
-                            ? 'text-[var(--hw-ink-muted)] hover:text-amber-300'
-                            : 'border-[rgba(34,211,238,0.5)] text-[var(--hw-accent)]'
-                        }`}
                       >
                         {entry.enabled ? (
                           <EyeOff className="h-3 w-3" />
                         ) : (
                           <RotateCcw className="h-3 w-3" />
                         )}
-                      </button>
+                      </StudioIconButton>
                     ) : (
-                      <button
-                        type="button"
+                      <StudioIconButton
+                        size="xs"
+                        tone="cyan"
                         onClick={() => onCherryPickEntry(entry.id)}
-                        title="Traer solo este paso (saltar los anteriores)"
+                        title="Traer solo este paso"
                         aria-label={`Traer solo ${entry.label}`}
-                        className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-accent)] hover:border-[rgba(34,211,238,0.7)]"
                       >
                         <CornerDownLeft className="h-3 w-3" />
-                      </button>
+                      </StudioIconButton>
                     )}
 
-                    <button
-                      type="button"
+                    <StudioIconButton
+                      size="xs"
+                      tone="danger"
                       onClick={() => onRemoveEntry(entry.id)}
                       title="Quitar este paso del historial"
                       aria-label={`Quitar ${entry.label}`}
-                      className="hw-key flex h-6 w-6 items-center justify-center rounded-md text-[var(--hw-ink-muted)] hover:text-rose-400"
                     >
                       <Trash2 className="h-3 w-3" />
-                    </button>
+                    </StudioIconButton>
                   </div>
                 </div>
               </div>
@@ -349,25 +343,29 @@ export function HistoryPanel({
         <button
           type="button"
           onClick={() => onJumpTo(-1)}
-          className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition ${
+          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ${
             ledger.cursor === -1
-              ? 'border-[rgba(34,211,238,0.75)] bg-cyan-500/12'
-              : 'border-[var(--hw-bezel)] bg-[var(--hw-well)]/70 hover:border-[rgba(34,211,238,0.4)]'
+              ? 'border-[#22d3ee]/45 bg-[#22d3ee]/8'
+              : 'border-[rgba(148,184,224,0.12)] bg-[#090d14]/70 hover:border-[rgba(148,184,224,0.26)]'
           }`}
         >
-          <HwLed state={ledger.cursor === -1 ? 'ok' : 'off'} size="sm" />
+          <span
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+              ledger.cursor === -1 ? 'bg-teal-400' : 'bg-[#475569]'
+            }`}
+          />
           <div className="min-w-0 flex-1">
-            <span className="block text-[11px] font-bold text-[var(--hw-ink)]">
+            <span className="block text-[11px] font-medium text-[#eef4ff]">
               Estado inicial (Base)
             </span>
-            <span className="block font-mono text-[9px] text-[var(--hw-ink-muted)]">
+            <span className="block text-[10px] text-[#7c90ad]">
               Punto de partida de esta sesión
             </span>
           </div>
           {ledger.cursor === -1 && (
-            <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--hw-accent)]">
+            <AdminBadge tone="cyan" className="px-1.5 py-0 text-[9px]">
               Actual
-            </span>
+            </AdminBadge>
           )}
         </button>
       </div>

@@ -1138,3 +1138,20 @@ export function renameNode(
   if (!clean) return root;
   return mapNode(root, nodeId, (node) => ({ ...node, name: clean }));
 }
+
+/**
+ * Returns the ancestor path from root down to targetId (inclusive).
+ * Returns an empty array if targetId does not exist in the tree.
+ */
+export function getNodeAncestorPath(
+  root: BuilderNode,
+  targetId: string
+): BuilderNode[] {
+  if (root.id === targetId) return [root];
+  if (!root.children || root.children.length === 0) return [];
+  for (const child of root.children) {
+    const sub = getNodeAncestorPath(child, targetId);
+    if (sub.length > 0) return [root, ...sub];
+  }
+  return [];
+}

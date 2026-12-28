@@ -45,7 +45,7 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
       <div className="hw-trim h-1 w-full" aria-hidden="true" />
 
       <div className="border-b border-[var(--hw-bezel)] bg-[linear-gradient(180deg,rgba(26,34,48,0.96)_0%,rgba(14,19,29,0.94)_100%)] shadow-[0_10px_28px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(186,230,253,0.16)]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 @[640px]/navbar:px-6 @[1024px]/navbar:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 @[640px]/navbar:px-6 @[1280px]/navbar:px-8">
           {/* Brand Module */}
           <div className="flex items-center gap-3 min-w-0">
             <HwScrew angle={28} className="hidden @[1280px]/navbar:inline-block" />
@@ -97,7 +97,8 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/perfil"
-              className={`hw-key flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+              aria-label={profile ? profile.displayName : 'Mi Perfil'}
+              className={`hw-key flex items-center gap-1.5 rounded-xl px-2.5 @[1280px]/navbar:px-3 py-1.5 text-xs font-bold ${
                 pathname?.startsWith('/perfil')
                   ? 'is-down border-[rgba(34,211,238,0.65)] text-[var(--hw-accent)]'
                   : 'text-[var(--hw-ink)]'
@@ -106,14 +107,14 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
               {profile ? (
                 <>
                   <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-                  <span className="max-w-[96px] truncate hidden @[640px]/navbar:inline">
+                  <span className="max-w-[96px] truncate hidden @[1280px]/navbar:inline">
                     {profile.displayName}
                   </span>
                 </>
               ) : (
                 <>
                   <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-                  <span className="hidden @[640px]/navbar:inline">Mi Perfil</span>
+                  <span className="hidden @[1280px]/navbar:inline">Mi Perfil</span>
                 </>
               )}
               {favoriteBeatIds.length > 0 && (

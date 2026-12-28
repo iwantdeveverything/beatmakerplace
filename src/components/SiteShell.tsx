@@ -93,7 +93,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       fallback={
         <>
           <div className="h-16 w-full border-b border-[var(--hw-bezel)] bg-[var(--hw-chassis-deep)]" />
-          <div className="flex-1">{children}</div>
+          <div className="@container/page flex-1">{children}</div>
           <Footer />
           <CookieConsentBanner />
           <GlobalBottomPlayer />

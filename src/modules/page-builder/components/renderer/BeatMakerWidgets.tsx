@@ -311,19 +311,20 @@ export function BuilderNavbarWidget({
         <Link
           href="/perfil"
           onClick={stopIfEditor}
-          className="hw-key hidden @[1024px]/navbar:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
+          aria-label={profile ? profile.displayName : 'Mi Perfil'}
+          className="hw-key hidden @[1024px]/navbar:flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink)] @[1280px]/navbar:px-3"
         >
           {profile ? (
             <>
               <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span className="max-w-[96px] truncate">
+              <span className="hidden max-w-[96px] truncate @[1280px]/navbar:inline">
                 {profile.displayName}
               </span>
             </>
           ) : (
             <>
               <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span>Mi Perfil</span>
+              <span className="hidden @[1280px]/navbar:inline">Mi Perfil</span>
             </>
           )}
           {favoriteBeatIds.length > 0 && (
@@ -398,7 +399,7 @@ export function BuilderNavbarWidget({
           style={{ minHeight: `${heightPx}px` }}
           className={`mx-auto flex ${
             isFloatingLike ? 'w-full' : maxWidthClass
-          } items-center gap-3 px-4 @[640px]/navbar:px-6 @[1024px]/navbar:px-8 ${
+          } items-center gap-3 px-4 @[640px]/navbar:px-6 @[1280px]/navbar:px-8 ${
             layout === 'centered'
               ? 'flex-wrap justify-center py-2 @[1024px]/navbar:flex-nowrap @[1024px]/navbar:justify-between'
               : 'justify-between'
@@ -773,16 +774,12 @@ export function BuilderCatalogWidget({
       : 'Catálogo de Beats';
 
   const [catalogMode, setCatalogMode] = useState<'all' | 'tastes' | 'favorites'>('all');
-  const [viewOverride, setViewOverride] = useState<{
-    base: 'vinyl' | 'rack';
-    mode: 'vinyl' | 'rack';
-  } | null>(null);
-  const viewMode =
-    viewOverride && viewOverride.base === defaultView
-      ? viewOverride.mode
-      : defaultView;
-  const setViewMode = (mode: 'vinyl' | 'rack') =>
-    setViewOverride({ base: defaultView, mode });
+  const [prevDefaultView, setPrevDefaultView] = useState<'vinyl' | 'rack'>(defaultView);
+  const [viewMode, setViewMode] = useState<'vinyl' | 'rack'>(defaultView);
+  if (defaultView !== prevDefaultView) {
+    setPrevDefaultView(defaultView);
+    setViewMode(defaultView);
+  }
 
   const filteredBeats = useMemo(() => {
     const list = filter.beats.filter((beat) => {
@@ -1320,7 +1317,7 @@ export function BuilderFooterWidget({
                 <li>
                   <button
                     type="button"
-                    onClick={openCookieSettings}
+                    onClick={isEditor ? (e) => e.preventDefault() : openCookieSettings}
                     className="flex cursor-pointer items-center gap-1.5 text-left text-xs text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
                   >
                     <Cookie className="h-3.5 w-3.5 text-[var(--hw-accent)]" />

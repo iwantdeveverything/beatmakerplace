@@ -312,7 +312,7 @@ export function AdminWorkspace() {
           action: 'admin_youtube_import' as const,
           title: 'Detectar datos de YouTube',
           description:
-            'Completa la verificación de seguridad para importar título, portada, BPM y escala.',
+            'Se importarán título, portada, BPM y escala sugeridos desde YouTube.',
           confirmLabel: 'Importar datos',
           variant: 'primary' as const,
         };
@@ -322,7 +322,7 @@ export function AdminWorkspace() {
           title: securityRequest.isEditing
             ? 'Guardar cambios del beat'
             : 'Publicar nuevo beat',
-          description: `Completa la verificación de seguridad para guardar “${securityRequest.command.title}”.`,
+          description: `¿Deseas guardar los cambios en “${securityRequest.command.title}”?`,
           confirmLabel: securityRequest.isEditing
             ? 'Guardar cambios'
             : 'Publicar beat',
@@ -332,7 +332,7 @@ export function AdminWorkspace() {
         return {
           action: 'admin_beat_delete' as const,
           title: 'Eliminar instrumental',
-          description: `¿Eliminar “${securityRequest.beat.title}”? Esta acción es permanente. Completa la verificación de seguridad para confirmar.`,
+          description: `¿Eliminar “${securityRequest.beat.title}”? Esta acción es permanente.`,
           confirmLabel: 'Eliminar beat',
           variant: 'danger' as const,
         };
@@ -341,7 +341,7 @@ export function AdminWorkspace() {
           action: 'admin_licenses_save' as const,
           title: 'Guardar planes de licencia',
           description:
-            'Completa la verificación de seguridad para actualizar las licencias visibles en tu tienda.',
+            'Se actualizarán las licencias visibles en tu tienda pública.',
           confirmLabel: 'Guardar licencias',
           variant: 'primary' as const,
         };
@@ -350,7 +350,7 @@ export function AdminWorkspace() {
           action: 'admin_branding_save' as const,
           title: 'Guardar configuración de tienda',
           description:
-            'Completa la verificación de seguridad para aplicar los cambios en tu tienda.',
+            'Se aplicarán los cambios de configuración en tu tienda.',
           confirmLabel: 'Guardar cambios',
           variant: 'primary' as const,
         };

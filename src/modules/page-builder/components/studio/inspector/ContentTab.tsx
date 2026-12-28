@@ -24,10 +24,6 @@ import {
 } from '../../../domain/responsive';
 import { useStoreSettings } from '../../../../settings/context/StoreSettingsContext';
 import type { LicenseTierTemplate } from '../../../../settings/domain/store-settings.entity';
-import {
-  TurnstileField,
-  verifyTurnstileOrThrow,
-} from '../../../../security/components/TurnstileField';
 import { PlayerInspectorControls } from './PlayerInspectorControls';
 
 interface ContentTabProps {
@@ -50,8 +46,6 @@ function LicenseManagerControl() {
   const [tiersDraft, setTiersDraft] = useState<LicenseTierTemplate[]>(
     settings.licenseTiers
   );
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [resetKey, setResetKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -104,7 +98,6 @@ function LicenseManagerControl() {
     setStatusMsg(null);
     setErrorMsg(null);
     try {
-      await verifyTurnstileOrThrow(turnstileToken, 'admin_licenses_save');
       const saved = await updateSettings({
         ...settings,
         licenseTiers: tiersDraft,
@@ -117,7 +110,6 @@ function LicenseManagerControl() {
       );
     } finally {
       setSaving(false);
-      setResetKey((k) => k + 1);
     }
   };
 
@@ -259,12 +251,6 @@ function LicenseManagerControl() {
           </div>
         ))}
       </div>
-
-      <TurnstileField
-        action="admin_licenses_save"
-        onTokenChange={setTurnstileToken}
-        resetKey={resetKey}
-      />
 
       <button
         type="button"

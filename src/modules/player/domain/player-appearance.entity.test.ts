@@ -3,6 +3,8 @@ import {
   DEFAULT_PLAYER_APPEARANCE,
   PLAYER_PRESETS,
   deriveDeterministicCoverPalette,
+  getSafeExternalHref,
+  getSafeMediaUrl,
   hexToRgba,
   isValidHexColor,
   normalizePlayerAppearance,
@@ -111,5 +113,26 @@ describe('player-appearance domain', () => {
     expect(isValidHexColor(a1.secondary)).toBe(true);
     expect(isValidHexColor(a1.tintBg)).toBe(true);
     expect(a1.glow).toContain('rgba(');
+  });
+
+  it('sanitizes external links and media URLs strictly', () => {
+    expect(getSafeExternalHref('https://wa.me/123456789?text=hola')).toBe(
+      'https://wa.me/123456789?text=hola'
+    );
+    expect(getSafeExternalHref('http://example.com/beat')).toBe(
+      'http://example.com/beat'
+    );
+    expect(getSafeExternalHref('javascript:alert(1)')).toBeNull();
+    expect(getSafeExternalHref('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(getSafeExternalHref('/relative/path')).toBeNull();
+    expect(getSafeExternalHref('')).toBeNull();
+
+    expect(getSafeMediaUrl('/covers/beat-1.webp')).toBe('/covers/beat-1.webp');
+    expect(getSafeMediaUrl('https://img.youtube.com/vi/abc12345678/hqdefault.jpg')).toBe(
+      'https://img.youtube.com/vi/abc12345678/hqdefault.jpg'
+    );
+    expect(getSafeMediaUrl('//evil.example.com/x.png')).toBeNull();
+    expect(getSafeMediaUrl('javascript:alert(1)')).toBeNull();
+    expect(getSafeMediaUrl('data:image/svg+xml,<svg onload=alert(1)>')).toBeNull();
   });
 });

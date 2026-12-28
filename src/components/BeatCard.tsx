@@ -26,6 +26,7 @@ interface BeatCardProps {
   currencySymbol?: string;
   brandName?: string;
   onSelectLicense?: (beat: Beat) => void;
+  isEditor?: boolean;
 }
 
 function buildWaveformBars(seedSource: string, bpm: number): number[] {
@@ -46,6 +47,7 @@ export function BeatCard({
   currencySymbol = '$',
   brandName = 'BeatMakerPlace',
   onSelectLicense,
+  isEditor,
 }: BeatCardProps) {
   const { currentBeat, isPlaying, playBeat, togglePlay, openLicenseModal } =
     usePlayer();
@@ -211,7 +213,7 @@ export function BeatCard({
         {/* Title & Price */}
         <div className="mt-3.5 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-sm sm:text-base font-extrabold tracking-tight text-[var(--hw-ink)] transition-colors group-hover:text-[var(--hw-accent)]">
+            <h3 className="truncate text-sm @[640px]/page:text-base font-extrabold tracking-tight text-[var(--hw-ink)] transition-colors group-hover:text-[var(--hw-accent)]">
               {beat.title}
             </h3>
             <p className="truncate text-xs text-[var(--hw-ink-muted)]">
@@ -305,6 +307,7 @@ export function BeatCard({
             href={whatsAppLink}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={isEditor ? (e) => e.preventDefault() : undefined}
             aria-label={`Consultar por WhatsApp sobre ${beat.title}`}
             title="Compra directa por WhatsApp"
             className="hw-key flex items-center gap-1 rounded-lg border-teal-500/45 px-2.5 py-1.5 text-xs font-bold text-teal-300 hover:text-teal-200"

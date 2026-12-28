@@ -36,10 +36,7 @@ import {
 } from '../../../player/components/GlobalBottomPlayerView';
 import { INITIAL_BEATS } from '../../../beats/infrastructure/mock-beats.data';
 import { sanitizeWhatsAppPhone } from '../../../settings/domain/store-settings.entity';
-import {
-  type ViewportMode,
-  sanitizeBuilderUrl,
-} from '../../domain/builder-node.entity';
+import { sanitizeBuilderUrl } from '../../domain/builder-node.entity';
 import { HeroSection, type TempoFilter } from '../../../../components/HeroSection';
 import { BeatCard } from '../../../../components/BeatCard';
 import { BeatTrackRow } from '../../../../components/BeatTrackRow';
@@ -62,7 +59,6 @@ export function BuilderNavbarWidget({
 }: {
   props: Record<string, unknown>;
   isEditor?: boolean;
-  viewport?: ViewportMode;
   style?: React.CSSProperties;
   className?: string;
 }) {
@@ -110,7 +106,7 @@ export function BuilderNavbarWidget({
         : props.radius === 'full'
           ? mobileMenuOpen
             ? 'rounded-2xl'
-            : 'rounded-2xl @[768px]/navbar:rounded-full'
+            : 'rounded-2xl @[1024px]/navbar:rounded-full'
           : 'rounded-2xl';
   const blurPx =
     typeof props.blurPx === 'number' && Number.isFinite(props.blurPx)
@@ -196,8 +192,8 @@ export function BuilderNavbarWidget({
   };
 
   const isFloatingLike = variant === 'floating' || variant === 'cyber';
-  const desktopNavClass = 'hidden @[768px]/navbar:flex items-center gap-1';
-  const mobileToggleClass = 'flex @[768px]/navbar:hidden';
+  const desktopNavClass = 'hidden @[1024px]/navbar:flex items-center gap-1';
+  const mobileToggleClass = 'flex @[1024px]/navbar:hidden';
 
   const barSurfaceStyle: React.CSSProperties = {
     backdropFilter: blurPx > 0 ? `blur(${blurPx}px) saturate(160%)` : undefined,
@@ -252,9 +248,9 @@ export function BuilderNavbarWidget({
 
   const navLinkClass =
     navStyle === 'keycaps'
-      ? 'hw-key flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
+      ? 'hw-key flex items-center gap-1.5 rounded-lg px-2.5 @[1280px]/navbar:px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]'
       : navStyle === 'pills'
-        ? 'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] transition hover:bg-cyan-500/15 hover:text-[var(--hw-accent)]'
+        ? 'flex items-center gap-1.5 rounded-full px-2.5 @[1280px]/navbar:px-3 py-1.5 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] transition hover:bg-cyan-500/15 hover:text-[var(--hw-accent)]'
         : 'flex items-center gap-1.5 border-b-2 border-transparent py-1 text-xs font-bold whitespace-nowrap text-[var(--hw-ink-muted)] transition hover:border-[var(--hw-accent)] hover:text-[var(--hw-ink)]';
 
   const brandNode = (
@@ -315,19 +311,20 @@ export function BuilderNavbarWidget({
         <Link
           href="/perfil"
           onClick={stopIfEditor}
-          className="hw-key hidden @[768px]/navbar:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink)]"
+          aria-label={profile ? profile.displayName : 'Mi Perfil'}
+          className="hw-key hidden @[1024px]/navbar:flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink)] @[1280px]/navbar:px-3"
         >
           {profile ? (
             <>
               <UserCheck className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span className="hidden max-w-[96px] truncate @[640px]/navbar:inline">
+              <span className="hidden max-w-[96px] truncate @[1280px]/navbar:inline">
                 {profile.displayName}
               </span>
             </>
           ) : (
             <>
               <UserPlus className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
-              <span className="hidden @[640px]/navbar:inline">Mi Perfil</span>
+              <span className="hidden @[1280px]/navbar:inline">Mi Perfil</span>
             </>
           )}
           {favoriteBeatIds.length > 0 && (
@@ -344,10 +341,10 @@ export function BuilderNavbarWidget({
           href="/admin"
           onClick={stopIfEditor}
           aria-label="Admin CMS"
-          className="hw-key hidden @[768px]/navbar:flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)] @[640px]/navbar:px-3"
+          className="hw-key hidden @[1024px]/navbar:flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--hw-ink-muted)] hover:text-[var(--hw-ink)]"
         >
           <Sliders className="h-3.5 w-3.5" />
-          <span className="hidden @[1024px]/navbar:inline">Admin</span>
+          <span className="hidden @[1280px]/navbar:inline">Admin</span>
         </Link>
       )}
 
@@ -394,20 +391,17 @@ export function BuilderNavbarWidget({
   );
 
   return (
-    <header
-      className={`@container/navbar relative z-40 w-full ${
-        isFloatingLike ? 'px-3 pt-2.5 pb-1 @[640px]/navbar:px-6' : ''
-      } ${className}`.trim()}
-    >
-      <div className={barSurfaceClass} style={barSurfaceStyle}>
+    <header className={`@container/navbar relative z-40 w-full ${className}`.trim()}>
+      <div className={isFloatingLike ? 'px-3 pt-2.5 pb-1 @[640px]/navbar:px-6' : ''}>
+        <div className={barSurfaceClass} style={barSurfaceStyle}>
         {showTrim && <div className="hw-trim h-1 w-full" aria-hidden="true" />}
         <div
           style={{ minHeight: `${heightPx}px` }}
           className={`mx-auto flex ${
             isFloatingLike ? 'w-full' : maxWidthClass
-          } items-center gap-3 px-4 @[640px]/navbar:px-6 @[1024px]/navbar:px-8 ${
+          } items-center gap-3 px-4 @[640px]/navbar:px-6 @[1280px]/navbar:px-8 ${
             layout === 'centered'
-              ? 'flex-wrap justify-center py-2 @[768px]/navbar:flex-nowrap @[768px]/navbar:justify-between'
+              ? 'flex-wrap justify-center py-2 @[1024px]/navbar:flex-nowrap @[1024px]/navbar:justify-between'
               : 'justify-between'
           }`}
         >
@@ -427,7 +421,7 @@ export function BuilderNavbarWidget({
 
         {/* Responsive Mobile Menu Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[var(--hw-bezel)] bg-[#0c111a]/95 px-4 py-3 @[768px]/navbar:hidden">
+          <div className="border-t border-[var(--hw-bezel)] bg-[#0c111a]/95 px-4 py-3 @[1024px]/navbar:hidden">
             <nav className="flex flex-col gap-1.5" aria-label="Menú móvil">
               {links.map((item, idx) => (
                 <Link
@@ -470,6 +464,7 @@ export function BuilderNavbarWidget({
             </nav>
           </div>
         )}
+      </div>
       </div>
     </header>
   );
@@ -683,7 +678,8 @@ export function BuilderVuMonitorWidget({
   const showReadout = props.showReadout !== false;
 
   return (
-    <div className="hw-well w-full space-y-3.5 rounded-2xl p-4">
+    <div className="@container/vu w-full">
+      <div className="hw-well w-full space-y-3.5 rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="hw-label-silk">{busLabel}</span>
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[var(--hw-accent)]">
@@ -700,12 +696,12 @@ export function BuilderVuMonitorWidget({
         <HwVuMeter
           level={activeMeters.vuL}
           label="VU · L"
-          className="h-24 sm:h-28"
+          className="h-24 @[360px]/vu:h-28"
         />
         <HwVuMeter
           level={activeMeters.vuR}
           label="VU · R"
-          className="h-24 sm:h-28"
+          className="h-24 @[360px]/vu:h-28"
         />
       </div>
 
@@ -748,14 +744,17 @@ export function BuilderVuMonitorWidget({
           </span>
         </HwScreen>
       )}
+      </div>
     </div>
   );
 }
 
 export function BuilderCatalogWidget({
   props,
+  isEditor,
 }: {
   props: Record<string, unknown>;
+  isEditor?: boolean;
 }) {
   const { settings } = useStoreSettings();
   const { profile, favoriteBeatIds } = useCustomerProfile();
@@ -775,7 +774,12 @@ export function BuilderCatalogWidget({
       : 'Catálogo de Beats';
 
   const [catalogMode, setCatalogMode] = useState<'all' | 'tastes' | 'favorites'>('all');
+  const [prevDefaultView, setPrevDefaultView] = useState<'vinyl' | 'rack'>(defaultView);
   const [viewMode, setViewMode] = useState<'vinyl' | 'rack'>(defaultView);
+  if (defaultView !== prevDefaultView) {
+    setPrevDefaultView(defaultView);
+    setViewMode(defaultView);
+  }
 
   const filteredBeats = useMemo(() => {
     const list = filter.beats.filter((beat) => {
@@ -831,9 +835,10 @@ export function BuilderCatalogWidget({
     catalogMode !== 'all';
 
   return (
-    <section className="@container mx-auto max-w-7xl px-4 @sm:px-6 @lg:px-8 w-full">
+    <section className="@container/catalog w-full">
+      <div className="mx-auto w-full max-w-7xl px-4 @[640px]/catalog:px-6 @[1024px]/catalog:px-8">
       {showToolbar && (
-        <div className="hw-rack flex flex-col gap-4 rounded-2xl p-4 @md:flex-row @md:items-center @md:justify-between">
+        <div className="hw-rack flex flex-col gap-4 rounded-2xl p-4 @[768px]/catalog:flex-row @[768px]/catalog:items-center @[768px]/catalog:justify-between">
           <div className="flex items-center gap-2.5">
             <div className="hw-well flex h-9 w-9 items-center justify-center rounded-xl text-[var(--hw-accent)]">
               <Music2 className="h-4 w-4" />
@@ -887,6 +892,7 @@ export function BuilderCatalogWidget({
             </button>
             <Link
               href="/perfil"
+              onClick={isEditor ? (e) => e.preventDefault() : undefined}
               className="hw-key-accent flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold"
             >
               <UserPlus className="h-3.5 w-3.5" />
@@ -958,7 +964,7 @@ export function BuilderCatalogWidget({
             ))}
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-5 @lg:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-5 @[640px]/catalog:grid-cols-2 @[1024px]/catalog:grid-cols-3 @[1280px]/catalog:grid-cols-4">
             {filteredBeats.map((beat) => (
               <BeatCard
                 key={beat.id}
@@ -968,6 +974,7 @@ export function BuilderCatalogWidget({
                 currencySymbol={settings.currencySymbol}
                 brandName={settings.brandName}
                 onSelectLicense={openLicenseModal}
+                isEditor={isEditor}
               />
             ))}
           </div>
@@ -985,14 +992,17 @@ export function BuilderCatalogWidget({
           </p>
         </div>
       )}
+      </div>
     </section>
   );
 }
 
 export function BuilderLicensesWidget({
   props,
+  isEditor,
 }: {
   props: Record<string, unknown>;
+  isEditor?: boolean;
 }) {
   const { settings } = useStoreSettings();
   const cleanPhone = sanitizeWhatsAppPhone(settings.whatsAppPhone);
@@ -1007,20 +1017,21 @@ export function BuilderLicensesWidget({
   const showComparisonTable = Boolean(props.showComparisonTable);
 
   return (
-    <section id="licencias" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
+    <section id="licencias" className="@container/licenses w-full">
+      <div className="mx-auto w-full max-w-7xl px-4 @[640px]/licenses:px-6 @[1024px]/licenses:px-8">
       <div className="border-t border-[var(--hw-bezel)] pt-10">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--hw-accent)]">
             <ShieldCheck className="h-4 w-4" />
             <span>Condiciones claras para artistas y sellos</span>
           </div>
-          <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--hw-ink)] sm:text-3xl">
+          <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--hw-ink)] @[640px]/licenses:text-3xl">
             {title}
           </h2>
           <p className="mt-2 text-sm text-[var(--hw-ink-muted)]">{subtitle}</p>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-5 @[768px]/licenses:grid-cols-2 @[1024px]/licenses:grid-cols-4">
           {settings.licenseTiers.map((tier) => (
             <div
               key={tier.id}
@@ -1084,6 +1095,7 @@ export function BuilderLicensesWidget({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={isEditor ? (e) => e.preventDefault() : undefined}
                     className={`${
                       tier.isPopular ? 'hw-key-accent' : 'hw-key'
                     } flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold`}
@@ -1144,6 +1156,7 @@ export function BuilderLicensesWidget({
           </HwRack>
         )}
       </div>
+      </div>
     </section>
   );
 }
@@ -1171,7 +1184,8 @@ export function BuilderFaqWidget({
   if (items.length === 0) return null;
 
   return (
-    <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 w-full">
+    <section className="@container/faq w-full">
+      <div className="mx-auto w-full max-w-5xl px-4 @[640px]/faq:px-6 @[1024px]/faq:px-8">
       <div className="border-t border-[var(--hw-bezel)] pt-10">
         <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[var(--hw-accent)]">
           <HelpCircle className="h-4 w-4" />
@@ -1180,7 +1194,7 @@ export function BuilderFaqWidget({
         <h2 className="mt-2 text-2xl font-black tracking-tight text-[var(--hw-ink)]">
           {title}
         </h2>
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-4 @[768px]/faq:grid-cols-3">
           {items.map((item, idx) => (
             <div
               key={idx}
@@ -1198,6 +1212,7 @@ export function BuilderFaqWidget({
             </div>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );
@@ -1239,26 +1254,26 @@ export function BuilderFooterWidget({
   };
 
   return (
-    <footer className="relative mt-16 border-t border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#121824_0%,#090d14_100%)] pb-32 pt-12 text-[var(--hw-ink-muted)] shadow-[inset_0_1px_0_rgba(186,230,253,0.12)]">
+    <footer className="@container/footer relative mt-16 border-t border-[var(--hw-bezel)] bg-[linear-gradient(180deg,#121824_0%,#090d14_100%)] pb-32 pt-12 text-[var(--hw-ink-muted)] shadow-[inset_0_1px_0_rgba(186,230,253,0.12)]">
       <div className="hw-trim absolute top-0 left-0 right-0 h-1" aria-hidden="true" />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="hw-rack relative rounded-2xl p-6 sm:p-8">
-          <HwScrew angle={18} className="absolute top-3.5 left-3.5 hidden sm:inline-block" />
-          <HwScrew angle={124} className="absolute top-3.5 right-3.5 hidden sm:inline-block" />
-          <div className="grid grid-cols-1 gap-8 pt-2 md:grid-cols-4">
-            <div className="space-y-3 md:col-span-1">
+      <div className="mx-auto max-w-7xl px-4 @[640px]/footer:px-6 @[1024px]/footer:px-8">
+        <div className="hw-rack relative rounded-2xl p-6 @[640px]/footer:p-8">
+          <HwScrew angle={18} className="absolute top-3.5 left-3.5 hidden @[640px]/footer:inline-block" />
+          <HwScrew angle={124} className="absolute top-3.5 right-3.5 hidden @[640px]/footer:inline-block" />
+          <div className="grid grid-cols-1 gap-8 pt-2 @[768px]/footer:grid-cols-2 @[1024px]/footer:grid-cols-4">
+            <div className="space-y-3 @[1024px]/footer:col-span-1">
               <Link href="/" onClick={stopIfEditor} className="group flex items-center gap-2.5">
-                <div className="hw-key-accent flex h-9 w-9 items-center justify-center rounded-xl">
+                <div className="hw-key-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                   <Disc3 className="h-4 w-4 transition-transform duration-500 group-hover:rotate-180" />
                 </div>
-                <span className="text-base font-black tracking-tight text-[var(--hw-ink)]">
+                <span className="truncate text-base font-black tracking-tight text-[var(--hw-ink)]">
                   {settings.brandName}
                 </span>
               </Link>
               <p className="text-xs leading-relaxed text-[var(--hw-ink-muted)]">
                 {bioOverride}
               </p>
-              <HwScreen className="inline-flex items-center gap-2 whitespace-nowrap px-3 py-2 text-[11px] font-bold">
+              <HwScreen className="inline-flex max-w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-[10px] font-bold @[1280px]/footer:text-[11px]">
                 <HwLed state="ok" size="sm" pulse />
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 <span>{statusText}</span>
@@ -1302,7 +1317,7 @@ export function BuilderFooterWidget({
                 <li>
                   <button
                     type="button"
-                    onClick={openCookieSettings}
+                    onClick={isEditor ? (e) => e.preventDefault() : openCookieSettings}
                     className="flex cursor-pointer items-center gap-1.5 text-left text-xs text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)]"
                   >
                     <Cookie className="h-3.5 w-3.5 text-[var(--hw-accent)]" />
@@ -1347,7 +1362,7 @@ export function BuilderFooterWidget({
             )}
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[var(--hw-bezel)] pt-5 text-xs text-[var(--hw-ink-muted)] sm:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-[var(--hw-bezel)] pt-5 text-xs text-[var(--hw-ink-muted)] @[640px]/footer:flex-row">
             <p className="font-mono">{copyrightOverride}</p>
             <div className="flex items-center gap-2 font-mono text-[11px]">
               <HwLed state="ok" size="sm" />

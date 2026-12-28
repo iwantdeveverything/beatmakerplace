@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useSyncExternalStore } from 'react';
+import React, { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../modules/auth/context/AuthContext';
 import { usePageBuilder } from '../modules/page-builder/context/PageBuilderContext';
@@ -8,8 +8,7 @@ import {
   getHeaderScrollBehavior,
   getPlayerAppearanceFromTree,
 } from '../modules/page-builder/domain/default-templates';
-import type { ViewportMode } from '../modules/page-builder/domain/builder-node.entity';
-import { getViewportFromWidth } from '../modules/page-builder/components/renderer/style-resolver';
+import { useLiveViewport } from '../modules/page-builder/components/renderer/useLiveViewport';
 import { StickyHeaderShell } from '../modules/page-builder/components/renderer/StickyHeaderShell';
 import { PageBuilderDocumentView } from '../modules/page-builder/components/renderer/PageBuilderRenderer';
 import { Navbar } from './Navbar';
@@ -18,28 +17,11 @@ import { CookieConsentBanner } from './CookieConsentBanner';
 import { GlobalBottomPlayer } from '../modules/player/components/GlobalBottomPlayer';
 import { GlobalLicenseDrawer } from './GlobalLicenseDrawer';
 
-function subscribeViewport(callback: () => void): () => void {
-  window.addEventListener('resize', callback);
-  return () => window.removeEventListener('resize', callback);
-}
-
-function getViewportSnapshot(): ViewportMode {
-  return getViewportFromWidth(window.innerWidth);
-}
-
-function getServerViewportSnapshot(): ViewportMode {
-  return 'desktop';
-}
-
 function SiteShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { getPublishedPage } = usePageBuilder();
-  const viewport = useSyncExternalStore(
-    subscribeViewport,
-    getViewportSnapshot,
-    getServerViewportSnapshot
-  );
+  const viewport = useLiveViewport();
 
   const publishedPlayer = getPublishedPage('player');
   const playerConfig = getPlayerAppearanceFromTree(
@@ -92,7 +74,7 @@ function SiteShellInner({ children }: { children: React.ReactNode }) {
       ) : (
         <Navbar />
       )}
-      <div className="flex-1">{children}</div>
+      <div className="@container/page flex-1">{children}</div>
       {publishedFooter ? (
         <PageBuilderDocumentView doc={publishedFooter} />
       ) : (
@@ -111,7 +93,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       fallback={
         <>
           <div className="h-16 w-full border-b border-[var(--hw-bezel)] bg-[var(--hw-chassis-deep)]" />
-          <div className="flex-1">{children}</div>
+          <div className="@container/page flex-1">{children}</div>
           <Footer />
           <CookieConsentBanner />
           <GlobalBottomPlayer />

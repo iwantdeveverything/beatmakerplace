@@ -1087,16 +1087,17 @@ input[type="range"].pb-sleek-range::-moz-range-thumb {
   outline-offset: 1px;
 }
 
-/* Stack multi-column builder layouts cleanly when the canvas frame is narrow */
-@container (max-width: 720px) {
-  [data-pb-layout="row"],
-  [data-pb-layout="grid"] {
+/* Stack multi-column builder layouts cleanly below the mobile breakpoint (< 640px)
+   unless the node defines an explicit mobile layout override. */
+@container page (max-width: 639px) {
+  [data-pb-layout="row"]:not([data-pb-mobile-layout="custom"]),
+  [data-pb-layout="grid"]:not([data-pb-mobile-layout="custom"]) {
     flex-direction: column !important;
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  [data-pb-layout="row"] > [data-pb-node-id],
-  [data-pb-layout="row"] > .pb-motion-node {
+  [data-pb-layout="row"]:not([data-pb-mobile-layout="custom"]) > [data-pb-node-id],
+  [data-pb-layout="row"]:not([data-pb-mobile-layout="custom"]) > .pb-motion-node {
     flex: 0 0 auto !important;
     width: 100% !important;
   }

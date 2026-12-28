@@ -62,6 +62,8 @@ export interface GlobalBottomPlayerViewProps {
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  // Guard against YouTube 24/7 live streams returning huge elapsed durations (e.g. > 24h)
+  if (seconds > 86400) return 'LIVE';
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -773,7 +775,7 @@ export function GlobalBottomPlayerView({
       className={`flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5 @[640px]/player:gap-3 @[640px]/player:px-3 @[640px]/player:py-2 ${
         config.layout === 'compact-card'
           ? 'w-full'
-          : '@[1024px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
+          : '@[1024px]/player:w-56 @[1280px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
       }`}
     >
       {trackMetaInner}
@@ -783,7 +785,7 @@ export function GlobalBottomPlayerView({
       className={`flex min-w-0 flex-1 items-center gap-2.5 @[640px]/player:gap-3 ${
         config.layout === 'compact-card'
           ? 'w-full'
-          : '@[1024px]/player:w-64 @[1280px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
+          : '@[1024px]/player:w-56 @[1280px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
       }`}
     >
       {trackMetaInner}
@@ -859,7 +861,7 @@ export function GlobalBottomPlayerView({
       const activeCount = Math.round((progressPercent / 100) * segments);
       return (
         <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-          <span className="w-9 shrink-0 text-right tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
             {formatTime(currentTime)}
           </span>
           <div className="relative flex h-8 min-w-0 flex-1 items-center rounded-md focus-within:ring-2 focus-within:ring-[var(--player-accent)]">
@@ -897,7 +899,7 @@ export function GlobalBottomPlayerView({
               className="touch-manipulation absolute inset-0 h-full w-full cursor-pointer opacity-0"
             />
           </div>
-          <span className="w-9 shrink-0 text-left tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
             {formatTime(duration)}
           </span>
         </div>
@@ -907,7 +909,7 @@ export function GlobalBottomPlayerView({
     if (config.progressStyle === 'sleek-bar') {
       return (
         <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-          <span className="w-9 shrink-0 text-right tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
             {formatTime(currentTime)}
           </span>
           <div className="relative flex h-8 min-w-0 flex-1 items-center">
@@ -926,7 +928,7 @@ export function GlobalBottomPlayerView({
               }}
             />
           </div>
-          <span className="w-9 shrink-0 text-left tabular-nums">
+          <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
             {formatTime(duration)}
           </span>
         </div>
@@ -936,7 +938,7 @@ export function GlobalBottomPlayerView({
     // Default: hw-fader
     return (
       <div className="flex w-full min-w-0 items-center gap-2 font-mono text-[11px] opacity-85">
-        <span className="w-9 shrink-0 text-right tabular-nums">
+        <span className="min-w-9 shrink-0 whitespace-nowrap text-right tabular-nums">
           {formatTime(currentTime)}
         </span>
         <div className="relative flex h-8 min-w-0 flex-1 items-center">
@@ -952,7 +954,7 @@ export function GlobalBottomPlayerView({
             className="hw-slider w-full"
           />
         </div>
-        <span className="w-9 shrink-0 text-left tabular-nums">
+        <span className="min-w-9 shrink-0 whitespace-nowrap text-left tabular-nums">
           {formatTime(duration)}
         </span>
       </div>
@@ -977,7 +979,7 @@ export function GlobalBottomPlayerView({
       </button>
 
       {config.volumeStyle === 'knob' && (
-        <div className="hidden -my-2 @[1024px]/player:block">
+        <div className="hidden -my-2 @[1280px]/player:block">
           <HwKnob
             label="Control de volumen"
             value={isMuted ? 0 : Math.round(volume)}
@@ -997,7 +999,7 @@ export function GlobalBottomPlayerView({
           aria-label="Control de volumen"
           className={`${
             config.progressStyle === 'sleek-bar' ? 'pb-sleek-range' : 'hw-slider'
-          } w-20 ${config.volumeStyle === 'knob' ? '@[1024px]/player:hidden' : ''}`}
+          } w-16 @[1280px]/player:w-20 ${config.volumeStyle === 'knob' ? '@[1280px]/player:hidden' : ''}`}
           style={
             config.progressStyle === 'sleek-bar'
               ? {
@@ -1216,7 +1218,7 @@ export function GlobalBottomPlayerView({
 
     // Default: classic-3zone
     return (
-      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 @[640px]/player:px-5 @[640px]/player:py-2.5 @[1024px]/player:flex-row @[1024px]/player:items-center @[1024px]/player:justify-between @[1024px]/player:gap-5 @[1024px]/player:px-8 [@media(max-height:500px)]:py-1.5">
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 @[640px]/player:px-5 @[640px]/player:py-2.5 @[1024px]/player:flex-row @[1024px]/player:items-center @[1024px]/player:justify-between @[1024px]/player:gap-3 @[1280px]/player:gap-5 @[1280px]/player:px-8 [@media(max-height:500px)]:py-1.5">
         <div className="flex min-w-0 items-center justify-between gap-2 @[1024px]/player:justify-start">
           {trackBlock}
           {dismissButtons && <div className="@[1024px]/player:hidden">{dismissButtons}</div>}
@@ -1228,7 +1230,7 @@ export function GlobalBottomPlayerView({
           </div>
           {renderInlineProgress()}
         </div>
-        <div className="hidden @[1024px]/player:block @[1024px]/player:border-l @[1024px]/player:border-white/15 @[1024px]/player:pl-4">
+        <div className="hidden @[1024px]/player:block @[1024px]/player:border-l @[1024px]/player:border-white/15 @[1024px]/player:pl-2.5 @[1280px]/player:pl-4">
           {ctaAndActions()}
         </div>
       </div>

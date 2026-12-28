@@ -237,8 +237,4 @@ export function getTypographyOverrideProps(
   };
 }
 
-export function getViewportFromWidth(width: number): ViewportMode {
-  if (width < 640) return 'mobile';
-  if (width < 1024) return 'tablet';
-  return 'desktop';
-}
+export { getViewportFromWidth } from '../../domain/viewport-breakpoints';

@@ -438,9 +438,14 @@ export function BuilderNodeRenderer({
               ? { display: 'grid', gap: '20px', ...mergedInnerCss }
               : mergedInnerCss;
 
+      const hasExplicitMobileLayout = Boolean(
+        node.styles?.mobile?.flexDirection || node.styles?.mobile?.gridCols
+      );
+
       return (
         <div
           data-pb-layout={node.type}
+          data-pb-mobile-layout={hasExplicitMobileLayout ? 'custom' : undefined}
           className={`min-w-0 w-full ${mergedClass}`.trim()}
           style={layoutFallback}
         >
@@ -677,7 +682,6 @@ export function BuilderNodeRenderer({
           <BuilderNavbarWidget
             props={p}
             isEditor={isEditorActive}
-            viewport={viewport}
             style={mergedInnerCss}
             className={mergedClass}
           />
@@ -689,9 +693,9 @@ export function BuilderNodeRenderer({
       case 'bm-vu-monitor':
         return wrapWidget(<BuilderVuMonitorWidget props={p} />);
       case 'bm-catalog':
-        return wrapWidget(<BuilderCatalogWidget props={p} />);
+        return wrapWidget(<BuilderCatalogWidget props={p} isEditor={isEditorActive} />);
       case 'bm-licenses':
-        return wrapWidget(<BuilderLicensesWidget props={p} />);
+        return wrapWidget(<BuilderLicensesWidget props={p} isEditor={isEditorActive} />);
       case 'bm-faq':
         return wrapWidget(<BuilderFaqWidget props={p} />);
       case 'bm-brief-form':

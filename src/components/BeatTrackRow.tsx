@@ -77,15 +77,16 @@ export function BeatTrackRow({
   };
 
   return (
+    <div className="@container/track-row w-full">
     <article
       aria-label={`Instrumental ${beat.title}`}
-      className={`hw-rack hw-rack-interactive group grid grid-cols-12 items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-200 sm:px-4 sm:py-3 ${
+      className={`hw-rack hw-rack-interactive group grid grid-cols-12 items-center gap-3 rounded-2xl px-3 py-2.5 transition-all duration-200 @[580px]/track-row:px-4 @[580px]/track-row:py-3 ${
         isActive ? 'border-[rgba(34,211,238,0.55)] shadow-[0_0_24px_-12px_var(--hw-glow)]' : ''
       }`}
     >
       {/* Channel LED + Index + Cover Play Button */}
-      <div className="col-span-8 flex items-center gap-3 md:col-span-4">
-        <div className="hidden shrink-0 items-center gap-2 sm:flex">
+      <div className="col-span-8 flex items-center gap-3 @[700px]/track-row:col-span-4">
+        <div className="hidden shrink-0 items-center gap-2 @[580px]/track-row:flex">
           <HwLed
             state={isTrackPlaying ? 'on' : isActive ? 'ok' : 'off'}
             size="sm"
@@ -145,7 +146,7 @@ export function BeatTrackRow({
               {beat.title}
             </button>
             {beat.isFeatured && (
-              <span className="hidden rounded-md border border-teal-400/35 bg-teal-400/12 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ok)] sm:inline-block">
+              <span className="hidden rounded-md border border-teal-400/35 bg-teal-400/12 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ok)] @[580px]/track-row:inline-block">
                 Top
               </span>
             )}
@@ -155,7 +156,7 @@ export function BeatTrackRow({
             {beat.tags?.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="hidden rounded border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-1.5 py-px font-mono text-[10px] text-[var(--hw-ink-muted)] sm:inline-block"
+                className="hidden rounded border border-[var(--hw-bezel)] bg-[var(--hw-well)] px-1.5 py-px font-mono text-[10px] text-[var(--hw-ink-muted)] @[580px]/track-row:inline-block"
               >
                 {tag}
               </span>
@@ -165,7 +166,7 @@ export function BeatTrackRow({
       </div>
 
       {/* Inline interactive waveform in recessed OLED well */}
-      <div className="hidden md:col-span-4 md:block">
+      <div className="hidden @[700px]/track-row:col-span-4 @[700px]/track-row:block">
         <div className="hw-well rounded-lg border border-[var(--hw-bezel)] px-2.5 py-1">
           <WaveformVisualizer
             seed={beat.id + beat.title}
@@ -182,7 +183,7 @@ export function BeatTrackRow({
       </div>
 
       {/* OLED BPM & Key telemetry */}
-      <div className="hidden lg:col-span-2 lg:flex lg:justify-end">
+      <div className="hidden @[920px]/track-row:col-span-2 @[920px]/track-row:flex @[920px]/track-row:justify-end">
         <div className="hw-screen inline-flex flex-col items-end rounded-lg px-2.5 py-1 font-mono text-[11px] leading-tight">
           <span className="font-bold text-[var(--hw-screen-ink)]">
             {beat.bpm} BPM
@@ -194,7 +195,7 @@ export function BeatTrackRow({
       </div>
 
       {/* Actions */}
-      <div className="col-span-4 flex items-center justify-end gap-2 md:col-span-4 lg:col-span-2">
+      <div className="col-span-4 flex items-center justify-end gap-2 @[700px]/track-row:col-span-4 @[920px]/track-row:col-span-2">
         <button
           type="button"
           onClick={handleFavorite}
@@ -230,5 +231,6 @@ export function BeatTrackRow({
         </button>
       </div>
     </article>
+    </div>
   );
 }

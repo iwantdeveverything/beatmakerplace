@@ -71,14 +71,15 @@ export function CustomBeatBriefForm() {
   };
 
   return (
-    <HwRack trim screws className="overflow-hidden p-6 sm:p-8">
+    <div className="@container/brief w-full">
+    <HwRack trim screws className="overflow-hidden p-6 @[580px]/brief:p-8">
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-2">
           <HwScreen className="inline-flex items-center gap-2 rounded-lg px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest">
             <HwLed state="on" size="sm" pulse />
             <span>Custom Order · Patch Bay</span>
           </HwScreen>
-          <h3 className="text-xl font-black tracking-tight text-[var(--hw-ink)] sm:text-2xl">
+          <h3 className="text-xl font-black tracking-tight text-[var(--hw-ink)] @[580px]/brief:text-2xl">
             ¿Buscas un instrumental hecho desde cero?
           </h3>
           <p className="text-sm text-[var(--hw-ink-muted)]">
@@ -114,7 +115,7 @@ export function CustomBeatBriefForm() {
           </HwScreen>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @[580px]/brief:grid-cols-2">
           <div>
             <label
               htmlFor="brief-artist-name"
@@ -154,8 +155,8 @@ export function CustomBeatBriefForm() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-2">
+        <div className="grid grid-cols-1 gap-4 @[580px]/brief:grid-cols-3">
+          <div className="@[580px]/brief:col-span-2">
             <label
               htmlFor="brief-idea"
               className="hw-label-silk mb-1.5 block text-[11px] font-bold text-[var(--hw-ink-muted)]"
@@ -209,7 +210,7 @@ export function CustomBeatBriefForm() {
           type="submit"
           variant="accent"
           disabled={submitting || !turnstileToken}
-          className="w-full justify-center px-5 py-3 text-xs font-extrabold uppercase tracking-wider disabled:opacity-45 sm:w-auto sm:px-7"
+          className="w-full justify-center px-5 py-3 text-xs font-extrabold uppercase tracking-wider disabled:opacity-45 @[580px]/brief:w-auto @[580px]/brief:px-7"
         >
           <Send className="h-4 w-4" />
           <span>
@@ -218,5 +219,6 @@ export function CustomBeatBriefForm() {
         </HwButton>
       </form>
     </HwRack>
+    </div>
   );
 }

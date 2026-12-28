@@ -76,6 +76,7 @@ import { StudioCanvas } from './StudioCanvas';
 import { InspectorPanel } from './InspectorPanel';
 import type { ActiveBoxLayer } from './inspector/BoxModelInspector';
 import { getViewportFromWidth } from '../renderer/style-resolver';
+import { STUDIO_PRESET_WIDTHS } from '../../domain/viewport-breakpoints';
 
 type LeftTab = 'widgets' | 'layers' | 'history';
 type PendingAction =
@@ -109,7 +110,9 @@ export function BuilderStudio() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('widgets');
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
-  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+  const [viewportWidth, setViewportWidth] = useState<number | null>(
+    STUDIO_PRESET_WIDTHS.desktop
+  );
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
   const [showBoxOverlay, setShowBoxOverlay] = useState(false);
   const [activeBoxLayer, setActiveBoxLayer] = useState<ActiveBoxLayer>(null);
@@ -292,9 +295,7 @@ export function BuilderStudio() {
 
   const handleViewportPresetChange = useCallback((nextVp: ViewportMode) => {
     setViewport(nextVp);
-    if (nextVp === 'desktop') setViewportWidth(null);
-    else if (nextVp === 'tablet') setViewportWidth(768);
-    else setViewportWidth(390);
+    setViewportWidth(STUDIO_PRESET_WIDTHS[nextVp]);
   }, []);
 
   const handleViewportWidthChange = useCallback((nextWidth: number | null) => {

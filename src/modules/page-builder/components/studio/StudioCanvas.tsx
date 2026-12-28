@@ -322,6 +322,13 @@ export function StudioCanvas({
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden studio-canvas-backdrop">
       <GoogleFontsLoader families={fonts} preloadAll />
 
+      {/* Floating live dimensions tooltip while dragging (outside frameRef so transform/container never traps fixed) */}
+      {resizing && (
+        <div className="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[#22d3ee]/50 bg-[#0e141f]/95 px-3 py-1 font-mono text-xs font-semibold text-[#67e8f9] shadow-2xl">
+          {activeWidth}px × {viewportHeight !== null ? `${viewportHeight}px` : 'Auto'} · {vpLabel}
+        </div>
+      )}
+
       <ViewportRuler
         viewport={viewport}
         activeWidth={activeWidth}
@@ -349,17 +356,10 @@ export function StudioCanvas({
               style={frameStyle}
               onMouseOver={handleCanvasMouseOver}
               onMouseLeave={handleCanvasMouseLeave}
-              className={`@container relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
+              className={`@container/page relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
                 resizing ? '' : 'transition-[width,transform] duration-200'
               } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
             >
-            {/* Floating live dimensions tooltip while dragging */}
-            {resizing && (
-              <div className="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[#22d3ee]/50 bg-[#0e141f]/95 px-3 py-1 font-mono text-xs font-semibold text-[#67e8f9] shadow-2xl">
-                {activeWidth}px × {viewportHeight !== null ? `${viewportHeight}px` : 'Auto'} · {vpLabel}
-              </div>
-            )}
-
             {/* Left viewport resize grip */}
             <div
               onPointerDown={(e) => startResize(e, 'left')}

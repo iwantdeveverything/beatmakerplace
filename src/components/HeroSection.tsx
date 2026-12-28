@@ -92,7 +92,8 @@ export function HeroSection({
   const activeMeters = signalActive ? meters : IDLE_METERS;
 
   return (
-    <section className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+    <section className="@container/hero relative w-full">
+      <div className="relative mx-auto max-w-7xl px-4 pt-6 @[640px]/hero:px-6 @[640px]/hero:pt-8 @[1024px]/hero:px-8">
       {/* Subtle atmospheric synth glow */}
       <div
         className="pointer-events-none absolute -top-20 right-12 -z-10 h-72 w-72 rounded-full bg-cyan-500/12 blur-[110px]"
@@ -104,10 +105,10 @@ export function HeroSection({
       />
 
       <HwRack trim screws>
-        <div className="p-5 sm:p-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center lg:gap-8 sm:px-3">
+        <div className="p-5 @[640px]/hero:p-8">
+          <div className="grid grid-cols-1 gap-6 @[640px]/hero:px-3 @[1024px]/hero:grid-cols-12 @[1024px]/hero:items-center @[1024px]/hero:gap-8">
           {/* Left Column: OLED Eyebrow, Headline, Search & Genre Pads */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="space-y-4 @[1024px]/hero:col-span-7">
             <HwScreen className="inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase">
               <HwLed state={signalActive ? 'rec' : 'on'} size="sm" pulse />
               <Flame className="h-3.5 w-3.5 shrink-0 text-[var(--hw-accent)]" />
@@ -117,11 +118,11 @@ export function HeroSection({
               </span>
             </HwScreen>
 
-            <h1 className="text-3xl font-black tracking-tight text-[var(--hw-ink)] sm:text-4xl lg:text-5xl leading-[1.08]">
+            <h1 className="text-3xl font-black tracking-tight text-[var(--hw-ink)] leading-[1.08] @[640px]/hero:text-4xl @[1024px]/hero:text-5xl">
               {settings.heroTitle}
             </h1>
 
-            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-[var(--hw-ink-muted)]">
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--hw-ink-muted)] @[640px]/hero:text-base">
               {settings.heroSubtitle}
             </p>
 
@@ -205,7 +206,7 @@ export function HeroSection({
           </div>
 
           {/* Right Column: Master Output Monitor Bus */}
-          <div className="lg:col-span-5">
+          <div className="@[1024px]/hero:col-span-5">
             <div className="hw-well rounded-2xl p-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="hw-label-silk">Master Output Bus</span>
@@ -226,12 +227,12 @@ export function HeroSection({
                 <HwVuMeter
                   level={activeMeters.vuL}
                   label="VU · L"
-                  className="h-24 sm:h-28"
+                  className="h-24 @[640px]/hero:h-28"
                 />
                 <HwVuMeter
                   level={activeMeters.vuR}
                   label="VU · R"
-                  className="h-24 sm:h-28"
+                  className="h-24 @[640px]/hero:h-28"
                 />
               </div>
 
@@ -279,6 +280,7 @@ export function HeroSection({
         </div>
         </div>
       </HwRack>
+      </div>
     </section>
   );
 }

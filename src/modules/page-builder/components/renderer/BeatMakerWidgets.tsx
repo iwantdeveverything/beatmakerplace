@@ -1413,7 +1413,7 @@ export function BuilderPlayerWidget({
       {isEditor && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="mx-auto flex w-fit flex-wrap items-center justify-center gap-1.5 rounded-full border border-cyan-400/35 bg-[#071924]/92 px-3 py-1.5 text-[10px] font-bold text-[var(--hw-ink)] shadow-xl backdrop-blur-md"
+          className="mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-cyan-400/35 bg-[#071924]/92 px-2.5 py-1.5 text-[10px] font-bold text-[var(--hw-ink)] shadow-xl backdrop-blur-md"
         >
           <span className="font-mono uppercase tracking-wider text-[var(--hw-accent)]">
             Vista previa viva
@@ -1424,7 +1424,7 @@ export function BuilderPlayerWidget({
             onClick={() =>
               setSampleIndex((i) => (i + 1) % INITIAL_BEATS.length)
             }
-            className="rounded-full border border-white/15 bg-white/8 px-2 py-0.5 hover:border-cyan-400/60 hover:text-[var(--hw-accent)]"
+            className="max-w-[160px] truncate rounded-full border border-white/15 bg-white/8 px-2 py-0.5 hover:border-cyan-400/60 hover:text-[var(--hw-accent)]"
           >
             Portada: {beat.title}
           </button>
@@ -1460,12 +1460,8 @@ export function BuilderPlayerWidget({
       )}
 
       <div
-        className={`flex w-full ${
-          sampleMinimized
-            ? config.minimizedStyle === 'tab'
-              ? 'justify-end pr-6'
-              : 'justify-end pr-4'
-            : 'justify-center'
+        className={`flex w-full min-w-0 max-w-full ${
+          sampleMinimized ? 'justify-end px-3' : 'justify-center'
         }`}
       >
         <GlobalBottomPlayerView
@@ -1480,7 +1476,7 @@ export function BuilderPlayerWidget({
           isMinimized={sampleMinimized}
           config={config}
           currencySymbol={settings.currencySymbol}
-          whatsAppLink="#preview-whatsapp"
+          whatsAppLink="https://wa.me/0000000000"
           contextMode="editor"
           motionPhase={activePhase}
           replayNonce={replayNonce + localReplay}

@@ -97,7 +97,7 @@ function getAlignmentClass(alignment: PlayerAppearanceConfig['dockAlignment']): 
 function getShapeRadiusClass(shape: PlayerAppearanceConfig['shape']): string {
   switch (shape) {
     case 'capsule':
-      return 'rounded-2xl lg:rounded-full';
+      return 'rounded-2xl @[1024px]/player-shell:rounded-full';
     case 'rounded':
       return 'rounded-2xl';
     case 'square':
@@ -360,19 +360,21 @@ export function GlobalBottomPlayerView({
   // Outer anchor wrapper keeps `fixed` isolated from `.hw-key` / `.hw-rack` rules
   const outerPositionClass =
     contextMode === 'admin'
-      ? 'fixed bottom-0 left-0 right-0 z-30 lg:left-64 pointer-events-none'
+      ? 'fixed bottom-0 left-0 right-0 z-30 lg:left-64 pointer-events-none @container/player-shell'
       : contextMode === 'editor'
-        ? 'relative z-20 w-full pointer-events-auto'
-        : 'fixed bottom-0 left-0 right-0 z-30 pointer-events-none';
+        ? 'relative z-20 w-full pointer-events-auto @container/player-shell'
+        : 'fixed bottom-0 left-0 right-0 z-30 pointer-events-none @container/player-shell';
 
   const outerMinPositionClass =
     contextMode === 'editor'
-      ? 'relative z-20 inline-flex pointer-events-auto'
+      ? 'relative z-20 inline-flex max-w-full pointer-events-auto'
       : 'fixed bottom-0 right-0 z-30 pointer-events-auto';
 
   const fixedSafeAreaStyle: React.CSSProperties | undefined =
     contextMode === 'editor'
-      ? undefined
+      ? isFloating
+        ? { paddingBottom: `${config.bottomOffsetPx}px` }
+        : undefined
       : {
           paddingBottom: isFloating
             ? `calc(${config.bottomOffsetPx}px + env(safe-area-inset-bottom, 0px))`
@@ -470,7 +472,7 @@ export function GlobalBottomPlayerView({
           <aside
             aria-label="Reproductor minimizado"
             style={minSurface}
-            className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-full border p-1.5 text-[var(--hw-ink)]"
+            className="relative flex max-w-[min(100%,calc(100vw-1.5rem))] items-center gap-2 overflow-hidden rounded-full border p-1.5 text-[var(--hw-ink)]"
           >
             {renderDynamicCoverBackdrop(dynamicAlpha * 0.65)}
             <button
@@ -534,7 +536,7 @@ export function GlobalBottomPlayerView({
           key={`min-tab-${replayNonce}`}
           className={`${
             contextMode === 'editor'
-              ? 'relative z-20 inline-flex pointer-events-auto'
+              ? 'relative z-20 inline-flex max-w-full pointer-events-auto'
               : 'fixed bottom-0 right-0 z-30 max-w-full pointer-events-auto'
           } ${motionClass}`.trim()}
           style={{ ...cssVars, ...tabSafeAreaStyle }}
@@ -542,7 +544,7 @@ export function GlobalBottomPlayerView({
           <aside
             aria-label="Reproductor minimizado"
             style={{ ...minSurface, ...tabInnerSafeAreaStyle }}
-            className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-t-xl border border-b-0 px-3 pt-2 text-[var(--hw-ink)]"
+            className="relative flex max-w-[min(100%,calc(100vw-1.5rem))] items-center gap-2 overflow-hidden rounded-t-xl border border-b-0 px-3 pt-2 text-[var(--hw-ink)]"
           >
             {renderDynamicCoverBackdrop(dynamicAlpha * 0.55)}
             <button
@@ -600,7 +602,7 @@ export function GlobalBottomPlayerView({
         <aside
           aria-label="Reproductor minimizado"
           style={minSurface}
-          className="relative flex max-w-[calc(100vw-1.5rem)] items-center gap-2 overflow-hidden rounded-full border p-1.5 pr-2 text-[var(--hw-ink)]"
+          className="relative flex max-w-[min(100%,calc(100vw-1.5rem))] items-center gap-2 overflow-hidden rounded-full border p-1.5 pr-2 text-[var(--hw-ink)]"
         >
           {renderDynamicCoverBackdrop(dynamicAlpha * 0.55)}
           <button
@@ -677,7 +679,7 @@ export function GlobalBottomPlayerView({
   // ============== SHARED SUB-BLOCKS ==============
   const coverArtwork = (
     <div
-      className={`relative h-9 w-9 sm:h-10 sm:w-10 shrink-0 overflow-hidden border border-white/20 bg-[#071924] shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${getCoverShapeClass(
+      className={`relative h-9 w-9 @[640px]/player:h-10 @[640px]/player:w-10 shrink-0 overflow-hidden border border-white/20 bg-[#071924] shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${getCoverShapeClass(
         config.coverShape
       )}`}
     >
@@ -706,7 +708,7 @@ export function GlobalBottomPlayerView({
   );
 
   const eqBars = config.showWaveformBars ? (
-    <div className="hidden sm:flex h-5 shrink-0 items-end gap-0.5" aria-hidden="true">
+    <div className="hidden @[640px]/player:flex h-5 shrink-0 items-end gap-0.5" aria-hidden="true">
       {EQ_BAR_HEIGHTS.map((h, i) => (
         <span
           key={i}
@@ -749,7 +751,7 @@ export function GlobalBottomPlayerView({
             )}
           </div>
         )}
-        <h4 className="truncate text-xs font-black tracking-tight sm:text-sm">
+        <h4 className="truncate text-xs font-black tracking-tight @[640px]/player:text-sm">
           {beat.title}
         </h4>
         <div className="flex items-center gap-1.5 truncate text-[11px] opacity-80">
@@ -768,20 +770,20 @@ export function GlobalBottomPlayerView({
 
   const trackBlock = config.showOledScreen ? (
     <HwScreen
-      className={`flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5 sm:gap-3 sm:px-3 sm:py-2 ${
+      className={`flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-1.5 @[640px]/player:gap-3 @[640px]/player:px-3 @[640px]/player:py-2 ${
         config.layout === 'compact-card'
           ? 'w-full'
-          : 'lg:w-72 lg:flex-none lg:shrink-0'
+          : '@[1024px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
       }`}
     >
       {trackMetaInner}
     </HwScreen>
   ) : (
     <div
-      className={`flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3 ${
+      className={`flex min-w-0 flex-1 items-center gap-2.5 @[640px]/player:gap-3 ${
         config.layout === 'compact-card'
           ? 'w-full'
-          : 'lg:w-64 xl:w-72 lg:flex-none lg:shrink-0'
+          : '@[1024px]/player:w-64 @[1280px]/player:w-72 @[1024px]/player:flex-none @[1024px]/player:shrink-0'
       }`}
     >
       {trackMetaInner}
@@ -789,12 +791,12 @@ export function GlobalBottomPlayerView({
   );
 
   const transportButtons = (
-    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+    <div className="flex shrink-0 items-center gap-1.5 @[640px]/player:gap-2">
       <button
         type="button"
         onClick={onPlayPrevious}
         aria-label="Pista anterior"
-        className={`${secBtn(false)} flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center`}
+        className={`${secBtn(false)} flex h-10 w-10 @[640px]/player:h-9 @[640px]/player:w-9 items-center justify-center`}
       >
         <SkipBack className="h-4 w-4" />
       </button>
@@ -805,7 +807,7 @@ export function GlobalBottomPlayerView({
         aria-label={isPlaying ? 'Pausar beat' : 'Reproducir beat'}
         style={primaryInlineStyle}
         className={`${priBtn} flex h-10 w-12 items-center justify-center ${
-          config.buttonStyle === 'pills' ? 'w-11' : 'sm:h-11 sm:w-14'
+          config.buttonStyle === 'pills' ? 'w-11' : '@[640px]/player:h-11 @[640px]/player:w-14'
         }`}
       >
         {isBuffering ? (
@@ -821,7 +823,7 @@ export function GlobalBottomPlayerView({
         type="button"
         onClick={onPlayNext}
         aria-label="Siguiente pista"
-        className={`${secBtn(false)} flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center`}
+        className={`${secBtn(false)} flex h-10 w-10 @[640px]/player:h-9 @[640px]/player:w-9 items-center justify-center`}
       >
         <SkipForward className="h-4 w-4" />
       </button>
@@ -833,7 +835,7 @@ export function GlobalBottomPlayerView({
           aria-label={isLooping ? 'Desactivar repetición' : 'Repetir instrumental'}
           aria-pressed={isLooping}
           title={isLooping ? 'Repetición activa' : 'Repetir'}
-          className={`${secBtn(isLooping)} hidden sm:flex h-9 w-9 items-center justify-center`}
+          className={`${secBtn(isLooping)} hidden @[640px]/player:flex h-9 w-9 items-center justify-center`}
         >
           <Repeat className="h-3.5 w-3.5" />
         </button>
@@ -958,7 +960,7 @@ export function GlobalBottomPlayerView({
   };
 
   const volumeBlock = config.showVolumeControl ? (
-    <div className="hidden items-center gap-2 lg:flex">
+    <div className="hidden items-center gap-2 @[1024px]/player:flex">
       <button
         type="button"
         onClick={onToggleMute}
@@ -975,7 +977,7 @@ export function GlobalBottomPlayerView({
       </button>
 
       {config.volumeStyle === 'knob' && (
-        <div className="hidden -my-2 lg:block">
+        <div className="hidden -my-2 @[1024px]/player:block">
           <HwKnob
             label="Control de volumen"
             value={isMuted ? 0 : Math.round(volume)}
@@ -995,7 +997,7 @@ export function GlobalBottomPlayerView({
           aria-label="Control de volumen"
           className={`${
             config.progressStyle === 'sleek-bar' ? 'pb-sleek-range' : 'hw-slider'
-          } w-20 ${config.volumeStyle === 'knob' ? 'lg:hidden' : ''}`}
+          } w-20 ${config.volumeStyle === 'knob' ? '@[1024px]/player:hidden' : ''}`}
           style={
             config.progressStyle === 'sleek-bar'
               ? {
@@ -1012,14 +1014,14 @@ export function GlobalBottomPlayerView({
 
   const dismissButtons =
     config.allowMinimize || config.allowClose ? (
-      <div className="flex shrink-0 items-center gap-1.5 md:border-l md:border-white/15 md:pl-2">
+      <div className="flex shrink-0 items-center gap-1.5 @[1024px]/player:border-l @[1024px]/player:border-white/15 @[1024px]/player:pl-2">
         {config.allowMinimize && (
           <button
             type="button"
             onClick={onMinimize}
             aria-label="Ocultar reproductor"
             title="Ocultar reproductor"
-            className={`${secBtn(false)} flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center`}
+            className={`${secBtn(false)} flex h-9 w-9 @[640px]/player:h-8 @[640px]/player:w-8 items-center justify-center`}
           >
             <ChevronDown className="h-4 w-4" />
           </button>
@@ -1030,7 +1032,7 @@ export function GlobalBottomPlayerView({
             onClick={onClose}
             aria-label="Cerrar reproductor"
             title="Cerrar reproductor"
-            className={`${secBtn(false)} flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center hover:text-rose-400`}
+            className={`${secBtn(false)} flex h-9 w-9 @[640px]/player:h-8 @[640px]/player:w-8 items-center justify-center hover:text-rose-400`}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -1045,24 +1047,24 @@ export function GlobalBottomPlayerView({
   );
 
   const ctaAndActions = () => (
-    <div className="flex min-w-0 max-w-full items-center justify-between gap-2 lg:shrink-0 lg:justify-end lg:gap-2.5">
+    <div className="flex min-w-0 max-w-full items-center justify-between gap-2 @[1024px]/player:shrink-0 @[1024px]/player:justify-end @[1024px]/player:gap-2.5">
       {volumeBlock}
 
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex min-w-0 items-center gap-1.5 @[640px]/player:gap-2">
         {config.showLicenseCta && (
           <button
             type="button"
             onClick={onOpenLicense}
             aria-label={`${config.licenseCtaLabel} ${beat.title}`}
             style={primaryInlineStyle}
-            className={`${priBtn} flex min-w-0 max-w-full items-center gap-1.5 px-2.5 py-2 text-xs font-extrabold sm:px-3`}
+            className={`${priBtn} flex min-w-0 max-w-full items-center gap-1.5 px-2.5 py-2 text-xs font-extrabold @[640px]/player:px-3`}
           >
             <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate hidden sm:inline">
+            <span className="truncate hidden @[640px]/player:inline">
               {config.licenseCtaLabel} ({currencySymbol}
               {beat.priceStandard})
             </span>
-            <span className="whitespace-nowrap sm:hidden">
+            <span className="whitespace-nowrap @[640px]/player:hidden">
               {currencySymbol}
               {beat.priceStandard}
             </span>
@@ -1074,11 +1076,12 @@ export function GlobalBottomPlayerView({
             href={safeWhatsAppLink}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={contextMode === 'editor' ? (e) => e.preventDefault() : undefined}
             aria-label="Abrir WhatsApp directo"
             title="Consulta directa por WhatsApp"
             className={`touch-manipulation ${focusRing} hw-key-coral ${getButtonRadiusClass(
               config.buttonStyle
-            )} flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center`}
+            )} flex h-10 w-10 @[640px]/player:h-9 @[640px]/player:w-9 shrink-0 items-center justify-center`}
           >
             <MessageCircle className="h-4 w-4" />
           </a>
@@ -1086,7 +1089,7 @@ export function GlobalBottomPlayerView({
       </div>
 
       {dismissButtons && (
-        <div className="hidden lg:flex shrink-0">{dismissButtons}</div>
+        <div className="hidden @[1024px]/player:flex shrink-0">{dismissButtons}</div>
       )}
     </div>
   );
@@ -1095,7 +1098,7 @@ export function GlobalBottomPlayerView({
   const renderBody = () => {
     if (config.layout === 'compact-card') {
       return (
-        <div className="flex flex-col gap-2.5 p-3 sm:gap-3 sm:p-3.5">
+        <div className="flex flex-col gap-2.5 p-3 @[640px]/player:gap-3 @[640px]/player:p-3.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">{trackBlock}</div>
             {dismissButtons && <div className="shrink-0">{dismissButtons}</div>}
@@ -1124,11 +1127,12 @@ export function GlobalBottomPlayerView({
                   href={safeWhatsAppLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={contextMode === 'editor' ? (e) => e.preventDefault() : undefined}
                   aria-label="Abrir WhatsApp directo"
                   title="Consulta directa por WhatsApp"
                   className={`touch-manipulation ${focusRing} hw-key-coral ${getButtonRadiusClass(
                     config.buttonStyle
-                  )} flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center`}
+                  )} flex h-10 w-10 @[640px]/player:h-9 @[640px]/player:w-9 shrink-0 items-center justify-center`}
                 >
                   <MessageCircle className="h-4 w-4" />
                 </a>
@@ -1141,16 +1145,16 @@ export function GlobalBottomPlayerView({
 
     if (config.layout === 'centered-deck') {
       return (
-        <div className="mx-auto flex max-w-7xl flex-col items-stretch gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 lg:items-center lg:gap-2.5 [@media(max-height:500px)]:py-1.5">
-          <div className="flex w-full min-w-0 items-center justify-between gap-2 lg:flex-wrap lg:gap-3">
+        <div className="mx-auto flex max-w-7xl flex-col items-stretch gap-1.5 px-3 py-2 @[640px]/player:px-5 @[640px]/player:py-2.5 @[1024px]/player:items-center @[1024px]/player:gap-2.5 [@media(max-height:500px)]:py-1.5">
+          <div className="flex w-full min-w-0 items-center justify-between gap-2 @[1024px]/player:flex-wrap @[1024px]/player:gap-3">
             {trackBlock}
-            {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
-            <div className="hidden lg:flex items-center justify-center">
+            {dismissButtons && <div className="@[1024px]/player:hidden">{dismissButtons}</div>}
+            <div className="hidden @[1024px]/player:flex items-center justify-center">
               {transportButtons}
             </div>
-            <div className="hidden lg:flex">{ctaAndActions()}</div>
+            <div className="hidden @[1024px]/player:flex">{ctaAndActions()}</div>
           </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:hidden">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 @[1024px]/player:hidden">
             {transportButtons}
             {ctaAndActions()}
           </div>
@@ -1161,49 +1165,49 @@ export function GlobalBottomPlayerView({
 
     if (config.layout === 'minimal-strip') {
       return (
-        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 sm:px-5 lg:flex-row lg:items-center lg:justify-between lg:gap-3 [@media(max-height:500px)]:py-1.5">
-          <div className="flex w-full min-w-0 items-center justify-between gap-2 lg:w-auto lg:flex-1 lg:justify-start lg:gap-3">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 @[640px]/player:px-5 @[1024px]/player:flex-row @[1024px]/player:items-center @[1024px]/player:justify-between @[1024px]/player:gap-3 [@media(max-height:500px)]:py-1.5">
+          <div className="flex w-full min-w-0 items-center justify-between gap-2 @[1024px]/player:w-auto @[1024px]/player:flex-1 @[1024px]/player:justify-start @[1024px]/player:gap-3">
             {coverArtwork}
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-extrabold">{beat.title}</p>
               <p className="truncate text-[11px] opacity-75">{beat.producer}</p>
             </div>
             {eqBars}
-            {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
+            {dismissButtons && <div className="@[1024px]/player:hidden">{dismissButtons}</div>}
           </div>
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:flex-nowrap lg:justify-center">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 @[1024px]/player:w-auto @[1024px]/player:flex-nowrap @[1024px]/player:justify-center">
             {transportButtons}
-            <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>
+            <div className="min-w-0 @[1024px]/player:hidden">{ctaAndActions()}</div>
           </div>
-          <div className="w-full min-w-0 lg:min-w-[140px] lg:flex-1 lg:max-w-md">
+          <div className="w-full min-w-0 @[1024px]/player:min-w-[140px] @[1024px]/player:flex-1 @[1024px]/player:max-w-md">
             {renderInlineProgress()}
           </div>
-          <div className="hidden lg:flex">{ctaAndActions()}</div>
+          <div className="hidden @[1024px]/player:flex">{ctaAndActions()}</div>
         </div>
       );
     }
 
     if (config.layout === 'studio-rack') {
       return (
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-4 lg:px-8 [@media(max-height:500px)]:py-1.5">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-1.5 px-3 py-2 @[640px]/player:px-5 @[640px]/player:py-2.5 @[1024px]/player:grid-cols-[auto_minmax(0,1fr)_auto] @[1024px]/player:gap-4 @[1024px]/player:px-8 [@media(max-height:500px)]:py-1.5">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
-              {config.showScrews && <HwScrew angle={22} className="hidden xl:inline-block" />}
+              {config.showScrews && <HwScrew angle={22} className="hidden @[1280px]/player:inline-block" />}
               {trackBlock}
             </div>
-            {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
+            {dismissButtons && <div className="@[1024px]/player:hidden">{dismissButtons}</div>}
           </div>
-          <div className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5 sm:gap-2 sm:px-3 sm:py-2 [@media(max-height:500px)]:border-0 [@media(max-height:500px)]:bg-transparent [@media(max-height:500px)]:p-0">
-            <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-center">
+          <div className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5 @[640px]/player:gap-2 @[640px]/player:px-3 @[640px]/player:py-2 [@media(max-height:500px)]:border-0 [@media(max-height:500px)]:bg-transparent [@media(max-height:500px)]:p-0">
+            <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 @[1024px]/player:w-auto @[1024px]/player:justify-center">
               {transportButtons}
-              {hasActions && <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>}
+              {hasActions && <div className="min-w-0 @[1024px]/player:hidden">{ctaAndActions()}</div>}
             </div>
             {renderInlineProgress()}
           </div>
           {(hasActions || dismissButtons) && (
-            <div className="hidden lg:flex min-w-0 items-center justify-end gap-2">
+            <div className="hidden @[1024px]/player:flex min-w-0 items-center justify-end gap-2">
               {ctaAndActions()}
-              {config.showScrews && <HwScrew angle={-34} className="hidden xl:inline-block" />}
+              {config.showScrews && <HwScrew angle={-34} className="hidden @[1280px]/player:inline-block" />}
             </div>
           )}
         </div>
@@ -1212,19 +1216,19 @@ export function GlobalBottomPlayerView({
 
     // Default: classic-3zone
     return (
-      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 sm:px-5 sm:py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-5 lg:px-8 [@media(max-height:500px)]:py-1.5">
-        <div className="flex min-w-0 items-center justify-between gap-2 lg:justify-start">
+      <div className="mx-auto flex max-w-7xl flex-col gap-1.5 px-3 py-2 @[640px]/player:px-5 @[640px]/player:py-2.5 @[1024px]/player:flex-row @[1024px]/player:items-center @[1024px]/player:justify-between @[1024px]/player:gap-5 @[1024px]/player:px-8 [@media(max-height:500px)]:py-1.5">
+        <div className="flex min-w-0 items-center justify-between gap-2 @[1024px]/player:justify-start">
           {trackBlock}
-          {dismissButtons && <div className="lg:hidden">{dismissButtons}</div>}
+          {dismissButtons && <div className="@[1024px]/player:hidden">{dismissButtons}</div>}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-1 lg:max-w-xl">
-          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-center">
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-1 @[1024px]/player:max-w-xl">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 @[1024px]/player:w-auto @[1024px]/player:justify-center">
             {transportButtons}
-            <div className="min-w-0 lg:hidden">{ctaAndActions()}</div>
+            <div className="min-w-0 @[1024px]/player:hidden">{ctaAndActions()}</div>
           </div>
           {renderInlineProgress()}
         </div>
-        <div className="hidden lg:block lg:border-l lg:border-white/15 lg:pl-4">
+        <div className="hidden @[1024px]/player:block @[1024px]/player:border-l @[1024px]/player:border-white/15 @[1024px]/player:pl-4">
           {ctaAndActions()}
         </div>
       </div>
@@ -1238,14 +1242,14 @@ export function GlobalBottomPlayerView({
     >
       <div
         className={`flex w-full ${
-          isFloating ? `px-3 sm:px-5 ${getAlignmentClass(config.dockAlignment)}` : ''
+          isFloating ? `px-3 @[640px]/player-shell:px-5 ${getAlignmentClass(config.dockAlignment)}` : ''
         }`}
       >
         <aside
           key={`player-${replayNonce}`}
           aria-label="Reproductor de audio global"
           style={surfaceStyle}
-          className={`pointer-events-auto relative overflow-hidden text-[var(--hw-ink)] ${getMaxWidthClass(
+          className={`@container/player pointer-events-auto relative overflow-hidden text-[var(--hw-ink)] ${getMaxWidthClass(
             config
           )} ${shapeRadius} ${
             isFloating ? 'border' : 'border-t'

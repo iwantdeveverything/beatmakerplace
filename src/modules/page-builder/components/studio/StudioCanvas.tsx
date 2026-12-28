@@ -397,8 +397,8 @@ export function StudioCanvas({
                         aria-hidden="true"
                         className="pointer-events-none relative select-none opacity-80"
                       >
-                        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2">
-                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                        <div className="absolute inset-x-3 top-2 z-20 flex justify-center">
+                          <span className="max-w-full rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-center text-[10px] leading-tight font-medium text-[#94a3b8] shadow">
                             Vista previa (haz scroll para probar Sticky / Auto-ocultar / Frosted)
                           </span>
                         </div>
@@ -416,8 +416,8 @@ export function StudioCanvas({
                         aria-hidden="true"
                         className="pointer-events-none relative flex-1 select-none opacity-85"
                       >
-                        <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
-                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                        <div className="absolute inset-x-3 top-3 z-20 flex justify-center">
+                          <span className="max-w-full rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-center text-[10px] leading-tight font-medium text-[#94a3b8] shadow">
                             Fondo de tienda en vivo (prueba Frosted Glass, Cápsula y Cover Dinámico)
                           </span>
                         </div>

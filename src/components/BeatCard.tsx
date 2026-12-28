@@ -96,7 +96,7 @@ export function BeatCard({
   return (
     <article
       aria-label={`Beat ${beat.title}`}
-      className={`hw-beat-card hw-rack hw-rack-interactive group flex flex-col justify-between rounded-2xl p-3.5 ${
+      className={`hw-beat-card hw-rack hw-rack-interactive group relative overflow-hidden flex flex-col justify-between rounded-2xl p-3.5 ${
         isThisBeatPlaying ? 'is-playing' : ''
       } ${
         isThisBeatActive

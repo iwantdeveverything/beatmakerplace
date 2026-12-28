@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '../modules/auth/context/AuthContext';
@@ -21,6 +21,12 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata: Metadata = {
   title: 'BeatMakerPlace | Estudio Oficial de Instrumentales y Licencias',
   description:
@@ -39,7 +45,7 @@ export default async function RootLayout({
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full flex flex-col hw-canvas text-[var(--hw-ink)] font-sans selection:bg-cyan-400 selection:text-slate-950">
+      <body className="min-h-full flex flex-col overflow-x-clip hw-canvas text-[var(--hw-ink)] font-sans selection:bg-cyan-400 selection:text-slate-950">
         <AuthProvider>
           <StoreSettingsProvider>
             <CookieConsentProvider>

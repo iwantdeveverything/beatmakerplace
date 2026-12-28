@@ -89,6 +89,8 @@ export function StudioCanvas({
   const breadcrumbNavRef = useRef<HTMLElement | null>(null);
   const hoveredElRef = useRef<HTMLElement | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number>(0);
+  const [measuredHeight, setMeasuredHeight] = useState<number>(0);
+  const [availablePaneWidth, setAvailablePaneWidth] = useState<number>(0);
   const [resizing, setResizing] = useState(false);
 
   // Auto-scroll breadcrumb bar so the active (rightmost) crumb stays visible
@@ -107,11 +109,31 @@ export function StudioCanvas({
   }, [editor.previewMode]);
 
   useEffect(() => {
+    const el = outerScrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const updateAvailable = (width: number) => {
+      const style = window.getComputedStyle(el);
+      const padL = parseFloat(style.paddingLeft) || 0;
+      const padR = parseFloat(style.paddingRight) || 0;
+      setAvailablePaneWidth(Math.max(160, Math.floor(width - padL - padR)));
+    };
+    updateAvailable(el.clientWidth);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateAvailable(entry.contentRect.width);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const el = frameRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setMeasuredWidth(Math.round(entry.contentRect.width));
+        setMeasuredHeight(Math.round(entry.contentRect.height));
       }
     });
     observer.observe(el);
@@ -147,7 +169,23 @@ export function StudioCanvas({
     viewportWidth === null &&
     viewport === 'desktop' &&
     (zoom === '75' || zoom === '50');
-  const scaleFactor = zoom === '75' ? 0.75 : zoom === '50' ? 0.5 : 1;
+  const effectiveScale =
+    viewportWidth !== null
+      ? zoom === '75'
+        ? 0.75
+        : zoom === '50'
+          ? 0.5
+          : zoom === '100'
+            ? 1
+            : availablePaneWidth > 0 && viewportWidth > availablePaneWidth
+              ? Math.max(0.35, availablePaneWidth / viewportWidth)
+              : 1
+      : isScaled
+        ? zoom === '75'
+          ? 0.75
+          : 0.5
+        : 1;
+  const isFixedScaled = viewportWidth !== null && effectiveScale < 0.999;
 
   const activeWidth =
     viewportWidth !== null
@@ -163,17 +201,16 @@ export function StudioCanvas({
       ? isScaled
         ? {
             width: '1440px',
-            transform: `scale(${scaleFactor})`,
+            transform: `scale(${effectiveScale})`,
             transformOrigin: 'top center',
           }
         : { width: '100%' }
       : {
           width: `${viewportWidth}px`,
-          maxWidth: '100%',
-          ...(zoom === '75' || zoom === '50'
+          ...(isFixedScaled
             ? {
-                transform: `scale(${scaleFactor})`,
-                transformOrigin: 'top center',
+                transform: `scale(${effectiveScale})`,
+                transformOrigin: 'top left',
               }
             : {}),
         }),
@@ -181,6 +218,16 @@ export function StudioCanvas({
       ? { minHeight: `${viewportHeight}px`, height: `${viewportHeight}px` }
       : {}),
   };
+
+  const footprintStyle: React.CSSProperties | undefined = isFixedScaled
+    ? {
+        width: `${Math.round(viewportWidth * effectiveScale)}px`,
+        minHeight:
+          measuredHeight > 0
+            ? `${Math.round(measuredHeight * effectiveScale)}px`
+            : undefined,
+      }
+    : undefined;
 
   const startResize = (
     e: React.PointerEvent,
@@ -196,13 +243,13 @@ export function StudioCanvas({
       viewportWidth !== null
         ? viewportWidth
         : rect
-          ? Math.round(rect.width / scaleFactor)
+          ? Math.round(rect.width / effectiveScale)
           : 1280;
     const startH =
       viewportHeight !== null
         ? viewportHeight
         : rect
-          ? Math.round(rect.height / scaleFactor)
+          ? Math.round(rect.height / effectiveScale)
           : 720;
 
     const startX = e.clientX;
@@ -219,8 +266,8 @@ export function StudioCanvas({
     setResizing(true);
 
     const handleMove = (ev: PointerEvent) => {
-      const dx = (ev.clientX - startX) / scaleFactor;
-      const dy = (ev.clientY - startY) / scaleFactor;
+      const dx = (ev.clientX - startX) / effectiveScale;
+      const dy = (ev.clientY - startY) / effectiveScale;
 
       if (mode === 'right' || mode === 'corner') {
         const nextW = Math.round(
@@ -280,6 +327,7 @@ export function StudioCanvas({
         activeWidth={activeWidth}
         isFluid={isFluid}
         viewportHeight={viewportHeight}
+        effectiveScale={effectiveScale}
         onWidthChange={onViewportWidthChange}
         onHeightChange={onViewportHeightChange}
         showBoxOverlay={showBoxOverlay}
@@ -291,16 +339,20 @@ export function StudioCanvas({
         onClick={() => editor.onSelect(root.id)}
         className="min-h-0 flex-1 overflow-auto px-3 pb-6 sm:px-5"
       >
-        <div className="flex w-full justify-center pb-8">
+        <div className="flex min-w-full w-max justify-center pb-8">
           <div
-            ref={frameRef}
-            style={frameStyle}
-            onMouseOver={handleCanvasMouseOver}
-            onMouseLeave={handleCanvasMouseLeave}
-            className={`@container relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
-              resizing ? '' : 'transition-[width,max-width,transform] duration-200'
-            } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
+            style={footprintStyle}
+            className={isFixedScaled ? 'relative shrink-0' : 'contents'}
           >
+            <div
+              ref={frameRef}
+              style={frameStyle}
+              onMouseOver={handleCanvasMouseOver}
+              onMouseLeave={handleCanvasMouseLeave}
+              className={`@container relative min-h-[calc(100vh-180px)] shrink-0 hw-canvas rounded-b-2xl border border-[rgba(148,184,224,0.16)] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-x-clip ${
+                resizing ? '' : 'transition-[width,transform] duration-200'
+              } ${viewportHeight !== null ? 'overflow-y-auto' : ''}`}
+            >
             {/* Floating live dimensions tooltip while dragging */}
             {resizing && (
               <div className="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[#22d3ee]/50 bg-[#0e141f]/95 px-3 py-1 font-mono text-xs font-semibold text-[#67e8f9] shadow-2xl">
@@ -397,8 +449,8 @@ export function StudioCanvas({
                         aria-hidden="true"
                         className="pointer-events-none relative select-none opacity-80"
                       >
-                        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2">
-                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                        <div className="absolute inset-x-3 top-2 z-20 flex justify-center">
+                          <span className="max-w-full rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-center text-[10px] leading-tight font-medium text-[#94a3b8] shadow">
                             Vista previa (haz scroll para probar Sticky / Auto-ocultar / Frosted)
                           </span>
                         </div>
@@ -416,8 +468,8 @@ export function StudioCanvas({
                         aria-hidden="true"
                         className="pointer-events-none relative flex-1 select-none opacity-85"
                       >
-                        <div className="absolute top-3 left-1/2 z-20 -translate-x-1/2">
-                          <span className="whitespace-nowrap rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-[10px] font-medium text-[#94a3b8] shadow">
+                        <div className="absolute inset-x-3 top-3 z-20 flex justify-center">
+                          <span className="max-w-full rounded-full border border-[rgba(148,184,224,0.2)] bg-[#0e141f]/92 px-3 py-0.5 text-center text-[10px] leading-tight font-medium text-[#94a3b8] shadow">
                             Fondo de tienda en vivo (prueba Frosted Glass, Cápsula y Cover Dinámico)
                           </span>
                         </div>
@@ -457,6 +509,7 @@ export function StudioCanvas({
                   </div>
                 )}
               </StorefrontCatalogFilterProvider>
+            </div>
             </div>
           </div>
         </div>

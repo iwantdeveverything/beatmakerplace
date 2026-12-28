@@ -966,7 +966,9 @@ input[type="range"].hw-slider::-moz-range-thumb {
   .pb-loop-breathe,
   .pb-loop-shimmer,
   .pb-player-vinyl-spin,
-  .pb-player-eq-bar {
+  .pb-player-eq-bar,
+  [class*="pb-enter-"],
+  [class*="pb-exit-"] {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
@@ -1003,17 +1005,24 @@ input[type="range"].hw-slider::-moz-range-thumb {
 input[type="range"].pb-sleek-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   outline: none;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+input[type="range"].pb-sleek-range:focus-visible,
+input[type="range"].hw-slider:focus-visible {
+  outline: 2px solid var(--player-accent, #22d3ee);
+  outline-offset: 3px;
 }
 
 input[type="range"].pb-sleek-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
   background: var(--player-accent, #22d3ee);
   border: 2px solid #0b111b;
@@ -1026,8 +1035,8 @@ input[type="range"].pb-sleek-range::-webkit-slider-thumb:hover {
 }
 
 input[type="range"].pb-sleek-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
   background: var(--player-accent, #22d3ee);
   border: 2px solid #0b111b;

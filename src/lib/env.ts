@@ -14,6 +14,7 @@ export interface ResolvedEnvConfig {
   isSupabaseConfigured: boolean;
   turnstile: TurnstileEnvConfig;
   mode: 'cloud-supabase' | 'local-fallback';
+  siteUrl: string;
   defaultWhatsApp: string;
   defaultBrandName: string;
 }
@@ -95,6 +96,14 @@ export function resolveEnvConfig(
     .map((h) => h.trim().toLowerCase())
     .filter((h) => Boolean(h) && !isPlaceholderValue(h));
 
+  const rawSiteUrl = sanitizeEnvValue(rawEnv.NEXT_PUBLIC_SITE_URL).replace(/\/+$/, '');
+  const rawVercelUrl = sanitizeEnvValue(rawEnv.VERCEL_URL)
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  const siteUrl =
+    rawSiteUrl ||
+    (rawVercelUrl ? `https://${rawVercelUrl}` : 'https://beatmakerplace.vercel.app');
+
   return {
     supabase: {
       url,
@@ -107,6 +116,7 @@ export function resolveEnvConfig(
       hostnames: turnstileHostnames,
     },
     mode: isSupabaseConfigured ? 'cloud-supabase' : 'local-fallback',
+    siteUrl,
     defaultWhatsApp:
       sanitizeEnvValue(rawEnv.NEXT_PUBLIC_DEFAULT_WHATSAPP) || '521234567890',
     defaultBrandName:

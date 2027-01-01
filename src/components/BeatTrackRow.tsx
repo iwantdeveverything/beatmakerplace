@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Heart, Pause, Play, ShoppingBag } from 'lucide-react';
+import Link from 'next/link';
+import { Heart, Pause, Play, Share2, ShoppingBag } from 'lucide-react';
 import { Beat } from '../modules/beats/domain/beat.entity';
+import { getBeatPath } from '../modules/beats/domain/beat-detail.domain';
 import { usePlayer } from '../modules/player/context/PlayerContext';
 import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
+import { useStoreSettings } from '../modules/settings/context/StoreSettingsContext';
 import { HwLed } from './hardware';
 import { WaveformVisualizer } from './WaveformVisualizer';
+import { ShareBeatModal } from './ShareBeatModal';
 import { pushGtmEvent } from './GoogleTagManager';
 
 export interface BeatTrackRowProps {
@@ -36,7 +40,10 @@ export function BeatTrackRow({
     seekTo,
   } = usePlayer();
   const { isFavoriteBeat, toggleFavoriteBeat } = useCustomerProfile();
+  const { settings } = useStoreSettings();
   const [heartPopped, setHeartPopped] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const beatPath = getBeatPath(beat.id);
 
   const isActive = currentBeat?.id === beat.id;
   const isTrackPlaying = isActive && isPlaying;
@@ -138,13 +145,12 @@ export function BeatTrackRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handlePlayToggle}
-              className="truncate text-left text-sm font-extrabold text-[var(--hw-ink)] transition hover:text-[var(--hw-accent)]"
+            <Link
+              href={beatPath}
+              className="truncate text-left text-sm font-extrabold text-[var(--hw-ink)] transition hover:text-[var(--hw-accent)] hover:underline"
             >
               {beat.title}
-            </button>
+            </Link>
             {beat.isFeatured && (
               <span className="hidden rounded-md border border-teal-400/35 bg-teal-400/12 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--hw-ok)] @[580px]/track-row:inline-block">
                 Top
@@ -198,6 +204,16 @@ export function BeatTrackRow({
       <div className="flex shrink-0 items-center justify-end gap-1.5 @[580px]/track-row:gap-2 @[700px]/track-row:col-span-4 @[920px]/track-row:col-span-2">
         <button
           type="button"
+          onClick={() => setIsShareOpen(true)}
+          aria-label={`Compartir ${beat.title}`}
+          title="Compartir beat"
+          className="hw-mpc-pad hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--hw-ink-muted)] hover:text-[var(--hw-accent)] @[480px]/track-row:flex"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
           onClick={handleFavorite}
           aria-label={
             isFavorite
@@ -231,6 +247,13 @@ export function BeatTrackRow({
         </button>
       </div>
     </article>
+
+    <ShareBeatModal
+      beat={isShareOpen ? beat : null}
+      brandName={settings.brandName}
+      currencySymbol={currencySymbol}
+      onClose={() => setIsShareOpen(false)}
+    />
     </div>
   );
 }

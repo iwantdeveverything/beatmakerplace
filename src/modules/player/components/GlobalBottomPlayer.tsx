@@ -14,6 +14,7 @@ import {
   GlobalBottomPlayerView,
   type PlayerMotionPhase,
 } from './GlobalBottomPlayerView';
+import { ShareBeatModal } from '../../../components/ShareBeatModal';
 
 interface GlobalBottomPlayerProps {
   whatsAppPhone?: string;
@@ -61,6 +62,7 @@ export function GlobalBottomPlayer({
   } = usePlayer();
 
   const [motionPhase, setMotionPhase] = useState<PlayerMotionPhase>('enter');
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -145,32 +147,42 @@ export function GlobalBottomPlayer({
   );
 
   return (
-    <GlobalBottomPlayerView
-      beat={currentBeat}
-      isPlaying={isPlaying}
-      isBuffering={isBuffering}
-      currentTime={currentTime}
-      duration={duration}
-      volume={volume}
-      isMuted={isMuted}
-      isLooping={isLooping}
-      isMinimized={isPlayerMinimized}
-      config={effectiveConfig}
-      currencySymbol={settings.currencySymbol}
-      whatsAppLink={whatsAppLink}
-      contextMode={contextMode}
-      motionPhase={motionPhase}
-      onTogglePlay={togglePlay}
-      onSeek={seekTo}
-      onVolumeChange={setVolume}
-      onToggleMute={toggleMute}
-      onToggleLoop={toggleLoop}
-      onPlayNext={playNext}
-      onPlayPrevious={playPrevious}
-      onOpenLicense={() => openLicenseModal(currentBeat)}
-      onMinimize={handleMinimize}
-      onExpand={handleExpand}
-      onClose={handleClose}
-    />
+    <>
+      <GlobalBottomPlayerView
+        beat={currentBeat}
+        isPlaying={isPlaying}
+        isBuffering={isBuffering}
+        currentTime={currentTime}
+        duration={duration}
+        volume={volume}
+        isMuted={isMuted}
+        isLooping={isLooping}
+        isMinimized={isPlayerMinimized}
+        config={effectiveConfig}
+        currencySymbol={settings.currencySymbol}
+        whatsAppLink={whatsAppLink}
+        contextMode={contextMode}
+        motionPhase={motionPhase}
+        onTogglePlay={togglePlay}
+        onSeek={seekTo}
+        onVolumeChange={setVolume}
+        onToggleMute={toggleMute}
+        onToggleLoop={toggleLoop}
+        onPlayNext={playNext}
+        onPlayPrevious={playPrevious}
+        onOpenLicense={() => openLicenseModal(currentBeat)}
+        onShare={() => setIsShareOpen(true)}
+        onMinimize={handleMinimize}
+        onExpand={handleExpand}
+        onClose={handleClose}
+      />
+
+      <ShareBeatModal
+        beat={isShareOpen ? currentBeat : null}
+        brandName={settings.brandName}
+        currencySymbol={settings.currencySymbol}
+        onClose={() => setIsShareOpen(false)}
+      />
+    </>
   );
 }

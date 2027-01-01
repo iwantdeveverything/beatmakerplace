@@ -22,8 +22,13 @@ interface NavbarProps {
   whatsAppPhone?: string;
 }
 
-export function Navbar({ whatsAppPhone }: NavbarProps) {
-  const pathname = usePathname();
+function NavbarView({
+  whatsAppPhone,
+  pathname,
+}: {
+  whatsAppPhone?: string;
+  pathname: string | null;
+}) {
   const { settings } = useStoreSettings();
   const { profile, favoriteBeatIds } = useCustomerProfile();
   const effectivePhone = whatsAppPhone || settings.whatsAppPhone;
@@ -74,7 +79,10 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
           >
             {navLinks.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href;
+              const isActive =
+                item.href === '/'
+                  ? pathname === '/' || Boolean(pathname?.startsWith('/beats'))
+                  : pathname === item.href;
               return (
                 <Link
                   key={item.href}
@@ -155,7 +163,10 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
         {/* Mobile Recessed Keycap Rail */}
         <div className="flex @[1024px]/navbar:hidden items-center justify-around gap-1 border-t border-[var(--hw-bezel)] bg-[var(--hw-well)] px-2 py-2">
           {navLinks.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === '/'
+                ? pathname === '/' || Boolean(pathname?.startsWith('/beats'))
+                : pathname === item.href;
             return (
               <Link
                 key={item.href}
@@ -174,5 +185,20 @@ export function Navbar({ whatsAppPhone }: NavbarProps) {
         </div>
       </div>
     </header>
+  );
+}
+
+function NavbarPathnameReader({ whatsAppPhone }: NavbarProps) {
+  const pathname = usePathname();
+  return <NavbarView whatsAppPhone={whatsAppPhone} pathname={pathname} />;
+}
+
+export function Navbar({ whatsAppPhone }: NavbarProps) {
+  return (
+    <React.Suspense
+      fallback={<NavbarView whatsAppPhone={whatsAppPhone} pathname={null} />}
+    >
+      <NavbarPathnameReader whatsAppPhone={whatsAppPhone} />
+    </React.Suspense>
   );
 }

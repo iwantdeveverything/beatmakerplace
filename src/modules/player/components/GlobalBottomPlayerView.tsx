@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   ChevronDown,
   ChevronUp,
@@ -9,6 +10,7 @@ import {
   Pause,
   Play,
   Repeat,
+  Share2,
   ShoppingBag,
   SkipBack,
   SkipForward,
@@ -17,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Beat } from '../../beats/domain/beat.entity';
+import { getBeatPath } from '../../beats/domain/beat-detail.domain';
 import { HwKnob, HwLed, HwScreen, HwScrew } from '../../../components/hardware';
 import {
   type PlayerAppearanceConfig,
@@ -55,6 +58,7 @@ export interface GlobalBottomPlayerViewProps {
   onPlayNext: () => void;
   onPlayPrevious: () => void;
   onOpenLicense: () => void;
+  onShare?: () => void;
   onMinimize: () => void;
   onExpand: () => void;
   onClose: () => void;
@@ -220,6 +224,7 @@ export function GlobalBottomPlayerView({
   onPlayNext,
   onPlayPrevious,
   onOpenLicense,
+  onShare,
   onMinimize,
   onExpand,
   onClose,
@@ -678,8 +683,10 @@ export function GlobalBottomPlayerView({
     );
   }
 
+  const beatDetailPath = getBeatPath(beat.id);
+
   // ============== SHARED SUB-BLOCKS ==============
-  const coverArtwork = (
+  const coverArtworkNode = (
     <div
       className={`relative h-9 w-9 @[640px]/player:h-10 @[640px]/player:w-10 shrink-0 overflow-hidden border border-white/20 bg-[#071924] shadow-[0_2px_8px_rgba(0,0,0,0.55)] ${getCoverShapeClass(
         config.coverShape
@@ -708,6 +715,19 @@ export function GlobalBottomPlayerView({
       )}
     </div>
   );
+
+  const coverArtwork =
+    contextMode === 'editor' ? (
+      coverArtworkNode
+    ) : (
+      <Link
+        href={beatDetailPath}
+        aria-label={`Abrir página de ${beat.title}`}
+        className="shrink-0 transition-transform hover:scale-105"
+      >
+        {coverArtworkNode}
+      </Link>
+    );
 
   const eqBars = config.showWaveformBars ? (
     <div className="hidden @[640px]/player:flex h-5 shrink-0 items-end gap-0.5" aria-hidden="true">
@@ -754,7 +774,16 @@ export function GlobalBottomPlayerView({
           </div>
         )}
         <h4 className="truncate text-xs font-black tracking-tight @[640px]/player:text-sm">
-          {beat.title}
+          {contextMode === 'editor' ? (
+            beat.title
+          ) : (
+            <Link
+              href={beatDetailPath}
+              className="hover:underline focus:outline-none focus:underline"
+            >
+              {beat.title}
+            </Link>
+          )}
         </h4>
         <div className="flex items-center gap-1.5 truncate text-[11px] opacity-80">
           <span className="truncate">{beat.producer}</span>
@@ -1053,6 +1082,18 @@ export function GlobalBottomPlayerView({
       {volumeBlock}
 
       <div className="flex min-w-0 items-center gap-1.5 @[640px]/player:gap-2">
+        {onShare && (
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label={`Compartir ${beat.title}`}
+            title="Compartir beat"
+            className={`${secBtn(false)} flex h-10 w-10 @[640px]/player:h-9 @[640px]/player:w-9 shrink-0 items-center justify-center`}
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+        )}
+
         {config.showLicenseCta && (
           <button
             type="button"

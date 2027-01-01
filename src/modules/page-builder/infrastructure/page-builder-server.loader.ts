@@ -90,7 +90,7 @@ export async function loadCachedPublishedPages(): Promise<ServerPreloadedPagesRe
   });
 
   if (!env.isSupabaseConfigured) {
-    cacheLife('seconds');
+    cacheLife('minutes');
     return {
       pages: DEFAULT_BUILDER_PAGES.map(cloneDefault),
       source: 'fallback',
@@ -126,7 +126,7 @@ export async function loadCachedPublishedPages(): Promise<ServerPreloadedPagesRe
           error.message
         );
       }
-      cacheLife('seconds');
+      cacheLife('minutes');
       return {
         pages: DEFAULT_BUILDER_PAGES.map(cloneDefault),
         source: 'fallback',
@@ -143,7 +143,7 @@ export async function loadCachedPublishedPages(): Promise<ServerPreloadedPagesRe
       'Unexpected error preloading page builder documents:',
       err instanceof Error ? err.message : 'unknown error'
     );
-    cacheLife('seconds');
+    cacheLife('minutes');
     return {
       pages: DEFAULT_BUILDER_PAGES.map(cloneDefault),
       source: 'fallback',

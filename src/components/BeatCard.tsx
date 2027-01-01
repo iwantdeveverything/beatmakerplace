@@ -1,19 +1,23 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Beat,
   generateWhatsAppLink,
 } from '../modules/beats/domain/beat.entity';
+import { getBeatPath } from '../modules/beats/domain/beat-detail.domain';
 import { usePlayer } from '../modules/player/context/PlayerContext';
 import { useCustomerProfile } from '../modules/customers/context/CustomerProfileContext';
 import { pushGtmEvent } from './GoogleTagManager';
+import { ShareBeatModal } from './ShareBeatModal';
 import {
   Heart,
   MessageCircle,
   Music,
   Pause,
   Play,
+  Share2,
   ShoppingBag,
   Sparkles,
 } from 'lucide-react';
@@ -52,6 +56,9 @@ export function BeatCard({
   const { currentBeat, isPlaying, playBeat, togglePlay, openLicenseModal } =
     usePlayer();
   const { isFavoriteBeat, toggleFavoriteBeat } = useCustomerProfile();
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  const beatPath = getBeatPath(beat.id);
 
   const handleOpenLicense = () => {
     pushGtmEvent('license_modal_open', {
@@ -143,15 +150,29 @@ export function BeatCard({
               </div>
             )}
 
-            {/* Genre Badge & Favorite Hardware Pad */}
+            {/* Genre Badge, Share & Favorite Hardware Pads */}
             <div
               className={`absolute right-2 top-2 z-10 flex items-center justify-end gap-1.5 ${
-                beat.isFeatured ? 'max-w-[49%]' : 'max-w-[calc(100%-16px)]'
+                beat.isFeatured ? 'max-w-[58%]' : 'max-w-[calc(100%-16px)]'
               }`}
             >
               <span className="min-w-0 truncate whitespace-nowrap rounded-md border border-white/15 bg-[#05080f]/80 px-1.5 py-0.5 text-[11px] font-bold text-[var(--hw-ink)] backdrop-blur-sm">
                 {beat.genre}
               </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!isEditor) {
+                    setIsShareModalOpen(true);
+                  }
+                }}
+                aria-label={`Compartir ${beat.title}`}
+                title="Compartir beat"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#05080f]/75 text-slate-300 backdrop-blur-sm transition-transform hover:border-cyan-400/55 hover:text-cyan-300 active:scale-90 cursor-pointer"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={(e) => {
@@ -214,7 +235,13 @@ export function BeatCard({
         <div className="mt-3.5 flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-sm @[640px]/page:text-base font-extrabold tracking-tight text-[var(--hw-ink)] transition-colors group-hover:text-[var(--hw-accent)]">
-              {beat.title}
+              <Link
+                href={beatPath}
+                onClick={isEditor ? (e) => e.preventDefault() : undefined}
+                className="hover:underline focus:outline-none focus:underline"
+              >
+                {beat.title}
+              </Link>
             </h3>
             <p className="truncate text-xs text-[var(--hw-ink-muted)]">
               Prod. {beat.producer}
@@ -316,6 +343,15 @@ export function BeatCard({
           </a>
         </div>
       </div>
+
+      {!isEditor && (
+        <ShareBeatModal
+          beat={isShareModalOpen ? beat : null}
+          brandName={brandName}
+          currencySymbol={currencySymbol}
+          onClose={() => setIsShareModalOpen(false)}
+        />
+      )}
     </article>
   );
 }

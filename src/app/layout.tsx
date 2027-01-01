@@ -10,6 +10,7 @@ import { PageBuilderProvider } from '../modules/page-builder/context/PageBuilder
 import { loadCachedPublishedPages } from '../modules/page-builder/infrastructure/page-builder-server.loader';
 import { GoogleTagManager } from '../components/GoogleTagManager';
 import { SiteShell } from '../components/SiteShell';
+import { resolveEnvConfig } from '../lib/env';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -27,7 +28,17 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+function resolveMetadataBase(): URL {
+  const { siteUrl } = resolveEnvConfig();
+  try {
+    return new URL(siteUrl);
+  } catch {
+    return new URL('https://beatmakerplace.vercel.app');
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: 'BeatMakerPlace | Estudio Oficial de Instrumentales y Licencias',
   description:
     'Catálogo oficial de instrumentales para artistas y sellos. Escucha previews en tiempo real y adquiere licencias MP3, WAV Master, Trackout Stems o Derechos Exclusivos directo por WhatsApp.',

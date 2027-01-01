@@ -1,4 +1,5 @@
 import { Beat, getYouTubeThumbnail, validateBeatInput } from '../domain/beat.entity';
+import { getSimilarBeats } from '../domain/beat-detail.domain';
 import { BeatRepository } from '../domain/beat.repository';
 
 export interface UpsertBeatCommand {
@@ -26,6 +27,19 @@ export class BeatCatalogUseCases {
 
   async listBeats(): Promise<Beat[]> {
     return this.repository.getAll();
+  }
+
+  async getBeatById(id: string): Promise<Beat | null> {
+    const trimmedId = id.trim();
+    if (!trimmedId) {
+      return null;
+    }
+    return this.repository.getById(trimmedId);
+  }
+
+  async getSimilarBeatsFor(beat: Beat, limit: number = 4): Promise<Beat[]> {
+    const catalog = await this.repository.getAll();
+    return getSimilarBeats(beat, catalog, limit);
   }
 
   async upsertBeat(command: UpsertBeatCommand): Promise<Beat> {

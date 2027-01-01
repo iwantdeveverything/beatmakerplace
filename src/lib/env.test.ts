@@ -104,4 +104,20 @@ describe('env autonomous configuration & validation', () => {
     expect(updated).toContain('NEXT_PUBLIC_SUPABASE_URL=https://live.supabase.co');
     expect(updated).toContain('NEXT_PUBLIC_DEFAULT_WHATSAPP=5491122334455');
   });
+
+  it('resolves canonical siteUrl from NEXT_PUBLIC_SITE_URL, VERCEL_URL, or default domain', () => {
+    expect(
+      resolveEnvConfig({
+        NEXT_PUBLIC_SITE_URL: 'https://beatmakerplace.vercel.app///',
+      }).siteUrl
+    ).toBe('https://beatmakerplace.vercel.app');
+
+    expect(
+      resolveEnvConfig({
+        VERCEL_URL: 'preview-abc.vercel.app/',
+      }).siteUrl
+    ).toBe('https://preview-abc.vercel.app');
+
+    expect(resolveEnvConfig({}).siteUrl).toBe('https://beatmakerplace.vercel.app');
+  });
 });
